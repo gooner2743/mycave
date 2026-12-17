@@ -1,16 +1,28 @@
 let audioCtx = null;
 let fxMasterGain = null;
+let fxCompressor = null;
 let fxActiveNodes = [];
 let currentFxMode = 'off';
-let fxVolume = 0.45;
+let fxVolume = 0.55;
 
 function initAudioContext() {
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContextClass();
+
     fxMasterGain = audioCtx.createGain();
     fxMasterGain.gain.setValueAtTime(0, audioCtx.currentTime);
-    fxMasterGain.connect(audioCtx.destination);
+
+    // Compresor/limitador suave para que todos los presets suenen potentes y parejos
+    fxCompressor = audioCtx.createDynamicsCompressor();
+    fxCompressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+    fxCompressor.knee.setValueAtTime(18, audioCtx.currentTime);
+    fxCompressor.ratio.setValueAtTime(4, audioCtx.currentTime);
+    fxCompressor.attack.setValueAtTime(0.01, audioCtx.currentTime);
+    fxCompressor.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+    fxMasterGain.connect(fxCompressor);
+    fxCompressor.connect(audioCtx.destination);
   }
   if (audioCtx.state === 'suspended') audioCtx.resume();
 }
@@ -41,7 +53,7 @@ function createNoiseBuffer(type) {
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
       b5 = -0.7616 * b5 - white * 0.0168980;
-      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.12;
       b6 = white * 0.115926;
     }
   } else {
@@ -50,10 +62,15 @@ function createNoiseBuffer(type) {
       const white = Math.random() * 2 - 1;
       output[i] = (lastOut + (0.02 * white)) / 1.02;
       lastOut = output[i];
-      output[i] *= 3.5;
+      output[i] *= 3.8;
     }
   }
   return buffer;
+}
+
+function getTargetMasterGain() {
+  // Curva perceptiva con boost para que 100% sea realmente fuerte y 50% ya suene lleno
+  return Math.pow(fxVolume, 1.15) * 1.6;
 }
 
 function changeFxSound(mode) {
@@ -69,14 +86,16 @@ function changeFxSound(mode) {
     btn.classList.remove('btn-active');
     return;
   }
+
   initAudioContext();
   stopCurrentFxNodes();
   panel.classList.add('playing');
   btn.classList.add('btn-active');
+
   const now = audioCtx.currentTime;
   fxMasterGain.gain.cancelScheduledValues(now);
   fxMasterGain.gain.setValueAtTime(0.001, now);
-  fxMasterGain.gain.setTargetAtTime(fxVolume, now, 0.25);
+  fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), now, 0.22);
 
   if (mode === 'brown' || mode === 'pink' || mode === 'white') {
     const src = audioCtx.createBufferSource();
@@ -84,54 +103,191 @@ function changeFxSound(mode) {
     src.loop = true;
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = mode === 'brown' ? 380 : (mode === 'pink' ? 1400 : 2800);
+    filter.frequency.value = mode === 'brown' ? 420 : (mode === 'pink' ? 1400 : 2800);
+    const g = audioCtx.createGain();
+    g.gain.value = mode === 'brown' ? 0.9 : (mode === 'pink' ? 0.65 : 0.35);
     src.connect(filter);
-    filter.connect(fxMasterGain);
+    filter.connect(g);
+    g.connect(fxMasterGain);
     src.start();
-    fxActiveNodes.push(src, filter);
+    fxActiveNodes.push(src, filter, g);
+
   } else if (mode === 'drone55') {
-    const osc1 = audioCtx.createOscillator();
-    const osc2 = audioCtx.createOscillator();
+    // Dark Sub-Drone mejorado: sub + octava media cálida para máxima presencia
+    const oscSub = audioCtx.createOscillator();
+    const oscMid = audioCtx.createOscillator();
+    const oscDet = audioCtx.createOscillator();
     const filter = audioCtx.createBiquadFilter();
     const lfo = audioCtx.createOscillator();
     const lfoGain = audioCtx.createGain();
     const subGain = audioCtx.createGain();
-    osc1.type = 'sawtooth'; osc1.frequency.value = 55;
-    osc2.type = 'triangle'; osc2.frequency.value = 55.4;
-    filter.type = 'lowpass'; filter.frequency.value = 165; filter.Q.value = 3.2;
-    lfo.type = 'sine'; lfo.frequency.value = 0.14; lfoGain.gain.value = 55;
-    subGain.gain.value = 0.55;
+
+    oscSub.type = 'sawtooth'; oscSub.frequency.value = 55;
+    oscMid.type = 'triangle'; oscMid.frequency.value = 110.2;
+    oscDet.type = 'sawtooth'; oscDet.frequency.value = 55.45;
+
+    filter.type = 'lowpass'; filter.frequency.value = 260; filter.Q.value = 3.5;
+    lfo.type = 'sine'; lfo.frequency.value = 0.16; lfoGain.gain.value = 95;
+    subGain.gain.value = 0.72;
+
     lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
-    osc1.connect(filter); osc2.connect(filter); filter.connect(subGain); subGain.connect(fxMasterGain);
-    osc1.start(); osc2.start(); lfo.start();
-    fxActiveNodes.push(osc1, osc2, filter, lfo, lfoGain, subGain);
+    oscSub.connect(filter); oscMid.connect(filter); oscDet.connect(filter);
+    filter.connect(subGain); subGain.connect(fxMasterGain);
+
+    oscSub.start(); oscMid.start(); oscDet.start(); lfo.start();
+    fxActiveNodes.push(oscSub, oscMid, oscDet, filter, lfo, lfoGain, subGain);
+
   } else if (mode === 'theta') {
+    // Theta Binaural (6Hz) potenciado + colchón armónico estéreo
     const merger = audioCtx.createChannelMerger(2);
     const oscL = audioCtx.createOscillator();
     const oscR = audioCtx.createOscillator();
+    const subL = audioCtx.createOscillator();
+    const subR = audioCtx.createOscillator();
     const toneGain = audioCtx.createGain();
-    oscL.type = 'sine'; oscL.frequency.value = 140;
-    oscR.type = 'sine'; oscR.frequency.value = 146;
-    toneGain.gain.value = 0.38;
-    oscL.connect(merger, 0, 0); oscR.connect(merger, 0, 1);
+
+    oscL.type = 'sine'; oscL.frequency.value = 180;
+    oscR.type = 'sine'; oscR.frequency.value = 186;
+    subL.type = 'triangle'; subL.frequency.value = 90;
+    subR.type = 'triangle'; subR.frequency.value = 93;
+    toneGain.gain.value = 0.65;
+
+    oscL.connect(merger, 0, 0); subL.connect(merger, 0, 0);
+    oscR.connect(merger, 0, 1); subR.connect(merger, 0, 1);
     merger.connect(toneGain); toneGain.connect(fxMasterGain);
-    oscL.start(); oscR.start();
-    fxActiveNodes.push(oscL, oscR, merger, toneGain);
+
+    oscL.start(); oscR.start(); subL.start(); subR.start();
+    fxActiveNodes.push(oscL, oscR, subL, subR, merger, toneGain);
+
   } else if (mode === 'hypno432') {
+    // Hypno Pad Profundo (432Hz)
     const freqs = [108, 216, 324, 432];
     const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 480;
-    const padGain = audioCtx.createGain(); padGain.gain.value = 0.22;
+    filter.type = 'lowpass'; filter.frequency.value = 540;
+    const padGain = audioCtx.createGain(); padGain.gain.value = 0.34;
     freqs.forEach((f, idx) => {
       const osc = audioCtx.createOscillator();
       osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-      osc.frequency.value = f + (idx * 0.35);
+      osc.frequency.value = f + (idx * 0.4);
       osc.connect(filter);
       osc.start();
       fxActiveNodes.push(osc);
     });
     filter.connect(padGain); padGain.connect(fxMasterGain);
     fxActiveNodes.push(filter, padGain);
+
+  } else if (mode === 'abyss42') {
+    // Abyssal Bass Pulse (42Hz): bajo muy profundo que respira lento
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const amp = audioCtx.createGain();
+    const lfo = audioCtx.createOscillator();
+    const lfoDepth = audioCtx.createGain();
+
+    osc1.type = 'sawtooth'; osc1.frequency.value = 42;
+    osc2.type = 'sine'; osc2.frequency.value = 84.3;
+    filter.type = 'lowpass'; filter.frequency.value = 210; filter.Q.value = 4.2;
+
+    amp.gain.value = 0.55;
+    lfo.type = 'sine'; lfo.frequency.value = 0.28;
+    lfoDepth.gain.value = 0.28;
+    lfo.connect(lfoDepth); lfoDepth.connect(amp.gain);
+
+    osc1.connect(filter); osc2.connect(filter);
+    filter.connect(amp); amp.connect(fxMasterGain);
+
+    osc1.start(); osc2.start(); lfo.start();
+    fxActiveNodes.push(osc1, osc2, filter, amp, lfo, lfoDepth);
+
+  } else if (mode === 'gamma40') {
+    // Gamma Trance Binaural (40Hz): más brillante e hipnótico
+    const merger = audioCtx.createChannelMerger(2);
+    const oscL = audioCtx.createOscillator();
+    const oscR = audioCtx.createOscillator();
+    const pad = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const g = audioCtx.createGain();
+
+    oscL.type = 'sine'; oscL.frequency.value = 220;
+    oscR.type = 'sine'; oscR.frequency.value = 260;
+    pad.type = 'triangle'; pad.frequency.value = 110;
+    filter.type = 'lowpass'; filter.frequency.value = 620;
+    g.gain.value = 0.52;
+
+    oscL.connect(merger, 0, 0); oscR.connect(merger, 0, 1);
+    pad.connect(merger, 0, 0); pad.connect(merger, 0, 1);
+    merger.connect(filter); filter.connect(g); g.connect(fxMasterGain);
+
+    oscL.start(); oscR.start(); pad.start();
+    fxActiveNodes.push(oscL, oscR, pad, merger, filter, g);
+
+  } else if (mode === 'velvet98') {
+    // Velvet Sub-Choir (98Hz): acorde oscuro tipo coro sintético
+    const freqs = [98, 146.83, 196, 233.08];
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 440; filter.Q.value = 2.6;
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.type = 'sine'; lfo.frequency.value = 0.11; lfoGain.gain.value = 190;
+    lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+
+    const g = audioCtx.createGain(); g.gain.value = 0.36;
+    freqs.forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      osc.type = i === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.value = f + (i % 2 === 0 ? 0.35 : -0.35);
+      osc.connect(filter);
+      osc.start();
+      fxActiveNodes.push(osc);
+    });
+    filter.connect(g); g.connect(fxMasterGain);
+    lfo.start();
+    fxActiveNodes.push(filter, lfo, lfoGain, g);
+
+  } else if (mode === 'delta25') {
+    // Delta Deep Drift (2.5Hz): ultra grave y envolvente
+    const merger = audioCtx.createChannelMerger(2);
+    const oscL = audioCtx.createOscillator();
+    const oscR = audioCtx.createOscillator();
+    const sub = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+
+    oscL.type = 'sine'; oscL.frequency.value = 128;
+    oscR.type = 'sine'; oscR.frequency.value = 130.5;
+    sub.type = 'sine'; sub.frequency.value = 64;
+    g.gain.value = 0.68;
+
+    oscL.connect(merger, 0, 0); oscR.connect(merger, 0, 1);
+    sub.connect(merger, 0, 0); sub.connect(merger, 0, 1);
+    merger.connect(g); g.connect(fxMasterGain);
+
+    oscL.start(); oscR.start(); sub.start();
+    fxActiveNodes.push(oscL, oscR, sub, merger, g);
+
+  } else if (mode === 'heartbeat') {
+    // Neon Heartbeat Drone: drone grave + pulso rítmico hipnótico
+    const osc = audioCtx.createOscillator();
+    const oscHarm = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const pulseGain = audioCtx.createGain();
+    const lfo = audioCtx.createOscillator();
+    const lfoScale = audioCtx.createGain();
+
+    osc.type = 'sawtooth'; osc.frequency.value = 65.41;
+    oscHarm.type = 'triangle'; oscHarm.frequency.value = 130.81;
+    filter.type = 'lowpass'; filter.frequency.value = 280; filter.Q.value = 3.8;
+
+    pulseGain.gain.value = 0.45;
+    lfo.type = 'sine'; lfo.frequency.value = 1.15;
+    lfoScale.gain.value = 0.34;
+    lfo.connect(lfoScale); lfoScale.connect(pulseGain.gain);
+
+    osc.connect(filter); oscHarm.connect(filter);
+    filter.connect(pulseGain); pulseGain.connect(fxMasterGain);
+
+    osc.start(); oscHarm.start(); lfo.start();
+    fxActiveNodes.push(osc, oscHarm, filter, pulseGain, lfo, lfoScale);
   }
 }
 
@@ -139,7 +295,7 @@ function updateFxVolume(val) {
   fxVolume = Math.max(0, Math.min(1, parseInt(val, 10) / 100));
   document.getElementById('fxVolPct').innerText = `${val}%`;
   if (audioCtx && fxMasterGain && currentFxMode !== 'off' && !panicActive) {
-    fxMasterGain.gain.setTargetAtTime(fxVolume, audioCtx.currentTime, 0.05);
+    fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), audioCtx.currentTime, 0.05);
   }
 }
 

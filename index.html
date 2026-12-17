@@ -1,1 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="pageTitle">GOONCAVE // Session Experience</title>
+  <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 140'%3E%3Cg stroke='%230b0b10' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='64' cy='76' rx='46' ry='52' transform='rotate(-8 64 76)' fill='%23ffffff'/%3E%3Cellipse cx='154' cy='76' rx='45' ry='50' transform='rotate(8 154 76)' fill='%23ffffff'/%3E%3Cpath d='M36 68 A24 24 0 0 0 84 68 Z' fill='%231877d2'/%3E%3Ccircle cx='60' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='53' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M128 68 A24 24 0 0 0 176 68 Z' fill='%231877d2'/%3E%3Ccircle cx='152' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='145' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M22 86 L36 81 L40 90 L50 85' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M84 118 L82 104 L91 98 L87 88' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M132 116 L136 102 L127 96 L133 86' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M194 86 L180 82 L177 92 L166 87' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M20 66 Q64 62 109 68 C104 34 82 22 60 24 C36 26 22 44 20 66 Z' fill='%23f4b592'/%3E%3Cpath d='M110 68 Q154 62 198 66 C196 44 182 26 158 24 C136 22 115 34 110 68 Z' fill='%23f4b592'/%3E%3Cpath d='M8 54 Q52 46 86 16 L102 26 Q62 56 8 54 Z' fill='%230b0b10' stroke='none'/%3E%3Cpath d='M210 54 Q166 46 132 18 L116 28 Q156 56 210 54 Z' fill='%230b0b10' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
 
+  <!-- INTENSE 4-EDGE BPM PULSE -->
+  <div id="pulseVignette"></div>
+
+  <!-- FLOATING PULL-DOWN TAB WHEN UI IS HIDDEN -->
+  <button id="unhidePullTab" onclick="toggleFullUI()">
+    ▼ <span data-t="pullTab">Mostrar Barra [H]</span>
+  </button>
+
+  <!-- TOP HEADER -->
+  <header id="topHeader">
+    <div class="brand-cluster">
+      <div class="logo-slot" title="GOONCAVE">
+        <svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#0b0b10" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="64" cy="76" rx="46" ry="52" transform="rotate(-8 64 76)" fill="#ffffff"/>
+            <ellipse cx="154" cy="76" rx="45" ry="50" transform="rotate(8 154 76)" fill="#ffffff"/>
+            <path d="M36 68 A24 24 0 0 0 84 68 Z" fill="#1877d2"/>
+            <circle cx="60" cy="68" r="10" fill="#081226" stroke="none"/>
+            <circle cx="53" cy="73" r="4.5" fill="#ffffff" stroke="none"/>
+            <path d="M128 68 A24 24 0 0 0 176 68 Z" fill="#1877d2"/>
+            <circle cx="152" cy="68" r="10" fill="#081226" stroke="none"/>
+            <circle cx="145" cy="73" r="4.5" fill="#ffffff" stroke="none"/>
+            <path d="M22 86 L36 81 L40 90 L50 85" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M84 118 L82 104 L91 98 L87 88" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M132 116 L136 102 L127 96 L133 86" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M194 86 L180 82 L177 92 L166 87" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M20 66 Q64 62 109 68 C104 34 82 22 60 24 C36 26 22 44 20 66 Z" fill="#f4b592"/>
+            <path d="M110 68 Q154 62 198 66 C196 44 182 26 158 24 C136 22 115 34 110 68 Z" fill="#f4b592"/>
+            <path d="M8 54 Q52 46 86 16 L102 26 Q62 56 8 54 Z" fill="#0b0b10" stroke="none"/>
+            <path d="M210 54 Q166 46 132 18 L116 28 Q156 56 210 54 Z" fill="#0b0b10" stroke="none"/>
+          </g>
+        </svg>
+      </div>
+      <div class="brand-title" id="brandTitle" onclick="openProfileModal()">GOONCAVE</div>
+      <span class="user-pill" id="headerUserGreeting" onclick="openProfileModal()">Hola, Gooner</span>
+    </div>
+
+    <div class="ticker-bar">
+      <div id="rotatingMessage">NO PARES DE PAJEARTE, SIGUE MIRANDO...</div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <div class="lang-switch" title="Idioma / Language">
+        <button class="lang-opt active" id="hdrLangEs" onclick="setLanguage('es')">ES</button>
+        <button class="lang-opt" id="hdrLangEn" onclick="setLanguage('en')">EN</button>
+      </div>
+      <button class="btn btn-accent" onclick="openAssistantModal('new')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span data-t="btnAssistant">Asistente</span>
+      </button>
+      <button class="btn" id="mainOverlayBtn" onclick="toggleMainOverlay()">
+        <span id="mainOverlayLabel">Overlay: Off</span>
+      </button>
+      <button class="btn" onclick="openMsgModal('main')" data-t="btnPhrases">Frases</button>
+      <button class="btn" id="fxToggleBtn" onclick="toggleFxDrawer()" title="FX Synth Ambiental & Ruidos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>FX</span>
+      </button>
+      <button class="btn btn-icon-only" id="fullscreenBtn" onclick="toggleBrowserFullscreen()" title="Pantalla completa / Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <button class="btn btn-icon-only" onclick="toggleFullUI()" title="Ocultar interfaz / Hide UI [H]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="btn btn-danger" onclick="togglePanic()" title="Modo Pánico / Panic Mode [ESC]">ESC</button>
+    </div>
+  </header>
+
+  <!-- PANEL FLOTANTE FX -->
+  <div id="fxFloatingPanel">
+    <div class="fx-label">
+      <div class="fx-eq-bars"><span></span><span></span><span></span></div>
+      <span data-t="fxTitle">SYNTH AMBIENTAL</span>
+    </div>
+    <select id="fxPresetSelect" class="fx-select" onchange="changeFxSound(this.value)">
+      <option value="off" data-t="fxOptOff">Silenciado</option>
+      <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
+      <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
+      <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
+      <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
+      <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
+      <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
+    </select>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input type="range" id="fxVolumeSlider" class="fx-slider" min="0" max="100" value="45" oninput="updateFxVolume(this.value)">
+      <span id="fxVolPct" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); min-width:32px;">45%</span>
+    </div>
+    <button class="hud-btn" onclick="toggleFxDrawer()" title="Cerrar panel FX">✕</button>
+  </div>
+
+  <!-- COMMAND TOOLBAR -->
+  <div class="toolbar" id="topToolbar">
+    <div class="url-input-group">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <input type="text" id="urlInput" placeholder="Pegar link de Eporner, SpankBang, PornHub, .mp4 o <iframe> y Enter..." />
+    </div>
+    <button class="btn btn-accent" onclick="addFromInput()" data-t="btnAdd">+ Añadir</button>
+    <button class="btn" onclick="openBodypicsModal()" id="toolbarBodypicsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span data-t="btnBodypics">+ Bodypics</span>
+    </button>
+    <button class="btn" onclick="document.getElementById('localVideoInput').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span data-t="btnLocalVideo">PC Video</span>
+    </button>
+    <input type="file" id="localVideoInput" accept="video/*" multiple style="display:none;" onchange="handleLocalVideos(event)">
+    <input type="file" id="localPhotosInput" accept="image/*" multiple style="display:none;" onchange="handleLocalPhotos(event)">
+    <input type="file" id="boutinelaXlsxInput" accept=".xlsx,.zip" style="display:none;" onchange="handleBoutinelaXlsxUpload(event)">
+
+    <div class="divider-v"></div>
+
+    <select class="pro-select" id="layoutSelect" onchange="changeLayout()">
+      <option value="auto" data-t="optAuto">Grilla: Inteligente</option>
+      <option value="grid-focus" data-t="optFocus">Focus Stage (1+N)</option>
+      <option value="grid-cinema" data-t="optCinema">Cinema Split (2:1)</option>
+      <option value="grid-1" data-t="optCol1">1 Columna</option>
+      <option value="grid-2" data-t="optCol2">2 Columnas</option>
+      <option value="grid-3" data-t="optCol3">3 Columnas</option>
+      <option value="grid-4" data-t="optCol4">4 Columnas</option>
+    </select>
+
+    <div class="inline-fx">
+      <span>Auto-Focus</span>
+      <button class="btn" id="autoFocusBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleAutoFocus()">Off</button>
+      <input type="number" class="num-mini" id="autoFocusSec" value="15" min="4" max="120">
+      <span>s</span>
+    </div>
+
+    <div class="inline-fx">
+      <span>BPM</span>
+      <button class="btn" id="bpmBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleBpmPulse()">Off</button>
+      <input type="number" class="num-mini" id="bpmInput" value="110" min="40" max="200" onchange="updateBpmRate()">
+    </div>
+
+    <button class="btn btn-danger btn-icon-only" onclick="clearAll()" title="Vaciar pantallas / Clear all" style="margin-left:auto;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    </button>
+  </div>
+
+  <!-- WORKSPACE ROW -->
+  <div id="workspaceRow">
+    <!-- LEFT 1/4 BODYPICS SIDEBAR -->
+    <aside id="bodypicSidebar">
+      <div class="sidebar-min-strip">
+        <button class="hud-btn" onclick="toggleMinimizeSidebar()" title="Expand">▶</button>
+        <div class="vertical-label" onclick="toggleMinimizeSidebar()">BODYPICS</div>
+        <button class="hud-btn" onclick="closeBodypicSidebar()" title="Close">✕</button>
+      </div>
+      <div class="carousel-hud-top">
+        <span class="carousel-badge" id="carouselCounterBadge">0 / 0</span>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" id="carouselOverlayBtn" onclick="toggleCarouselOverlay()">Txt: Off</button>
+          <button class="hud-btn" onclick="openMsgModal('carousel')">💬</button>
+          <button class="hud-btn" onclick="toggleMinimizeSidebar()">−</button>
+          <button class="hud-btn" onclick="closeBodypicSidebar()">✕</button>
+        </div>
+      </div>
+      <div class="carousel-stage">
+        <img id="carouselBgBlur" src="" alt="">
+        <img id="carouselMainImg" src="" alt="Bodypic">
+        <div class="carousel-overlay-box" id="carouselOverlayBox">
+          <div id="carouselOverlayText">MIRÁ ESE CULO Y ESAS TETAS...</div>
+        </div>
+        <button class="carousel-arrow prev" onclick="prevCarouselPhoto()">◀</button>
+        <button class="carousel-arrow next" onclick="nextCarouselPhoto()">▶</button>
+      </div>
+      <div class="carousel-hud-bottom">
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn active" id="carouselPlayBtn" onclick="toggleCarouselPlay()">⏸</button>
+          <button class="hud-btn" id="carouselSpeedBtn" onclick="cycleCarouselSpeed()">5s</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" onclick="openBodypicsModal()" data-t="btnAddPhotos">+ Fotos</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN VIDEO GRID STAGE -->
+    <div class="stage-container" id="grid">
+      <div id="centerOverlay">
+        <div id="centerOverlayText">MANTÉN EL RITMO</div>
+      </div>
+      <div class="empty-stage" id="emptyMsg">
+        <div class="empty-card">
+          <h2 data-t="emptyTitle">Estación Multi-Pantalla Lista</h2>
+          <p data-t="emptySubtitle">Combina múltiples videos simultáneos, activa el carrusel vertical de Boutinelas y lleva el registro de tu sesión en tiempo real.</p>
+          <div class="onboarding-steps">
+            <div class="step-item">
+              <div class="step-num" data-t="step1Tag">Paso 1 • Fuentes</div>
+              <div class="step-title" data-t="step1Title">Copia tus links</div>
+              <div class="step-desc" data-t="step1Desc">Usa Eporner, SpankBang, PornHub o arrastra archivos .mp4 desde tu PC.</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num" data-t="step2Tag">Paso 2 • Carga Rápida</div>
+              <div class="step-title" data-t="step2Title">Pega con Ctrl+V</div>
+              <div class="step-desc" data-t="step2Desc">Pega 4, 6 o 9 links en el Asistente o presiona Ctrl+V en cualquier parte.</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num" data-t="step3Tag">Paso 3 • Audio & Control</div>
+              <div class="step-title" data-t="step3Title">FX Synth & Atajos</div>
+              <div class="step-desc" data-t="step3Desc">Activa el Synth en [FX], registra edges con [E] y usa [ESC] para modo pánico.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-accent" onclick="openAssistantModal('new')" data-t="btnOpenAssistant">▶ Diseñar Mi Sesión</button>
+            <button class="btn" onclick="openBodypicsModal()" data-t="btnBodypics">+ Bodypics</button>
+            <button class="btn" onclick="toggleFxDrawer()">🎛️ FX Synth</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SESSION TRACKER BAR -->
+  <div id="sessionBar">
+    <div class="progress-track">
+      <div id="sessionProgressFill"></div>
+    </div>
+    <div class="timer-hud-pill">
+      <span class="live-dot" id="liveDot"></span>
+      <div class="timer-digits">
+        <span id="elapsedDisplay" style="color:#fff;">00:00</span>
+        <span style="color:var(--text-muted);">/</span>
+        <span id="targetDisplay" style="color:var(--accent-bright);">30:00</span>
+      </div>
+      <span class="pct-pill" id="progressPctBadge">0%</span>
+      <button class="hud-btn" id="pauseTimerBtn" onclick="toggleSessionPause()" title="Pausar/Reanudar reloj" style="height:22px; padding:0 6px;">⏸</button>
+      <div class="extend-group" title="Extender duración de la sesión">
+        <button class="extend-btn" onclick="extendSession(5)">+5m</button>
+        <button class="extend-btn" onclick="extendSession(10)">+10m</button>
+        <button class="extend-btn" onclick="extendSession(15)">+15m</button>
+      </div>
+      <span id="screenCountBadge" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-left:2px;">0 CAM</span>
+    </div>
+    <div class="tracker-actions">
+      <span class="edge-counter-badge" id="edgeCountDisplay" onclick="showCurrentStatsToast()" title="Clic para ver detalles">EDGES: 0</span>
+      <button class="btn btn-amber" onclick="registerEdge()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span data-t="btnLogEdge">Registrar Edging [E]</span>
+      </button>
+      <button class="btn" onclick="registerClimax()" style="border-color:rgba(255,0,127,0.45); color:#ff85c2;">
+        <span data-t="btnLogClimax">+ Clímax</span>
+      </button>
+      <button class="btn btn-success" onclick="finishAndSaveSession()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span data-t="btnFinishSession">Finalizar Sesión</span>
+      </button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-secondary); flex-shrink:0;">
+      <span><span class="kbd">H</span> <span data-t="kbdHide">Ocultar</span></span>
+      <span><span class="kbd">ESC</span> <span data-t="kbdPanic">Pánico</span></span>
+    </div>
+  </div>
+
+  <!-- JOURNEY ASSISTANT MODAL -->
+  <div class="modal-backdrop open" id="assistantModal">
+    <div class="assistant-panel">
+      <div class="assistant-header">
+        <div>
+          <div class="greeting-title">
+            <span id="greetingPrefix">Hola,</span> <span class="greeting-name" id="assistantUserName" onclick="openProfileModal()">Gooner</span>
+          </div>
+          <div class="greeting-sub" data-t="assistantSub">Diseña tu experiencia paso a paso o carga una sesión guardada.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="lang-switch">
+            <button class="lang-opt active" id="modLangEs" onclick="setLanguage('es')">🇪🇸 Español</button>
+            <button class="lang-opt" id="modLangEn" onclick="setLanguage('en')">🇺🇸 English</button>
+          </div>
+          <button class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
+        </div>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tabBtnNew" onclick="switchAssistantTab('new')" data-t="tabNew">✨ Diseñar Mi Viaje</button>
+        <button class="tab-btn" id="tabBtnSaved" onclick="switchAssistantTab('saved')"><span data-t="tabSaved">💾 Sesiones Guardadas</span> (<span id="savedCountTab">0</span>)</button>
+        <button class="tab-btn" id="tabBtnHistory" onclick="switchAssistantTab('history')"><span data-t="tabHistory">📊 Historial & Stats</span> (<span id="historyCountTab">0</span>)</button>
+      </div>
+      <div class="assistant-split">
+        <aside class="companion-stage">
+          <div class="speech-bubble">
+            <div class="companion-name-tag">
+              <span id="companionNameLabel">CHLOE</span>
+              <span style="font-size:9px; color:var(--text-secondary);" id="companionStepTag">PASO 1/4</span>
+            </div>
+            <div class="speech-text" id="companionSpeechText">
+              ¡Bienvenido! Primero elijamos cuánto tiempo quieres aguantar hoy y si activamos el pulso BPM en los bordes.
+            </div>
+          </div>
+          <div class="companion-portrait-wrap">
+            <img id="companionAvatarImg" src="https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp" alt="Guide Character">
+          </div>
+        </aside>
+        <div class="assistant-main-col">
+          <div class="journey-stepper" id="journeyStepper">
+            <button class="j-step-pill active" id="jPill1" onclick="goToJourneyStep(1)"><span class="j-step-num">1</span><span class="j-step-label" data-t="jStep1">Duración</span></button>
+            <button class="j-step-pill" id="jPill2" onclick="goToJourneyStep(2)"><span class="j-step-num">2</span><span class="j-step-label" data-t="jStep2">Bodypics</span></button>
+            <button class="j-step-pill" id="jPill3" onclick="goToJourneyStep(3)"><span class="j-step-num">3</span><span class="j-step-label" data-t="jStep3">Videos</span></button>
+            <button class="j-step-pill" id="jPill4" onclick="goToJourneyStep(4)"><span class="j-step-num">4</span><span class="j-step-label" data-t="jStep4">Despegue</span></button>
+          </div>
+          <div class="assistant-body" id="tabNew">
+            <div class="journey-step-pane active" id="journeyStep1">
+              <div class="step-hero-title">
+                <span data-t="s1Heading">Paso 1: Define la Duración de tu Sesión</span>
+                <span id="selectedDurationLabel" style="font-family:var(--font-mono); font-size:13px; color:var(--accent-bright);">30 min</span>
+              </div>
+              <div class="step-hero-desc" data-t="s1Desc">Elige una meta de tiempo. Siempre podrás extenderla con +5m, +10m o +15m desde la barra inferior durante la sesión.</div>
+              <div class="duration-cards-grid">
+                <div class="dur-card" data-min="15" onclick="selectDuration(15)"><div class="dur-card-time">15m</div><div class="dur-card-tag" data-t="dur15Tag">Calentamiento Rápido</div></div>
+                <div class="dur-card active" data-min="30" onclick="selectDuration(30)"><div class="dur-card-time">30m</div><div class="dur-card-tag" data-t="dur30Tag">Sesión Clásica</div></div>
+                <div class="dur-card" data-min="45" onclick="selectDuration(45)"><div class="dur-card-time">45m</div><div class="dur-card-tag" data-t="dur45Tag">Resistencia Intensa</div></div>
+                <div class="dur-card" data-min="60" onclick="selectDuration(60)"><div class="dur-card-time">60m</div><div class="dur-card-tag" data-t="dur60Tag">Maratón 1 Hora</div></div>
+                <div class="dur-card" data-min="90" onclick="selectDuration(90)"><div class="dur-card-time">90m</div><div class="dur-card-tag" data-t="dur90Tag">Modo Extremo</div></div>
+                <div class="dur-card" data-min="0" onclick="selectDuration(0)"><div class="dur-card-time">∞</div><div class="dur-card-tag" data-t="pillFree">Sin Límite (Libre)</div></div>
+              </div>
+              <div class="card-box" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                  <span data-t="exactMinutes">Minutos personalizados:</span>
+                  <input type="number" class="pro-input" id="customMinutesInput" min="1" max="600" placeholder="45" style="width:90px; padding:6px 10px;" oninput="selectCustomDuration(this.value)">
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                  <span data-t="pulseSetupLabel">Pulso visual BPM:</span>
+                  <button class="btn" id="wizardBpmBtn" onclick="toggleBpmFromWizard()">Off (110 BPM)</button>
+                </div>
+              </div>
+            </div>
+            <div class="journey-step-pane" id="journeyStep2">
+              <div class="step-hero-title"><span data-t="s2Heading">Paso 2: Carrusel Lateral de Bodypics</span></div>
+              <div class="step-hero-desc" data-t="s2Desc">Añade un panel vertical en el cuarto izquierdo de la pantalla con fotos rotativas y frases motivadoras mientras miras tus videos.</div>
+              <div class="bp-choice-grid">
+                <div class="bp-choice-card active" id="bpCardNone" onclick="clearPresetBodypic()">
+                  <div><div class="bp-choice-icon">🖥️</div><div class="bp-choice-title" style="margin-top:8px;" data-t="bpOptNoneTitle">Solo Videos</div></div>
+                  <div class="bp-choice-sub" data-t="bpOptNoneSub">Usa el 100% del ancho de tu pantalla exclusivamente para la grilla de videos.</div>
+                </div>
+                <div class="bp-choice-card" id="bpCardBoutinela" onclick="selectPresetBoutinela()">
+                  <div><div class="bp-choice-icon">🔥</div><div class="bp-choice-title" style="margin-top:8px;" data-t="btnBoutinelaRandom">Boutinelas Random</div></div>
+                  <div class="bp-choice-sub" id="bpCardBoutinelaSub" data-t="bpOptSheetSub">Carrusel aleatorio en el 1/4 izquierdo de la pantalla.</div>
+                </div>
+                <div class="bp-choice-card" id="bpCardLocal" onclick="document.getElementById('localPhotosInput').click()">
+                  <div><div class="bp-choice-icon">📁</div><div class="bp-choice-title" style="margin-top:8px;" data-t="btnPcPhotos">Fotos de mi PC</div></div>
+                  <div class="bp-choice-sub" id="bpCardLocalSub" data-t="bpOptLocalSub">Selecciona una carpeta o varias imágenes desde tu computador.</div>
+                </div>
+              </div>
+              <div id="presetBodypicStatus" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-bright); background:var(--bg-base); padding:10px 14px; border-radius:8px; border:1px solid var(--border-subtle);">
+                Desactivado en esta sesión
+              </div>
+            </div>
+            <div class="journey-step-pane" id="journeyStep3">
+              <div class="step-hero-title">
+                <span data-t="s3Heading">Paso 3: Elige tus Fuentes y Videos</span>
+                <span id="detectedLinksCount" style="font-family:var(--font-mono); font-size:12px; color:#fff;">0 enlaces</span>
+              </div>
+              <div class="step-hero-desc" data-t="s3Desc">Abre cualquiera de estas plataformas, copia el link normal del video y pégalo abajo. Se convertirán a embed automáticamente.</div>
+              <div class="source-links">
+                <a class="source-card" href="https://www.eporner.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Eporner_logo.svg/3840px-Eporner_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Eporner" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:22px;letter-spacing:1px;color:#111;\'>EPORNER</span>'">
+                  </div>
+                  <span class="src-badge">HD / 4K Embed ↗</span>
+                </a>
+                <a class="source-card" href="https://spankbang.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://logos-world.net/wp-content/uploads/2023/01/SpankBang-Logo.png" alt="SpankBang" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Spank<span style=\'color:#ff007f;\'>Bang</span></span>'">
+                  </div>
+                  <span class="src-badge">Clips / Rápido ↗</span>
+                </a>
+                <a class="source-card" href="https://www.pornhub.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://download.logo.wine/logo/Pornhub/Pornhub-Logo.wine.png" alt="PornHub" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Porn<span style=\'background:#ff9000;color:#000;padding:1px 6px;border-radius:4px;margin-left:2px;\'>hub</span></span>'">
+                  </div>
+                  <span class="src-badge">Embed Directo ↗</span>
+                </a>
+              </div>
+              <div class="card-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span style="font-size:12px; font-weight:700; color:#fff;" data-t="pasteBoxTitle">Pega los enlaces aquí (uno por línea):</span>
+                  <button class="btn" style="height:26px; font-size:11px;" onclick="document.getElementById('localVideoInput').click(); closeModal('assistantModal');" data-t="btnLoadLocalVid">📂 Cargar videos de mi PC</button>
+                </div>
+                <textarea class="pro-textarea" id="assistantLinksInput" oninput="updateSlotMeter()"></textarea>
+                <div class="slot-meter-wrap">
+                  <div class="slot-cells" id="slotCellsContainer">
+                    <div class="slot-cell" data-slot="1">1</div><div class="slot-cell" data-slot="2">2</div><div class="slot-cell" data-slot="3">3</div>
+                    <div class="slot-cell milestone" data-slot="4">4</div><div class="slot-cell" data-slot="5">5</div><div class="slot-cell milestone" data-slot="6">6</div>
+                    <div class="slot-cell" data-slot="7">7</div><div class="slot-cell" data-slot="8">8</div><div class="slot-cell milestone" data-slot="9">9</div>
+                  </div>
+                  <div class="milestone-legend">
+                    <span class="milestone-tag" id="ms4" data-t="ms4Label">4 links: Grilla 2×2</span>
+                    <span class="milestone-tag" id="ms6" data-t="ms6Label">6 links: Grilla 3×2</span>
+                    <span class="milestone-tag" id="ms9" data-t="ms9Label">9 links: Grilla 3×3</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="journey-step-pane" id="journeyStep4">
+              <div class="step-hero-title"><span data-t="s4Heading">Paso 4: Todo Listo para Empezar</span></div>
+              <div class="step-hero-desc" data-t="s4Desc">Revisa el resumen de tu experiencia. Si quieres repetir esta combinación otro día, ponle un nombre para guardarla.</div>
+              <div class="summary-ticket">
+                <div class="sum-item"><div class="sum-lbl" data-t="sumDurLbl">Meta de Tiempo</div><div class="sum-val" id="sumDurationVal">30 min</div></div>
+                <div class="sum-item"><div class="sum-lbl" data-t="sumBpLbl">Panel Bodypics</div><div class="sum-val" id="sumBodypicsVal">Desactivado</div></div>
+                <div class="sum-item"><div class="sum-lbl" data-t="sumVidLbl">Pantallas de Video</div><div class="sum-val" id="sumVideosVal">0 videos</div></div>
+              </div>
+              <div class="card-box">
+                <div class="card-box-title"><span data-t="savePresetTitle">Guardar esta configuración (Opcional)</span></div>
+                <input type="text" class="pro-input" id="presetSaveName" />
+              </div>
+            </div>
+          </div>
+
+          <div class="assistant-body" id="tabSaved" style="display:none;">
+            <div class="helper-hint" data-t="savedTabHint">Guarda tus combinaciones favoritas y expórtalas en .JSON para compartirlas con tus amigos.</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" class="pro-input" id="searchSessionInput" style="flex:1; min-width:180px;" oninput="renderSavedSessions()" />
+              <button class="btn" onclick="exportBackupJson()" data-t="btnExportJson">Exportar .JSON</button>
+              <button class="btn" onclick="document.getElementById('importJsonInput').click()" data-t="btnImportJson">Importar .JSON</button>
+              <input type="file" id="importJsonInput" accept=".json" style="display:none;" onchange="importBackupJson(event)">
+            </div>
+            <div id="savedSessionsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="assistant-body" id="tabHistory" style="display:none;">
+            <div class="kpi-grid">
+              <div class="kpi-card"><div class="kpi-val" id="kpiTotalSessions">0</div><div class="kpi-lbl" data-t="kpiSessions">Sesiones Completadas</div></div>
+              <div class="kpi-card"><div class="kpi-val" id="kpiTotalEdges">0</div><div class="kpi-lbl" data-t="kpiEdges">Edges Acumulados</div></div>
+              <div class="kpi-card"><div class="kpi-val" id="kpiTotalMinutes">0m</div><div class="kpi-lbl" data-t="kpiTime">Tiempo Total</div></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-secondary);" data-t="historySub">Registro detallado guardado localmente en tu navegador.</span>
+              <button class="btn btn-danger" style="height:26px; font-size:11px;" onclick="clearHistory()" data-t="btnClearHistory">Limpiar historial</button>
+            </div>
+            <div id="historyContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="assistant-footer" id="assistantFooterNew">
+            <div style="display:flex; gap:8px;">
+              <button class="btn" id="prevStepBtn" onclick="prevJourneyStep()" style="visibility:hidden;" data-t="btnPrevStep">← Anterior</button>
+              <button class="btn" onclick="resumeLastAutosave()" id="resumeLastBtn" style="display:none;" data-t="btnResumeLast">Restaurar última</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-accent" id="nextStepBtn" onclick="nextJourneyStep()" data-t="btnNextStep">Siguiente Paso →</button>
+              <button class="btn btn-accent" id="launchSessionBtn" onclick="launchNewSession()" style="display:none; padding:0 18px; height:34px; font-size:13px;" data-t="btnLaunchSession">🚀 Iniciar Experiencia</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION COMPLETE -->
+  <div class="modal-backdrop" id="sessionCompleteModal">
+    <div class="celebration-panel">
+      <div class="modal-header" style="background:rgba(15,15,24,0.9);">
+        <h3 style="color:var(--accent-bright);" data-t="celebHeader">✨ Sesión Completada y Guardada</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('sessionCompleteModal')">✕</button>
+      </div>
+      <div class="celebration-body">
+        <div class="celeb-char-box">
+          <img id="celebCharImg" src="https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp" alt="Character">
+        </div>
+        <div class="celeb-content">
+          <div class="companion-name-tag" id="celebCharName">CHLOE</div>
+          <div class="celeb-bubble" id="celebSpeechText">¡Increíble sesión! Aguantaste como un campeón y ya dejé todo registrado en tu historial.</div>
+          <div class="saved-receipt">
+            <div class="receipt-title" data-t="receiptTitle">✔ Información guardada en Historial & Stats:</div>
+            <div id="celebReceiptDetails"></div>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+            <button class="btn" onclick="closeModal('sessionCompleteModal'); openAssistantModal('history');" data-t="btnViewHistory">Ver Historial</button>
+            <button class="btn btn-accent" onclick="closeModal('sessionCompleteModal')" data-t="btnAwesome">¡Genial!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROFILE -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-panel" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 data-t="profileTitle">Personalizar Perfil</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:5px;" data-t="profileUserLbl">Tu apodo (saludo del asistente):</label>
+          <input type="text" class="pro-input" id="profileUserInput" placeholder="Gooner">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:5px;" data-t="profileBrandLbl">Título de la cabecera:</label>
+          <input type="text" class="pro-input" id="profileBrandInput" placeholder="GOONCAVE">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('profileModal')" data-t="btnCancel">Cancelar</button>
+        <button class="btn btn-accent" onclick="saveProfileSettings()" data-t="btnSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BODYPICS -->
+  <div class="modal-backdrop" id="bodypicsModal">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 data-t="bpModalTitle">Carrusel de Bodypics (1/4 Izquierdo)</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-hint" data-t="bpModalDesc">Abre un carrusel vertical a la izquierda de tus videos con fondo difuminado, flechas, pausa y frases en la base de cada foto.</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-accent" style="height:40px; font-size:13px;" onclick="triggerBoutinelasRandom()">
+            🔥 <span data-t="btnBoutinelaStart">Boutinelas Random</span> (<span id="boutinelaCacheBadge">0</span>)
+          </button>
+          <button class="btn" style="height:40px; font-size:13px;" onclick="closeModal('bodypicsModal'); document.getElementById('localPhotosInput').click();">
+            📁 <span data-t="btnSelectPcPhotos">Seleccionar fotos desde mi computador</span>
+          </button>
+        </div>
+        <div class="setup-box" id="boutinelaSetupBox">
+          <div style="color:#fff; font-weight:700;" data-t="bpCacheTitle">Base de datos de Boutinelas (1 sola vez)</div>
+          <div id="boutinelaCacheStatus"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <a class="btn" href="https://docs.google.com/spreadsheets/d/1h8oOZAfCzsZn5GRiDl-W7yN4R5lXcn-C41826bydXjg/export?format=xlsx" target="_blank" rel="noopener noreferrer" data-t="btnStep1Xlsx">1. Descargar .xlsx ↗</a>
+            <button class="btn btn-accent" onclick="document.getElementById('boutinelaXlsxInput').click()" data-t="btnStep2Xlsx">2. Cargar .xlsx aquí</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('bodypicsModal')" data-t="btnClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MESSAGES -->
+  <div class="modal-backdrop" id="msgModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="msgModalTitle">Configurar Frases Rotativas</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('msgModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px; color:var(--text-secondary);" data-t="msgLabel">Frases (una por línea):</label>
+        <textarea class="pro-textarea" id="messagesInput" style="height:160px;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
+          <input type="number" class="num-mini" id="msgSpeedInput" min="1" max="60" value="5">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('msgModal')" data-t="btnCancel">Cancelar</button>
+        <button class="btn btn-accent" onclick="saveMessages()" data-t="btnSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer"></div>
+
+  <!-- PANIC SCREEN -->
+  <div id="panicScreen">
+    <div class="gdocs-topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="gdocs-icon">≡</div>
+        <div>
+          <div style="font-size:16px; color:#202124; font-weight:500;" data-t="panicDocTitle">Informe Ejecutivo Q4 — Consolidado Operativo</div>
+          <div style="font-size:12px; color:#5f6368;" data-t="panicDocSub">Guardado en Drive • Última edición hace 2 minutos</div>
+        </div>
+      </div>
+      <button onclick="togglePanic()" style="background:#1a73e8; color:#fff; border:none; padding:7px 14px; border-radius:4px; font-size:12px; cursor:pointer; font-weight:600;" data-t="panicBackBtn">Volver (ESC)</button>
+    </div>
+    <div class="gdocs-page-wrap">
+      <div class="gdocs-sheet">
+        <h1 style="font-size:22px; color:#202124; margin-bottom:6px;" data-t="panicH1">Revisión Trimestral de Indicadores Operativos</h1>
+        <p style="font-size:12px; color:#5f6368; margin-bottom:24px;" data-t="panicDept">Departamento de Planificación y Control de Gestión</p>
+        <p style="font-size:14px; line-height:1.65; color:#3c4043; margin-bottom:16px;" data-t="panicBody">El presente documento consolida las métricas de ejecución presupuestaria y cumplimiento de SLA correspondientes al cierre del cuarto trimestre. Se observa una optimización sostenida en los costos operativos respecto al periodo anterior.</p>
+        <table class="gdocs-table">
+          <thead>
+            <tr>
+              <th data-t="panicTh1">Unidad de Negocio</th>
+              <th data-t="panicTh2">Presupuesto</th>
+              <th data-t="panicTh3">Ejecución</th>
+              <th data-t="panicTh4">Desviación</th>
+              <th data-t="panicTh5">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Operaciones Centrales</td><td>$48,500,000</td><td>94.8%</td><td>-1.4%</td><td>OK</td></tr>
+            <tr><td>Infraestructura Cloud</td><td>$31,200,000</td><td>98.1%</td><td>+0.3%</td><td>OK</td></tr>
+            <tr><td>Desarrollo Comercial</td><td>$36,750,000</td><td>91.2%</td><td>-2.8%</td><td>Review</td></tr>
+            <tr><td>Soporte y Calidad</td><td>$19,400,000</td><td>97.4%</td><td>+0.9%</td><td>OK</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS EN ORDEN -->
+  <script src="js/i18n.js"></script>
+  <script src="js/audio-fx.js"></script>
+  <script src="js/bodypics.js"></script>
+  <script src="js/video-grid.js"></script>
+  <script src="js/session.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

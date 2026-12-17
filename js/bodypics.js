@@ -272,11 +272,20 @@ function renderCurrentCarouselPhoto() {
   if (carouselPhotos.length === 0) return;
   const url = carouselPhotos[carouselIndex];
   const mainImg = document.getElementById('carouselMainImg');
+  mainImg.onerror = () => {
+    // Si una URL bloquea hotlinking (ej: lookaside.instagram), salta a la siguiente
+    if (carouselPhotos.length > 1) {
+      carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
+      renderCurrentCarouselPhoto();
+    }
+  };
   mainImg.style.opacity = 0.25;
   mainImg.src = url;
   document.getElementById('carouselBgBlur').src = url;
   requestAnimationFrame(() => { mainImg.style.opacity = 1; });
-  const label = bodypicMode === 'boutinela' ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase()) : 'PC';
+  const label = bodypicMode === 'boutinela'
+    ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase())
+    : 'PC';
   document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${label}`;
 }
 function nextCarouselPhoto() {

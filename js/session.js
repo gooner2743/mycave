@@ -1,199 +1,712 @@
-function formatSeconds(sec) {
-  const h = Math.floor(sec / 3600);
-  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return h > 0 ? `${String(h).padStart(2, '0')}:${m}:${s}` : `${m}:${s}`;
+const STORAGE_SAVED_KEY = 'gooncave_saved_sessions_v2';
+const STORAGE_HISTORY_KEY = 'gooncave_history_v2';
+const STORAGE_AUTOSAVE_KEY = 'gooncave_autosave_v2';
+
+let sessionTimerInterval = null;
+let sessionRunning = false;
+let sessionPaused = false;
+let sessionElapsedSec = 0;
+let sessionTargetMin = 30;
+let sessionEdges = 0;
+let sessionClimax = 0;
+let sessionGoalNotified = false;
+
+function sessLang() {
+  return typeof currentLang !== 'undefined' && currentLang === 'en' ? 'en' : 'es';
 }
 
-function updateSessionBadgesUI() {
-  const badge = document.getElementById('edgeCountDisplay');
-  const climaxStr = climaxLogs.length > 0 ? (currentLang === 'en' ? ` • CLIMAX: ${climaxLogs.length}` : ` • CLÍMAX: ${climaxLogs.length}`) : '';
-  badge.innerText = `EDGES: ${edgeLogs.length}${climaxStr}`;
+function sessI18n(key, ...args) {
+  if (typeof I18N !== 'undefined' && I18N[sessLang()] && I18N[sessLang()][key] !== undefined) {
+    const val = I18N[sessLang()][key];
+    return typeof val === 'function' ? val(...args) : val;
+  }
+  return key;
 }
 
-function extendSession(extraMinutes) {
-  targetMinutes = targetMinutes === 0 ? Math.floor(elapsedSeconds / 60) + extraMinutes : targetMinutes + extraMinutes;
-  targetReachedNotified = false;
-  if (!sessionRunning) sessionRunning = true;
-  document.getElementById('targetDisplay').innerText = `${targetMinutes}:00`;
-  const targetSec = targetMinutes * 60;
-  document.getElementById('sessionProgressFill').style.width = Math.min(100, (elapsedSeconds / targetSec) * 100) + '%';
-  document.getElementById('progressPctBadge').innerText = Math.min(100, Math.round((elapsedSeconds / targetSec) * 100)) + '%';
-  showToast(t('toastExtended')(extraMinutes, targetMinutes));
+function sessEscapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
 }
 
-function resetSessionTracking(mins) {
-  targetMinutes = mins; elapsedSeconds = 0; edgeLogs = []; climaxLogs = [];
-  targetReachedNotified = false; sessionRunning = true; sessionPaused = false;
-  document.getElementById('pauseTimerBtn').innerText = '⏸';
-  document.getElementById('liveDot').classList.remove('paused');
-  document.getElementById('elapsedDisplay').innerText = '00:00';
-  document.getElementById('targetDisplay').innerText = mins === 0 ? t('freeShort') : `${mins}:00`;
-  updateSessionBadgesUI();
-  document.getElementById('progressPctBadge').innerText = mins === 0 ? '∞' : '0%';
-  document.getElementById('sessionProgressFill').style.width = '0%';
+function formatSessionTime(totalSec) {
+  const sec = Math.max(0, Math.floor(totalSec || 0));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getSafeJsonStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed !== null && parsed !== undefined ? parsed : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function setSafeJsonStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.warn('No se pudo guardar en localStorage:', e);
+  }
+}
+
+// --- CRONÓMETRO Y BARRA INFERIOR ---
+function startSessionTimer(durationMin = 30) {
+  const parsedMin = parseInt(durationMin, 10);
+  sessionTargetMin = Number.isNaN(parsedMin) ? 30 : Math.max(0, parsedMin);
+  sessionElapsedSec = 0;
+  sessionEdges = 0;
+  sessionClimax = 0;
+  sessionGoalNotified = false;
+  sessionRunning = true;
+  sessionPaused = false;
+
+  clearInterval(sessionTimerInterval);
+  sessionTimerInterval = setInterval(tickSessionTimer, 1000);
+
+  const pauseBtn = document.getElementById('pauseTimerBtn');
+  if (pauseBtn) pauseBtn.innerText = '⏸';
+  document.getElementById('liveDot')?.classList.remove('paused');
+
+  updateSessionBarUI();
+}
+
+function tickSessionTimer() {
+  if (!sessionRunning || sessionPaused) return;
+  if (typeof panicActive !== 'undefined' && panicActive) return;
+
+  sessionElapsedSec++;
+
+  if (sessionTargetMin > 0 && !sessionGoalNotified && sessionElapsedSec >= sessionTargetMin * 60) {
+    sessionGoalNotified = true;
+    if (typeof showToast === 'function') {
+      showToast(sessI18n('toastGoalReached', sessionTargetMin));
+    }
+  }
+
+  updateSessionBarUI();
 }
 
 function toggleSessionPause() {
-  if (!sessionRunning) sessionRunning = true;
+  if (!sessionRunning) {
+    startSessionTimer(sessionTargetMin);
+    return;
+  }
   sessionPaused = !sessionPaused;
-  document.getElementById('pauseTimerBtn').innerText = sessionPaused ? '▶' : '⏸';
-  document.getElementById('liveDot').classList.toggle('paused', sessionPaused);
+  const pauseBtn = document.getElementById('pauseTimerBtn');
+  if (pauseBtn) pauseBtn.innerText = sessionPaused ? '▶' : '⏸';
+  document.getElementById('liveDot')?.classList.toggle('paused', sessionPaused);
 }
 
-function startSessionClock() {
-  setInterval(() => {
-    if (!sessionRunning || sessionPaused || panicActive) return;
-    elapsedSeconds++;
-    document.getElementById('elapsedDisplay').innerText = formatSeconds(elapsedSeconds);
-    if (targetMinutes > 0) {
-      const targetSec = targetMinutes * 60;
-      document.getElementById('sessionProgressFill').style.width = Math.min(100, (elapsedSeconds / targetSec) * 100) + '%';
-      document.getElementById('progressPctBadge').innerText = Math.min(100, Math.round((elapsedSeconds / targetSec) * 100)) + '%';
-      if (elapsedSeconds >= targetSec && !targetReachedNotified) {
-        targetReachedNotified = true;
-        showToast(t('toastGoalReached')(targetMinutes));
-      }
-    }
-  }, 1000);
+function extendSession(addMin) {
+  const delta = Math.max(1, parseInt(addMin, 10) || 5);
+  if (sessionTargetMin === 0) {
+    sessionTargetMin = Math.ceil(sessionElapsedSec / 60) + delta;
+  } else {
+    sessionTargetMin += delta;
+  }
+  sessionGoalNotified = false;
+  if (!sessionRunning) {
+    sessionRunning = true;
+    sessionPaused = false;
+    clearInterval(sessionTimerInterval);
+    sessionTimerInterval = setInterval(tickSessionTimer, 1000);
+  }
+  updateSessionBarUI();
+  if (typeof showToast === 'function') {
+    showToast(sessI18n('toastExtended', delta, sessionTargetMin));
+  }
+}
+
+function updateSessionBarUI() {
+  const elapsedEl = document.getElementById('elapsedDisplay');
+  const targetEl = document.getElementById('targetDisplay');
+  const pctEl = document.getElementById('progressPctBadge');
+  const fillEl = document.getElementById('sessionProgressFill');
+  const edgeEl = document.getElementById('edgeCountDisplay');
+
+  if (elapsedEl) elapsedEl.innerText = formatSessionTime(sessionElapsedSec);
+
+  if (sessionTargetMin > 0) {
+    const targetSec = sessionTargetMin * 60;
+    const pct = Math.min(100, Math.round((sessionElapsedSec / targetSec) * 100));
+    if (targetEl) targetEl.innerText = formatSessionTime(targetSec);
+    if (pctEl) pctEl.innerText = `${pct}%`;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+  } else {
+    if (targetEl) targetEl.innerText = '∞';
+    if (pctEl) pctEl.innerText = sessI18n('freeShort');
+    if (fillEl) fillEl.style.width = '100%';
+  }
+
+  if (edgeEl) {
+    edgeEl.innerText = sessionClimax > 0
+      ? `EDGES: ${sessionEdges} • C:${sessionClimax}`
+      : `EDGES: ${sessionEdges}`;
+  }
+}
+
+function bumpEdgeBadge() {
+  const badge = document.getElementById('edgeCountDisplay');
+  if (!badge) return;
+  badge.classList.remove('bump');
+  void badge.offsetWidth;
+  badge.classList.add('bump');
+  setTimeout(() => badge.classList.remove('bump'), 220);
 }
 
 function registerEdge() {
-  if (!sessionRunning) sessionRunning = true;
-  const timeStr = formatSeconds(elapsedSeconds);
-  edgeLogs.push({ count: edgeLogs.length + 1, timeStr });
-  updateSessionBadgesUI();
-  const b = document.getElementById('edgeCountDisplay'); b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 220);
-  showToast(t('toastEdge')(edgeLogs.length, timeStr));
+  if (!sessionRunning) startSessionTimer(sessionTargetMin);
+  sessionEdges++;
+  updateSessionBarUI();
+  bumpEdgeBadge();
+  if (typeof showToast === 'function') {
+    showToast(sessI18n('toastEdge', sessionEdges, formatSessionTime(sessionElapsedSec)));
+  }
 }
 
 function registerClimax() {
-  if (!sessionRunning) sessionRunning = true;
-  const timeStr = formatSeconds(elapsedSeconds);
-  climaxLogs.push({ count: climaxLogs.length + 1, timeStr });
-  updateSessionBadgesUI();
-  const b = document.getElementById('edgeCountDisplay'); b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 220);
-  showToast(t('toastClimax')(climaxLogs.length, timeStr));
+  if (!sessionRunning) startSessionTimer(sessionTargetMin);
+  sessionClimax++;
+  updateSessionBarUI();
+  bumpEdgeBadge();
+  if (typeof showToast === 'function') {
+    showToast(sessI18n('toastClimax', sessionClimax, formatSessionTime(sessionElapsedSec)));
+  }
 }
 
 function showCurrentStatsToast() {
-  if (!edgeLogs.length && !climaxLogs.length) {
-    showToast(currentLang === 'en' ? 'No edges or climaxes logged yet' : 'Aún no registras edges ni clímax en esta sesión');
+  const isEn = sessLang() === 'en';
+  const gridLabel = typeof getGridPreset === 'function'
+    ? (isEn ? getGridPreset(activeGridPreset).labelEn : getGridPreset(activeGridPreset).labelEs)
+    : `Grilla ${activeGridPreset || 1}`;
+  const msg = isEn
+    ? `Time: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Climax: ${sessionClimax} • ${gridLabel}`
+    : `Tiempo: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Clímax: ${sessionClimax} • ${gridLabel}`;
+  if (typeof showToast === 'function') showToast(msg);
+}
+
+// --- FINALIZAR Y GUARDAR EN HISTORIAL ---
+function finishAndSaveSession() {
+  if (sessionElapsedSec < 3 && sessionEdges === 0 && sessionClimax === 0) {
+    if (typeof showToast === 'function') showToast(sessI18n('toastEmptySession'));
     return;
   }
-  const parts = [];
-  if (edgeLogs.length) parts.push('Edges: ' + edgeLogs.map(e => `#${e.count} (${e.timeStr})`).join(', '));
-  if (climaxLogs.length) parts.push('Clímax: ' + climaxLogs.map(c => `#${c.count} (${c.timeStr})`).join(', '));
-  showToast(parts.join(' | '));
-}
 
-function finishAndSaveSession() {
-  if (!elapsedSeconds && !edgeLogs.length && !climaxLogs.length) { showToast(t('toastEmptySession')); return; }
-  const stats = {
-    durationStr: formatSeconds(elapsedSeconds), secSaved: elapsedSeconds,
-    screenCount: grid.querySelectorAll('.video-card').length,
-    nowDate: new Date().toLocaleString(), targetStr: targetMinutes === 0 ? t('freeShort') : `${targetMinutes}m`,
-    edgesCount: edgeLogs.length, climaxesCount: climaxLogs.length, edgeTimesList: edgeLogs.map(e => e.timeStr)
+  const isEn = sessLang() === 'en';
+  const now = new Date();
+  const screensCount = typeof getVideoCards === 'function' ? getVideoCards().length : 0;
+  const presetObj = typeof getGridPreset === 'function' ? getGridPreset(activeGridPreset || 1) : null;
+  const gridLabel = presetObj ? (isEn ? presetObj.labelEn : presetObj.labelEs) : `Grilla ${activeGridPreset || 1}`;
+
+  const entry = {
+    id: `hist_${Date.now()}`,
+    timestamp: now.getTime(),
+    dateLabel: now.toLocaleString(isEn ? 'en-US' : 'es-CL', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }),
+    elapsedSec: sessionElapsedSec,
+    targetMin: sessionTargetMin,
+    edges: sessionEdges,
+    climax: sessionClimax,
+    gridPreset: activeGridPreset || 1,
+    gridLabel,
+    screensCount
   };
-  const history = JSON.parse(localStorage.getItem('gc_history') || '[]');
-  history.unshift({
-    date: stats.nowDate, duration: stats.durationStr, seconds: stats.secSaved, target: stats.targetStr,
-    edges: stats.edgesCount, edgeTimes: stats.edgeTimesList, climaxes: stats.climaxesCount,
-    climaxTimes: climaxLogs.map(c => c.timeStr), screens: stats.screenCount
-  });
-  localStorage.setItem('gc_history', JSON.stringify(history.slice(0, 100)));
-  refreshAssistantBadges(); renderHistory(); openSessionCelebrationModal(stats);
-  resetSessionTracking(targetMinutes); sessionRunning = false;
+
+  const history = getSessionHistory();
+  history.unshift(entry);
+  saveSessionHistory(history);
+
+  renderHistory();
+  updateSessionTabCounts();
+  openCelebrationModal(entry);
+
+  // Reiniciar contador para la próxima sesión manteniendo las pantallas abiertas
+  clearInterval(sessionTimerInterval);
+  sessionTimerInterval = null;
+  sessionRunning = false;
+  sessionPaused = false;
+  sessionElapsedSec = 0;
+  sessionEdges = 0;
+  sessionClimax = 0;
+  sessionGoalNotified = false;
+
+  const pauseBtn = document.getElementById('pauseTimerBtn');
+  if (pauseBtn) pauseBtn.innerText = '⏸';
+  document.getElementById('liveDot')?.classList.add('paused');
+  updateSessionBarUI();
 }
 
-function openSessionCelebrationModal(stats) {
-  const char = COMPANIONS[Math.floor(Math.random() * COMPANIONS.length)];
-  document.getElementById('celebCharImg').src = char.url;
-  document.getElementById('celebCharName').innerText = char.name;
-  const speechEl = document.getElementById('celebSpeechText');
-  const receiptEl = document.getElementById('celebReceiptDetails');
-  if (currentLang === 'en') {
-    speechEl.innerHTML = `<strong>Amazing job, ${userName}!</strong> You lasted <strong>${stats.durationStr}</strong> and survived <strong>${stats.edgesCount} edge${stats.edgesCount === 1 ? '' : 's'}</strong> across ${stats.screenCount} screen${stats.screenCount === 1 ? '' : 's'}. I saved your full session log!`;
-    receiptEl.innerHTML = `<div>• Date: ${stats.nowDate}</div><div>• Duration: ${stats.durationStr} (Target: ${stats.targetStr})</div><div>• Edges: ${stats.edgesCount} ${stats.edgeTimesList.length ? '(' + stats.edgeTimesList.join(', ') + ')' : ''}</div><div>• Climaxes: ${stats.climaxesCount} • Active Screens: ${stats.screenCount} CAM</div>`;
-  } else {
-    speechEl.innerHTML = `<strong>¡Brutal sesión, ${userName}!</strong> Aguantaste <strong>${stats.durationStr}</strong> y resististe <strong>${stats.edgesCount} edge${stats.edgesCount === 1 ? '' : 's'}</strong> con ${stats.screenCount} pantalla${stats.screenCount === 1 ? '' : 's'} activa${stats.screenCount === 1 ? '' : 's'}. Ya dejé toda tu sesión guardada en tu historial.`;
-    receiptEl.innerHTML = `<div>• Fecha: ${stats.nowDate}</div><div>• Duración total: ${stats.durationStr} (Meta: ${stats.targetStr})</div><div>• Edges: ${stats.edgesCount} ${stats.edgeTimesList.length ? '(' + stats.edgeTimesList.join(', ') + ')' : ''}</div><div>• Clímax: ${stats.climaxesCount} • Pantallas: ${stats.screenCount} CAM</div>`;
+function openCelebrationModal(entry) {
+  const isEn = sessLang() === 'en';
+  const userName = (typeof userProfile !== 'undefined' && userProfile.name) ? userProfile.name : 'Gooner';
+  const compList = (typeof COMPANIONS !== 'undefined' && COMPANIONS.length > 0) ? COMPANIONS : [];
+  const comp = compList.length > 0
+    ? compList[typeof activeCompanionIdx !== 'undefined' ? activeCompanionIdx % compList.length : 0]
+    : null;
+
+  if (comp) {
+    const imgEl = document.getElementById('celebCharImg');
+    const nameEl = document.getElementById('celebCharName');
+    if (imgEl) imgEl.src = comp.url;
+    if (nameEl) nameEl.innerText = comp.name;
   }
-  document.getElementById('sessionCompleteModal').classList.add('open');
+
+  const speechEl = document.getElementById('celebSpeechText');
+  if (speechEl) {
+    const timeTxt = formatSessionTime(entry.elapsedSec);
+    speechEl.innerText = isEn
+      ? `Great job, ${userName}! You held on for ${timeTxt} with ${entry.edges} edge${entry.edges === 1 ? '' : 's'} and ${entry.climax} climax. Everything is safely logged in your stats.`
+      : `¡Bien hecho, ${userName}! Aguantaste ${timeTxt} con ${entry.edges} edge${entry.edges === 1 ? '' : 's'} y ${entry.climax} clímax. Todo quedó guardado en tus estadísticas.`;
+  }
+
+  const detailsEl = document.getElementById('celebReceiptDetails');
+  if (detailsEl) {
+    const targetTxt = entry.targetMin > 0 ? `${entry.targetMin} min` : sessI18n('freeLabel');
+    detailsEl.innerHTML = isEn
+      ? `<div>• Duration: <b>${formatSessionTime(entry.elapsedSec)}</b> / ${sessEscapeHtml(targetTxt)}</div>
+         <div>• Layout: <b>${sessEscapeHtml(entry.gridLabel)}</b> (${entry.screensCount} CAM)</div>
+         <div>• Edges: <b>${entry.edges}</b> • Climax: <b>${entry.climax}</b></div>`
+      : `<div>• Duración: <b>${formatSessionTime(entry.elapsedSec)}</b> / ${sessEscapeHtml(targetTxt)}</div>
+         <div>• Grilla: <b>${sessEscapeHtml(entry.gridLabel)}</b> (${entry.screensCount} CAM)</div>
+         <div>• Edges: <b>${entry.edges}</b> • Clímax: <b>${entry.climax}</b></div>`;
+  }
+
+  document.getElementById('sessionCompleteModal')?.classList.add('open');
 }
 
-function refreshAssistantBadges() {
-  document.getElementById('savedCountTab').innerText = Object.keys(JSON.parse(localStorage.getItem('gc_sessions') || '{}')).length;
-  document.getElementById('historyCountTab').innerText = JSON.parse(localStorage.getItem('gc_history') || '[]').length;
+// --- PRESETS Y SESIONES GUARDADAS ---
+function getSavedSessions() {
+  const list = getSafeJsonStorage(STORAGE_SAVED_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+function saveSavedSessions(list) {
+  setSafeJsonStorage(STORAGE_SAVED_KEY, Array.isArray(list) ? list : []);
+  updateSessionTabCounts();
+}
+
+function getSessionHistory() {
+  const list = getSafeJsonStorage(STORAGE_HISTORY_KEY, []);
+  return Array.isArray(list) ? list : [];
+}
+
+function saveSessionHistory(list) {
+  setSafeJsonStorage(STORAGE_HISTORY_KEY, Array.isArray(list) ? list : []);
+  updateSessionTabCounts();
+}
+
+function updateSessionTabCounts() {
+  const savedCount = document.getElementById('savedCountTab');
+  if (savedCount) savedCount.innerText = String(getSavedSessions().length);
+  const histCount = document.getElementById('historyCountTab');
+  if (histCount) histCount.innerText = String(getSessionHistory().length);
+}
+
+function buildLiveSnapshot(override = {}) {
+  const urls = typeof getSerializableVideoUrls === 'function' ? getSerializableVideoUrls() : [];
+  const autoFocusSecEl = document.getElementById('autoFocusSec');
+  const bpmInputEl = document.getElementById('bpmInput');
+
+  return {
+    savedAt: Date.now(),
+    durationMin: override.durationMin !== undefined ? override.durationMin : sessionTargetMin,
+    gridPreset: override.gridPreset || activeGridPreset || 1,
+    layout: override.layout || currentLayoutValue || 'preset-1',
+    baseGrid: override.baseGrid || baseGridValue || 'preset-1',
+    autoFocus: override.autoFocus !== undefined
+      ? !!override.autoFocus
+      : (typeof isAutoFocusActive === 'function' ? isAutoFocusActive() : false),
+    autoFocusSec: override.autoFocusSec !== undefined
+      ? override.autoFocusSec
+      : Math.max(4, Math.min(120, parseInt(autoFocusSecEl ? autoFocusSecEl.value : 15, 10) || 15)),
+    bpmActive: override.bpmActive !== undefined
+      ? !!override.bpmActive
+      : document.body.classList.contains('bpm-active'),
+    bpmValue: override.bpmValue !== undefined
+      ? override.bpmValue
+      : Math.max(40, Math.min(200, parseInt(bpmInputEl ? bpmInputEl.value : 110, 10) || 110)),
+    urls: Array.isArray(override.urls) ? override.urls : urls,
+    bodypics: override.bodypics || {
+      left: typeof getLiveBodypicPresetConfig === 'function'
+        ? getLiveBodypicPresetConfig('left')
+        : { active: false, mode: 'none', category: 'ALL' },
+      right: typeof getLiveBodypicPresetConfig === 'function'
+        ? getLiveBodypicPresetConfig('right')
+        : { active: false, mode: 'none', category: 'ALL' }
+    },
+    captions: override.captions || (typeof getCurrentCaptionsState === 'function' ? getCurrentCaptionsState() : null)
+  };
+}
+
+function saveSessionPreset(name, configData) {
+  const cleanName = String(name || '').trim();
+  if (!cleanName) return null;
+
+  const snap = buildLiveSnapshot(configData || {});
+  const preset = {
+    id: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    createdAt: Date.now(),
+    ...snap
+  };
+
+  const list = getSavedSessions();
+  list.unshift(preset);
+  saveSavedSessions(list);
+  renderSavedSessions();
+  return preset;
+}
+
+function saveAutosaveSnapshot(configData) {
+  const snap = buildLiveSnapshot(configData || {});
+  setSafeJsonStorage(STORAGE_AUTOSAVE_KEY, snap);
+  refreshResumeLastButton();
+}
+
+function getAutosaveSnapshot() {
+  const data = getSafeJsonStorage(STORAGE_AUTOSAVE_KEY, null);
+  return data && typeof data === 'object' ? data : null;
+}
+
+function refreshResumeLastButton() {
+  const btn = document.getElementById('resumeLastBtn');
+  if (!btn) return;
+  btn.style.display = getAutosaveSnapshot() ? 'inline-flex' : 'none';
+}
+
+async function applyPresetBodypicSide(side, cfg) {
+  if (!cfg || !cfg.active) {
+    if (typeof closeBodypicSidebar === 'function') closeBodypicSidebar(side);
+    return;
+  }
+  if (cfg.mode === 'sheet' && typeof fetchBodypicsFromSheet === 'function' && typeof triggerSheetCategoryOnSide === 'function') {
+    await fetchBodypicsFromSheet(false);
+    const ok = triggerSheetCategoryOnSide(side, cfg.category || 'ALL', true);
+    if (!ok && typeof openBodypicSidebar === 'function') {
+      openBodypicSidebar(side);
+      if (typeof resetCarouselDisplay === 'function') resetCarouselDisplay(side);
+    }
+  } else if (typeof openBodypicSidebar === 'function') {
+    openBodypicSidebar(side);
+    if (typeof resetCarouselDisplay === 'function') resetCarouselDisplay(side);
+  }
+}
+
+async function applySessionPresetData(data) {
+  if (!data) return;
+
+  // 1. Cerrar asistente
+  if (typeof closeModal === 'function') closeModal('assistantModal');
+
+  // 2. Cargar videos
+  if (typeof clearAll === 'function') clearAll();
+  const urls = Array.isArray(data.urls) ? data.urls : [];
+  urls.forEach(u => {
+    if (typeof addScreen === 'function') addScreen(u);
+  });
+
+  // 3. Layout y preset base
+  const presetNum = parseInt(data.gridPreset, 10) || (typeof getPresetNumFromLayout === 'function' ? getPresetNumFromLayout(data.baseGrid || data.layout) : 1) || 1;
+  if (typeof activeGridPreset !== 'undefined') activeGridPreset = presetNum;
+  const targetBase = data.baseGrid || `preset-${presetNum}`;
+  if (typeof applyLayoutByValue === 'function') {
+    applyLayoutByValue(targetBase, false);
+  }
+
+  // 4. Galerías laterales de Bodypics (izq y der)
+  const presetMeta = typeof getGridPreset === 'function' ? getGridPreset(presetNum) : { hasLeft: false, hasRight: false };
+  const bpLeft = (data.bodypics && data.bodypics.left) || { active: presetMeta.hasLeft, mode: 'none', category: 'ALL' };
+  const bpRight = (data.bodypics && data.bodypics.right) || { active: presetMeta.hasRight, mode: 'none', category: 'ALL' };
+  await applyPresetBodypicSide('left', bpLeft);
+  await applyPresetBodypicSide('right', bpRight);
+
+  // 5. Captions independientes
+  if (data.captions && typeof applyCaptionsState === 'function') {
+    applyCaptionsState(data.captions);
+  }
+
+  // 6. BPM y Auto-Focus
+  const bpmInputEl = document.getElementById('bpmInput');
+  if (bpmInputEl && data.bpmValue) bpmInputEl.value = data.bpmValue;
+  if (typeof setBpmState === 'function') {
+    setBpmState(!!data.bpmActive, data.bpmValue || 110);
+  }
+
+  const afSecEl = document.getElementById('autoFocusSec');
+  if (afSecEl && data.autoFocusSec) afSecEl.value = data.autoFocusSec;
+  if (data.autoFocus && typeof enableAutoFocus === 'function') {
+    enableAutoFocus(data.autoFocusSec || 15);
+  } else if (typeof disableAutoFocus === 'function') {
+    disableAutoFocus();
+  }
+
+  // 7. Reloj de sesión + snapshot
+  startSessionTimer(data.durationMin !== undefined ? data.durationMin : 30);
+  saveAutosaveSnapshot(data);
+}
+
+async function loadSavedSession(id) {
+  const target = getSavedSessions().find(s => s.id === id);
+  if (!target) return;
+  await applySessionPresetData(target);
+  if (typeof showToast === 'function') {
+    showToast(sessLang() === 'en' ? `Loaded: ${target.name}` : `Sesión cargada: ${target.name}`);
+  }
+}
+
+async function resumeLastAutosave() {
+  const snap = getAutosaveSnapshot();
+  if (!snap) return;
+  await applySessionPresetData(snap);
+  if (typeof showToast === 'function') {
+    showToast(sessLang() === 'en' ? 'Last session restored' : 'Última sesión restaurada');
+  }
+}
+
+function deleteSavedSession(id) {
+  const filtered = getSavedSessions().filter(s => s.id !== id);
+  saveSavedSessions(filtered);
+  renderSavedSessions();
 }
 
 function renderSavedSessions() {
   const container = document.getElementById('savedSessionsContainer');
-  const query = (document.getElementById('searchSessionInput').value || '').toLowerCase();
-  const sessions = JSON.parse(localStorage.getItem('gc_sessions') || '{}');
-  const keys = Object.keys(sessions).filter(k => k.toLowerCase().includes(query));
-  container.innerHTML = keys.length === 0 ? `<p style="color:var(--text-muted); font-size:12px;">${t('noSavedSessions')}</p>` : '';
-  keys.forEach(name => {
-    const entry = sessions[name];
-    const urls = Array.isArray(entry) ? entry : (entry.urls || []);
-    const dur = Array.isArray(entry) ? 30 : (entry.duration ?? 30);
-    const bpMode = !Array.isArray(entry) && entry.bodypicMode === 'boutinela';
-    const row = document.createElement('div'); row.className = 'session-row';
-    row.innerHTML = `<div><div class="session-title">${name} ${bpMode ? '<span style="color:#ff85c2; font-size:11px;">[+ Boutinelas]</span>' : ''}</div><div class="session-sub">${urls.length} CAM • Meta: ${dur === 0 ? t('freeShort') : dur + ' min'}</div></div><div style="display:flex; gap:6px;"><button class="btn btn-accent">${t('btnLoadStart')}</button><button class="btn btn-danger">✕</button></div>`;
-    const btns = row.querySelectorAll('button');
-    btns[0].onclick = async () => { clearAll(false); urls.forEach(u => createVideoCard(u, false)); autoSaveUrls(); resetSessionTracking(dur); closeModal('assistantModal'); if (bpMode) await triggerBoutinelasRandom(); };
-    btns[1].onclick = () => { delete sessions[name]; localStorage.setItem('gc_sessions', JSON.stringify(sessions)); refreshAssistantBadges(); renderSavedSessions(); };
+  if (!container) return;
+
+  const isEn = sessLang() === 'en';
+  const query = (document.getElementById('searchSessionInput')?.value || '').trim().toLowerCase();
+  const list = getSavedSessions().filter(s => !query || (s.name || '').toLowerCase().includes(query));
+
+  container.innerHTML = '';
+  updateSessionTabCounts();
+
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center; padding:24px 12px; color:var(--text-secondary); font-size:12.5px;';
+    empty.innerText = sessI18n('noSavedSessions');
+    container.appendChild(empty);
+    return;
+  }
+
+  list.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'session-row';
+
+    const info = document.createElement('div');
+    info.style.cssText = 'min-width:0; flex:1;';
+
+    const title = document.createElement('div');
+    title.className = 'session-title';
+    title.textContent = item.name || (isEn ? 'Untitled preset' : 'Sesión sin nombre');
+
+    const presetObj = typeof getGridPreset === 'function' ? getGridPreset(item.gridPreset || 1) : null;
+    const gridTxt = presetObj ? (isEn ? presetObj.labelEn : presetObj.labelEs) : `Grilla ${item.gridPreset || 1}`;
+    const durTxt = item.durationMin > 0 ? `${item.durationMin}m` : sessI18n('freeShort');
+    const urlCount = Array.isArray(item.urls) ? item.urls.length : 0;
+
+    const bpParts = [];
+    if (item.bodypics?.left?.active) {
+      const catL = item.bodypics.left.mode === 'sheet' ? item.bodypics.left.category : (isEn ? 'Empty' : 'Vacía');
+      bpParts.push(`${isEn ? 'L' : 'Izq'}:${catL}`);
+    }
+    if (item.bodypics?.right?.active) {
+      const catR = item.bodypics.right.mode === 'sheet' ? item.bodypics.right.category : (isEn ? 'Empty' : 'Vacía');
+      bpParts.push(`${isEn ? 'R' : 'Der'}:${catR}`);
+    }
+    const bpTxt = bpParts.length > 0 ? ` • BP(${bpParts.join(' | ')})` : '';
+    const afTxt = item.autoFocus ? ` • Auto-Focus` : '';
+
+    const sub = document.createElement('div');
+    sub.className = 'session-sub';
+    sub.textContent = `${gridTxt} • ${durTxt} • ${urlCount} link${urlCount === 1 ? '' : 's'}${bpTxt}${afTxt}`;
+
+    info.append(title, sub);
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex; gap:6px; align-items:center; flex-shrink:0;';
+
+    const loadBtn = document.createElement('button');
+    loadBtn.className = 'btn btn-accent';
+    loadBtn.style.cssText = 'height:28px; font-size:11.5px;';
+    loadBtn.textContent = sessI18n('btnLoadStart');
+    loadBtn.addEventListener('click', () => loadSavedSession(item.id));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger btn-icon-only';
+    delBtn.style.cssText = 'height:28px; width:28px;';
+    delBtn.title = isEn ? 'Delete preset' : 'Eliminar sesión';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', () => deleteSavedSession(item.id));
+
+    actions.append(loadBtn, delBtn);
+    row.append(info, actions);
     container.appendChild(row);
   });
 }
 
+// --- HISTORIAL Y KPIs ---
 function renderHistory() {
   const container = document.getElementById('historyContainer');
-  const history = JSON.parse(localStorage.getItem('gc_history') || '[]');
-  document.getElementById('kpiTotalSessions').innerText = history.length;
-  document.getElementById('kpiTotalEdges').innerText = history.reduce((acc, h) => acc + (h.edges || 0), 0);
-  document.getElementById('kpiTotalMinutes').innerText = Math.round(history.reduce((acc, h) => acc + (h.seconds || 0), 0) / 60) + 'm';
-  container.innerHTML = history.length === 0 ? `<p style="color:var(--text-muted); font-size:12px;">${t('noHistory')}</p>` : '';
-  history.forEach(item => {
-    const row = document.createElement('div'); row.className = 'session-row';
-    const edgesDetail = item.edgeTimes && item.edgeTimes.length ? ` (${item.edgeTimes.join(', ')})` : '';
-    const climaxesCount = typeof item.climaxes === 'number' ? item.climaxes : 1;
-    row.innerHTML = `<div><div class="session-title">${item.duration} • Edges: ${item.edges}${edgesDetail} • Clímax: ${climaxesCount}</div><div class="session-sub">${item.date} • Meta: ${item.target} • ${item.screens} CAM</div></div>`;
+  const history = getSessionHistory();
+  const isEn = sessLang() === 'en';
+
+  const totalSessions = history.length;
+  const totalEdges = history.reduce((acc, h) => acc + (parseInt(h.edges, 10) || 0), 0);
+  const totalSec = history.reduce((acc, h) => acc + (parseInt(h.elapsedSec, 10) || 0), 0);
+  const totalMin = Math.round(totalSec / 60);
+
+  const kpiS = document.getElementById('kpiTotalSessions');
+  const kpiE = document.getElementById('kpiTotalEdges');
+  const kpiM = document.getElementById('kpiTotalMinutes');
+  if (kpiS) kpiS.innerText = String(totalSessions);
+  if (kpiE) kpiE.innerText = String(totalEdges);
+  if (kpiM) kpiM.innerText = `${totalMin}m`;
+
+  updateSessionTabCounts();
+  if (!container) return;
+
+  container.innerHTML = '';
+  if (history.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center; padding:24px 12px; color:var(--text-secondary); font-size:12.5px;';
+    empty.innerText = sessI18n('noHistory');
+    container.appendChild(empty);
+    return;
+  }
+
+  history.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'session-row';
+
+    const info = document.createElement('div');
+    info.style.cssText = 'min-width:0; flex:1;';
+
+    const title = document.createElement('div');
+    title.className = 'session-title';
+    title.textContent = `${entry.gridLabel || `Grilla ${entry.gridPreset || 1}`} • ${formatSessionTime(entry.elapsedSec)}`;
+
+    const sub = document.createElement('div');
+    sub.className = 'session-sub';
+    sub.textContent = `${entry.dateLabel || ''} • ${entry.screensCount || 0} CAM • Edges: ${entry.edges || 0} • ${isEn ? 'Climax' : 'Clímax'}: ${entry.climax || 0}`;
+
+    info.append(title, sub);
+    row.appendChild(info);
     container.appendChild(row);
   });
 }
 
-function clearHistory() { localStorage.removeItem('gc_history'); refreshAssistantBadges(); renderHistory(); }
+function clearHistory() {
+  const isEn = sessLang() === 'en';
+  const ok = window.confirm(isEn
+    ? 'Clear all session history and stats?'
+    : '¿Borrar todo el historial y las estadísticas?');
+  if (!ok) return;
+  saveSessionHistory([]);
+  renderHistory();
+  if (typeof showToast === 'function') {
+    showToast(isEn ? 'History cleared' : 'Historial limpiado');
+  }
+}
 
+// --- EXPORTAR / IMPORTAR BACKUP .JSON ---
 function exportBackupJson() {
-  const backup = {
-    version: 9, lang: currentLang, userName, title: localStorage.getItem('gc_title') || 'GOONCAVE',
-    mainMessages, mainMsgSpeed, carouselMessages, carouselMsgSpeed,
-    sessions: JSON.parse(localStorage.getItem('gc_sessions') || '{}'),
-    history: JSON.parse(localStorage.getItem('gc_history') || '[]')
+  const payload = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    savedSessions: getSavedSessions(),
+    history: getSessionHistory()
   };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
-  a.download = `gooncave_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = url;
+  a.download = `gooncave-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
   a.click();
-  showToast(currentLang === 'en' ? 'JSON backup exported' : 'Respaldo JSON exportado');
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 500);
+
+  if (typeof showToast === 'function') {
+    showToast(sessLang() === 'en' ? 'Backup exported (.JSON)' : 'Respaldo exportado (.JSON)');
+  }
 }
 
 function importBackupJson(event) {
-  const file = event.target.files[0]; if (!file) return;
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  const isEn = sessLang() === 'en';
   const reader = new FileReader();
-  reader.onload = (e) => {
+  reader.onload = () => {
     try {
-      const data = JSON.parse(e.target.result);
-      if (data.userName) { userName = data.userName; localStorage.setItem('gc_username', userName); applyUserNameUI(); }
-      if (data.title) { localStorage.setItem('gc_title', data.title); document.getElementById('brandTitle').innerText = data.title; }
-      if (Array.isArray(data.mainMessages)) { mainMessages = data.mainMessages; localStorage.setItem('gc_messages', JSON.stringify(mainMessages)); }
-      if (Array.isArray(data.carouselMessages)) { carouselMessages = data.carouselMessages; localStorage.setItem('gc_carousel_messages', JSON.stringify(carouselMessages)); }
-      if (data.sessions) localStorage.setItem('gc_sessions', JSON.stringify(data.sessions));
-      if (data.history) localStorage.setItem('gc_history', JSON.stringify(data.history));
-      startMainMessageLoop(); startCarouselMessageLoop(); refreshAssistantBadges(); renderSavedSessions(); renderHistory();
-      showToast(currentLang === 'en' ? 'Backup restored' : 'Respaldo restaurado');
-    } catch { showToast(currentLang === 'en' ? 'Invalid JSON file' : 'Archivo JSON inválido'); }
+      const parsed = JSON.parse(String(reader.result || '{}'));
+      let importedSaved = [];
+      let importedHistory = [];
+
+      if (Array.isArray(parsed)) {
+        importedSaved = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.savedSessions)) importedSaved = parsed.savedSessions;
+        if (Array.isArray(parsed.history)) importedHistory = parsed.history;
+      }
+
+      if (importedSaved.length > 0) {
+        const current = getSavedSessions();
+        const existingIds = new Set(current.map(s => s.id));
+        importedSaved.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          if (!item.id || existingIds.has(item.id)) {
+            item.id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          }
+          current.unshift(item);
+        });
+        saveSavedSessions(current);
+      }
+
+      if (importedHistory.length > 0) {
+        const currentH = getSessionHistory();
+        const existingHIds = new Set(currentH.map(h => h.id));
+        importedHistory.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          if (!item.id || existingHIds.has(item.id)) {
+            item.id = `hist_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          }
+          currentH.push(item);
+        });
+        currentH.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        saveSessionHistory(currentH);
+      }
+
+      renderSavedSessions();
+      renderHistory();
+      if (typeof showToast === 'function') {
+        showToast(isEn
+          ? `Imported ${importedSaved.length} presets & ${importedHistory.length} logs`
+          : `Importados ${importedSaved.length} presets y ${importedHistory.length} registros`);
+      }
+    } catch (e) {
+      console.error('Error importando JSON:', e);
+      if (typeof showToast === 'function') {
+        showToast(isEn ? 'Invalid .JSON backup file' : 'Archivo .JSON no válido');
+      }
+    }
   };
-  reader.readAsText(file); event.target.value = '';
+  reader.readAsText(file);
 }

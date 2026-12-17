@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
@@ -89,19 +89,19 @@
       <span data-t="fxTitle">SYNTH AMBIENTAL</span>
     </div>
     <select id="fxPresetSelect" class="fx-select" onchange="changeFxSound(this.value)">
-          <option value="off" data-t="fxOptOff">Silenciado</option>
-          <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
-          <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
-          <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
-          <option value="abyss42" data-t="fxOptAbyss">Abyssal Bass Pulse (42Hz)</option>
-          <option value="gamma40" data-t="fxOptGamma">Gamma Trance Binaural (40Hz)</option>
-          <option value="velvet98" data-t="fxOptVelvet">Velvet Sub-Choir (98Hz)</option>
-          <option value="delta25" data-t="fxOptDelta">Delta Deep Drift (2.5Hz)</option>
-          <option value="heartbeat" data-t="fxOptHeartbeat">Neon Heartbeat Drone</option>
-          <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
-          <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
-          <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
-        </select>
+      <option value="off" data-t="fxOptOff">Silenciado</option>
+      <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
+      <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
+      <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
+      <option value="abyss42" data-t="fxOptAbyss">Abyssal Bass Pulse (42Hz)</option>
+      <option value="gamma40" data-t="fxOptGamma">Gamma Trance Binaural (40Hz)</option>
+      <option value="velvet98" data-t="fxOptVelvet">Velvet Sub-Choir (98Hz)</option>
+      <option value="delta25" data-t="fxOptDelta">Delta Deep Drift (2.5Hz)</option>
+      <option value="heartbeat" data-t="fxOptHeartbeat">Neon Heartbeat Drone</option>
+      <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
+      <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
+      <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
+    </select>
     <div style="display:flex; align-items:center; gap:8px;">
       <input type="range" id="fxVolumeSlider" class="fx-slider" min="0" max="100" value="45" oninput="updateFxVolume(this.value)">
       <span id="fxVolPct" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); min-width:32px;">45%</span>
@@ -126,7 +126,6 @@
     </button>
     <input type="file" id="localVideoInput" accept="video/*" multiple style="display:none;" onchange="handleLocalVideos(event)">
     <input type="file" id="localPhotosInput" accept="image/*" multiple style="display:none;" onchange="handleLocalPhotos(event)">
-    <input type="file" id="boutinelaXlsxInput" accept=".xlsx,.zip" style="display:none;" onchange="handleBoutinelaXlsxUpload(event)">
 
     <div class="divider-v"></div>
 
@@ -625,13 +624,11 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=2"></script>
-  <script src="js/audio-fx.js?v=2"></script>
-  <script src="js/bodypics.js?v=2"></script>
-  <script src="js/video-grid.js?v=2"></script>
-  <script src="js/session.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
-</body>
-</html>
+  <script src="js/i18n.js?v=4"></script>
+  <script src="js/audio-fx.js?v=4"></script>
+  <script src="js/bodypics.js?v=4"></script>
+  <script src="js/video-grid.js?v=4"></script>
+  <script src="js/session.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

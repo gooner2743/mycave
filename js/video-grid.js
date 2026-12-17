@@ -1,202 +1,994 @@
-function parseRawVideoInputs(rawText) {
-  const text = rawText.trim();
-  if (!text) return [];
-  const iframeSrcs = [...text.matchAll(/<iframe[^>]+src=["']([^"']+)["'][^>]*>/gi)].map(m => m[1]);
-  if (iframeSrcs.length > 0) return iframeSrcs.map(smartConvertUrl);
-  return text.split(/\s+/).map(s => s.trim()).filter(Boolean).map(smartConvertUrl);
-}
-
-function smartConvertUrl(raw) {
-  let url = raw.trim();
-  const iframeMatch = url.match(/src=["']([^"']+)["']/i);
-  if (iframeMatch && iframeMatch[1]) url = iframeMatch[1];
-  const epMatch = url.match(/eporner\.com\/(?:video-|hd-porn\/)([a-zA-Z0-9]+)/i);
-  if (epMatch) return `https://www.eporner.com/embed/${epMatch[1]}/`;
-  const sbMatch = url.match(/spankbang\.com\/([a-zA-Z0-9]+)\/(?:video|play|embed)/i);
-  if (sbMatch) return `https://spankbang.com/${sbMatch[1]}/embed/`;
-  const phMatch = url.match(/pornhub\.com\/view_video\.php\?viewkey=([a-zA-Z0-9]+)/i);
-  if (phMatch) return `https://www.pornhub.com/embed/${phMatch[1]}`;
-  const xvMatch = url.match(/xvideos\.com\/video\.?([a-zA-Z0-9]+)/i);
-  if (xvMatch) return `https://www.xvideos.com/embedframe/${xvMatch[1]}`;
-  const rgMatch = url.match(/redgifs\.com\/watch\/([a-zA-Z0-9]+)/i);
-  if (rgMatch) return `https://www.redgifs.com/ifr/${rgMatch[1]}`;
-  const xhMatch = url.match(/xhamster\.com\/videos\/[^/?#]+-([a-zA-Z0-9]+)(?:[?#]|$)/i);
-  if (xhMatch) return `https://xhamster.com/embed/${xhMatch[1]}`;
-  if (url.includes('youtube.com/watch') || url.includes('youtu.be/')) {
-    const ytId = url.includes('v=') ? url.split('v=')[1].split('&')[0] : url.split('youtu.be/')[1].split('?')[0];
-    return `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}`;
+const GRID_PRESETS = [
+  {
+    num: 1,
+    value: 'preset-1',
+    gridClass: 'grid-2x2',
+    videoCount: 4,
+    cols: 2,
+    rows: 2,
+    hasLeft: false,
+    hasRight: false,
+    img: 'imagenes/Grilla%201.png',
+    labelEs: 'Grilla 1',
+    labelEn: 'Grid 1',
+    metaEs: '4 videos (2×2)',
+    metaEn: '4 videos (2×2)',
+    shortEs: '4 videos',
+    shortEn: '4 videos'
+  },
+  {
+    num: 2,
+    value: 'preset-2',
+    gridClass: 'grid-2x2',
+    videoCount: 4,
+    cols: 2,
+    rows: 2,
+    hasLeft: true,
+    hasRight: false,
+    img: 'imagenes/Grilla%202.png',
+    labelEs: 'Grilla 2',
+    labelEn: 'Grid 2',
+    metaEs: 'Izq + 4 videos (2×2)',
+    metaEn: 'Left + 4 videos (2×2)',
+    shortEs: 'Izq + 4 vid',
+    shortEn: 'L + 4 vid'
+  },
+  {
+    num: 3,
+    value: 'preset-3',
+    gridClass: 'grid-2x2',
+    videoCount: 4,
+    cols: 2,
+    rows: 2,
+    hasLeft: true,
+    hasRight: true,
+    img: 'imagenes/Grilla%203.png',
+    labelEs: 'Grilla 3',
+    labelEn: 'Grid 3',
+    metaEs: 'Izq + 4 (2×2) + Der',
+    metaEn: 'Left + 4 (2×2) + Right',
+    shortEs: 'Dual + 4 vid',
+    shortEn: 'Dual + 4 vid'
+  },
+  {
+    num: 4,
+    value: 'preset-4',
+    gridClass: 'grid-3x2',
+    videoCount: 6,
+    cols: 3,
+    rows: 2,
+    hasLeft: false,
+    hasRight: false,
+    img: 'imagenes/Grilla%204.png',
+    labelEs: 'Grilla 4',
+    labelEn: 'Grid 4',
+    metaEs: '6 videos (3×2)',
+    metaEn: '6 videos (3×2)',
+    shortEs: '6 videos',
+    shortEn: '6 videos'
+  },
+  {
+    num: 5,
+    value: 'preset-5',
+    gridClass: 'grid-3x2',
+    videoCount: 6,
+    cols: 3,
+    rows: 2,
+    hasLeft: true,
+    hasRight: false,
+    img: 'imagenes/Grilla%205.png',
+    labelEs: 'Grilla 5',
+    labelEn: 'Grid 5',
+    metaEs: 'Izq + 6 videos (3×2)',
+    metaEn: 'Left + 6 videos (3×2)',
+    shortEs: 'Izq + 6 vid',
+    shortEn: 'L + 6 vid'
+  },
+  {
+    num: 6,
+    value: 'preset-6',
+    gridClass: 'grid-2x3',
+    videoCount: 6,
+    cols: 2,
+    rows: 3,
+    hasLeft: true,
+    hasRight: true,
+    img: 'imagenes/Grilla%206.png',
+    labelEs: 'Grilla 6',
+    labelEn: 'Grid 6',
+    metaEs: 'Izq + 6 (2×3) + Der',
+    metaEn: 'Left + 6 (2×3) + Right',
+    shortEs: 'Dual + 6 vid',
+    shortEn: 'Dual + 6 vid'
+  },
+  {
+    num: 7,
+    value: 'preset-7',
+    gridClass: 'grid-3x3',
+    videoCount: 9,
+    cols: 3,
+    rows: 3,
+    hasLeft: false,
+    hasRight: false,
+    img: 'imagenes/Grilla%207.png',
+    labelEs: 'Grilla 7',
+    labelEn: 'Grid 7',
+    metaEs: '9 videos (3×3)',
+    metaEn: '9 videos (3×3)',
+    shortEs: '9 videos',
+    shortEn: '9 videos'
+  },
+  {
+    num: 8,
+    value: 'preset-8',
+    gridClass: 'grid-3x3',
+    videoCount: 9,
+    cols: 3,
+    rows: 3,
+    hasLeft: true,
+    hasRight: false,
+    img: 'imagenes/Grilla%208.png',
+    labelEs: 'Grilla 8',
+    labelEn: 'Grid 8',
+    metaEs: 'Izq + 9 videos (3×3)',
+    metaEn: 'Left + 9 videos (3×3)',
+    shortEs: 'Izq + 9 vid',
+    shortEn: 'L + 9 vid'
+  },
+  {
+    num: 9,
+    value: 'preset-9',
+    gridClass: 'grid-3x3',
+    videoCount: 9,
+    cols: 3,
+    rows: 3,
+    hasLeft: true,
+    hasRight: true,
+    img: 'imagenes/Grilla%209.png',
+    labelEs: 'Grilla 9',
+    labelEn: 'Grid 9',
+    metaEs: 'Izq + 9 (3×3) + Der',
+    metaEn: 'Left + 9 (3×3) + Right',
+    shortEs: 'Dual + 9 vid',
+    shortEn: 'Dual + 9 vid'
   }
-  return url;
+];
+
+let cardUidCounter = 1;
+let currentLayoutValue = 'preset-1';
+let baseGridValue = 'preset-1'; // layout al que se vuelve al desactivar Focus
+let activeGridPreset = 1;
+
+// focusSlotOrder guarda los card.dataset.uid en el orden de sus slots.
+// Slot 0 SIEMPRE es la ventana grande de Focus (anclada arriba-izquierda).
+let focusSlotOrder = [];
+let autoFocusActive = false;
+let autoFocusTimer = null;
+let autoFocusCursor = 0; // Qué video original toca enfocar en el siguiente ciclo
+let draggedCardUid = null;
+
+function vgIsEn() {
+  return typeof currentLang !== 'undefined' && currentLang === 'en';
 }
 
-function getHostname(url) {
-  try { return url.startsWith('blob:') ? 'PC LOCAL' : new URL(url).hostname.replace(/^www\./, '').toUpperCase(); }
-  catch { return 'WEB'; }
+function getGridPreset(num) {
+  return GRID_PRESETS.find(p => p.num === Number(num)) || GRID_PRESETS[0];
 }
 
-function addFromInput() {
-  const urls = parseRawVideoInputs(urlInput.value);
-  if (!urls.length) return;
-  urls.forEach(u => createVideoCard(u, false));
-  autoSaveUrls();
-  urlInput.value = '';
-  if (!sessionRunning) sessionRunning = true;
+function getPresetNumFromLayout(val) {
+  if (!val || typeof val !== 'string') return null;
+  const m = val.match(/^preset-([1-9])$/);
+  return m ? Number(m[1]) : null;
 }
 
-function handleLocalVideos(event) {
-  const files = Array.from(event.target.files);
-  files.forEach(file => { if (file.type.startsWith('video/')) createVideoCard(URL.createObjectURL(file), false); });
-  if (files.length > 0 && !sessionRunning) sessionRunning = true;
-  event.target.value = '';
+function getVideoCards() {
+  const grid = document.getElementById('grid');
+  if (!grid) return [];
+  return Array.from(grid.querySelectorAll('.video-card'));
 }
 
-function updateScreenCounter() {
-  const cards = grid.querySelectorAll('.video-card');
-  document.getElementById('screenCountBadge').innerText = `${cards.length} CAM`;
-  cards.forEach((c, i) => {
-    const pill = c.querySelector('.card-status-pill');
-    if (pill) pill.innerText = `#${i + 1} • ${getHostname(c.dataset.url)}`;
+function getCardByUid(uid) {
+  return document.querySelector(`.video-card[data-uid="${uid}"]`);
+}
+
+function syncFocusSlotOrder() {
+  const cards = getVideoCards();
+  const validUids = new Set(cards.map(c => c.dataset.uid));
+  focusSlotOrder = focusSlotOrder.filter(uid => validUids.has(uid));
+  cards.forEach(c => {
+    if (!focusSlotOrder.includes(c.dataset.uid)) {
+      focusSlotOrder.push(c.dataset.uid);
+    }
   });
 }
 
-function createVideoCard(url, saveToStorage = true) {
-  emptyMsg.style.display = 'none';
-  const isDirectVideo = url.includes('.m3u8') || url.startsWith('blob:') || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
+// --- PARSER DE URLS, EMBEDS E IFRAMES ---
+function normalizeUrlToEmbed(rawInput) {
+  if (!rawInput) return null;
+  let str = String(rawInput).trim();
+  if (!str) return null;
+
+  // Extraer src si el usuario pegó un <iframe ...>
+  if (/<iframe/i.test(str)) {
+    const m = str.match(/src\s*=\s*["']([^"']+)["']/i);
+    if (m && m[1]) str = m[1].trim();
+  }
+
+  // Asegurar protocolo si empieza con www. o //
+  if (str.startsWith('//')) str = 'https:' + str;
+  else if (/^www\./i.test(str)) str = 'https://' + str;
+
+  if (!/^https?:\/\//i.test(str) && !str.startsWith('blob:')) return null;
+
+  // Video directo (.mp4, .webm, .ogg, .mov, .m4v, .m3u8) o blob local
+  if (str.startsWith('blob:') || /\.(mp4|webm|ogg|mov|m4v|m3u8)(\?.*|#.*)?$/i.test(str)) {
+    return { type: 'video', src: str, raw: str };
+  }
+
+  // Eporner
+  let m = str.match(/eporner\.com\/(?:video-|hd-porn\/)([A-Za-z0-9]+)/i);
+  if (m) return { type: 'iframe', src: `https://www.eporner.com/embed/${m[1]}/`, raw: str };
+
+  // SpankBang
+  m = str.match(/spankbang\.com\/([A-Za-z0-9]+)(?:-[A-Za-z0-9]+)?\/(?:video|playlist|embed)\b/i);
+  if (m) return { type: 'iframe', src: `https://spankbang.com/${m[1]}/embed/`, raw: str };
+
+  // PornHub
+  m = str.match(/pornhub\.com\/view_video\.php\?[^#]*viewkey=([A-Za-z0-9]+)/i);
+  if (m) return { type: 'iframe', src: `https://www.pornhub.com/embed/${m[1]}`, raw: str };
+
+  // XVideos
+  m = str.match(/xvideos\.com\/video\.?([A-Za-z0-9]+)/i);
+  if (m) return { type: 'iframe', src: `https://www.xvideos.com/embedframe/${m[1]}`, raw: str };
+
+  // RedTube
+  m = str.match(/redtube\.com\/(\d+)/i);
+  if (m) return { type: 'iframe', src: `https://embed.redtube.com/?id=${m[1]}`, raw: str };
+
+  // XHamster
+  m = str.match(/xhamster\.com\/videos\/[^/?#]*-([A-Za-z0-9]+)(?:$|[/?#])/i);
+  if (m) return { type: 'iframe', src: `https://xhamster.com/xembed.php?video=${m[1]}`, raw: str };
+
+  return { type: 'iframe', src: str, raw: str };
+}
+
+function extractUrlsFromText(text) {
+  if (!text) return [];
+  const lines = String(text).split(/\r?\n/);
+  const result = [];
+  lines.forEach(line => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (/<iframe/i.test(trimmed)) {
+      result.push(trimmed);
+      return;
+    }
+    const matches = trimmed.match(/https?:\/\/[^\s"'<>]+/gi);
+    if (matches && matches.length > 0) {
+      matches.forEach(u => result.push(u));
+    } else if (/^www\.[^\s]+/i.test(trimmed)) {
+      result.push('https://' + trimmed);
+    }
+  });
+  return result;
+}
+
+// --- CREACIÓN Y GESTIÓN DE TARJETAS DE VIDEO ---
+function createVideoCardElement(src, type, meta = {}) {
+  const uid = `vid-${cardUidCounter++}`;
   const card = document.createElement('div');
   card.className = 'video-card';
-  card.dataset.url = url;
+  card.dataset.uid = uid;
+  card.dataset.mediaType = type;
+  card.dataset.rawUrl = meta.raw || src;
+  card.dataset.isLocal = meta.isLocal ? '1' : '0';
+  card.dataset.label = meta.label || '';
   card.draggable = true;
 
-  card.addEventListener('dragstart', (e) => { draggedCard = card; e.dataTransfer.effectAllowed = 'move'; });
-  card.addEventListener('dragover', (e) => { if (draggedCard && draggedCard !== card) { e.preventDefault(); card.classList.add('drag-over-card'); } });
-  card.addEventListener('dragleave', () => card.classList.remove('drag-over-card'));
-  card.addEventListener('drop', (e) => {
-    card.classList.remove('drag-over-card');
-    if (draggedCard && draggedCard !== card) {
-      e.preventDefault(); e.stopPropagation();
-      const allCards = Array.from(grid.querySelectorAll('.video-card'));
-      if (allCards.indexOf(draggedCard) < allCards.indexOf(card)) card.after(draggedCard);
-      else card.before(draggedCard);
-      updateScreenCounter(); autoSaveUrls();
-    }
-    draggedCard = null;
-  });
-
-  const statusPill = document.createElement('div');
-  statusPill.className = 'card-status-pill'; statusPill.innerText = getHostname(url);
-  card.appendChild(statusPill);
-
-  const hudTop = document.createElement('div'); hudTop.className = 'card-hud-top';
-  const topLeft = document.createElement('div'); topLeft.className = 'hud-cluster';
-  const dragBtn = document.createElement('div'); dragBtn.className = 'hud-btn hud-drag-handle';
-  dragBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>`;
-  const focusBtn = document.createElement('button'); focusBtn.className = 'hud-btn';
-  focusBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Focus`;
-  focusBtn.onclick = () => toggleFocusCard(card);
-  topLeft.append(dragBtn, focusBtn);
-
-  const topRight = document.createElement('div'); topRight.className = 'hud-cluster';
-  const mirrorBtn = document.createElement('button'); mirrorBtn.className = 'hud-btn';
-  mirrorBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
-  mirrorBtn.onclick = () => { const m = card.querySelector('video, iframe'); if (m) m.classList.toggle('mirrored'); mirrorBtn.classList.toggle('active'); };
-  const maxBtn = document.createElement('button'); maxBtn.className = 'hud-btn';
-  maxBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
-  maxBtn.onclick = () => card.classList.toggle('fullscreen-card');
-  const reloadBtn = document.createElement('button'); reloadBtn.className = 'hud-btn';
-  reloadBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
-  reloadBtn.onclick = () => { const m = card.querySelector('video, iframe'); if (m) m.src = m.src; };
-  const closeBtn = document.createElement('button'); closeBtn.className = 'hud-btn'; closeBtn.innerText = '✕';
-  closeBtn.onclick = () => {
-    card.remove(); updateAutoGrid(); updateScreenCounter(); autoSaveUrls();
-    if (grid.querySelectorAll('.video-card').length === 0) emptyMsg.style.display = 'flex';
-  };
-  topRight.append(mirrorBtn, maxBtn, reloadBtn, closeBtn);
-  hudTop.append(topLeft, topRight);
-  card.appendChild(hudTop);
-
-  if (isDirectVideo) {
+  // Media element
+  if (type === 'video') {
     const video = document.createElement('video');
-    video.controls = true; video.autoplay = true; video.loop = true;
-    if (url.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
-      const hls = new Hls(); hls.loadSource(url); hls.attachMedia(video);
-    } else video.src = url;
+    video.controls = true;
+    video.autoplay = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.muted = true; // asegura autoplay en todos los navegadores
+
+    if (/\.m3u8(\?.*)?$/i.test(src) && typeof Hls !== 'undefined' && Hls.isSupported()) {
+      const hls = new Hls();
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      card._hlsInstance = hls;
+    } else {
+      video.src = src;
+    }
+    video.play().catch(() => {});
     card.appendChild(video);
   } else {
     const iframe = document.createElement('iframe');
-    iframe.src = url; iframe.allow = "autoplay; fullscreen; encrypted-media"; iframe.setAttribute('allowfullscreen', 'true');
+    iframe.src = src;
+    iframe.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+    iframe.allowFullscreen = true;
+    iframe.setAttribute('loading', 'eager');
+    iframe.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
     card.appendChild(iframe);
   }
 
-  grid.appendChild(card);
-  updateAutoGrid(); updateScreenCounter();
-  if (saveToStorage) autoSaveUrls();
+  // Status pill
+  const pill = document.createElement('div');
+  pill.className = 'card-status-pill';
+  pill.textContent = meta.isLocal ? 'LOCAL' : 'CAM';
+  card.appendChild(pill);
+
+  // Top HUD
+  const hud = document.createElement('div');
+  hud.className = 'card-hud-top';
+
+  const leftCluster = document.createElement('div');
+  leftCluster.className = 'hud-cluster';
+
+  const dragBtn = document.createElement('button');
+  dragBtn.className = 'hud-btn hud-drag-handle';
+  dragBtn.type = 'button';
+  dragBtn.title = vgIsEn() ? 'Drag to swap position' : 'Arrastra para intercambiar lugar';
+  dragBtn.textContent = '⠿';
+  leftCluster.appendChild(dragBtn);
+
+  const focusBtn = document.createElement('button');
+  focusBtn.className = 'hud-btn focus-toggle-btn';
+  focusBtn.type = 'button';
+  focusBtn.title = vgIsEn() ? 'Focus here (gapless)' : 'Enfocar aquí (sin vacíos)';
+  focusBtn.textContent = '★';
+  focusBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    focusSpecificCard(uid);
+  });
+  leftCluster.appendChild(focusBtn);
+
+  const mirrorBtn = document.createElement('button');
+  mirrorBtn.className = 'hud-btn';
+  mirrorBtn.type = 'button';
+  mirrorBtn.title = vgIsEn() ? 'Mirror' : 'Espejo';
+  mirrorBtn.textContent = '⇄';
+  mirrorBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const media = card.querySelector('video, iframe');
+    if (media) media.classList.toggle('mirrored');
+    mirrorBtn.classList.toggle('active');
+  });
+  leftCluster.appendChild(mirrorBtn);
+
+  const rightCluster = document.createElement('div');
+  rightCluster.className = 'hud-cluster';
+
+  const fsBtn = document.createElement('button');
+  fsBtn.className = 'hud-btn';
+  fsBtn.type = 'button';
+  fsBtn.title = vgIsEn() ? 'Fullscreen' : 'Pantalla completa';
+  fsBtn.textContent = '⛶';
+  fsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    card.classList.toggle('fullscreen-card');
+    fsBtn.classList.toggle('active', card.classList.contains('fullscreen-card'));
+  });
+  rightCluster.appendChild(fsBtn);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'hud-btn';
+  closeBtn.type = 'button';
+  closeBtn.title = vgIsEn() ? 'Remove screen' : 'Cerrar pantalla';
+  closeBtn.textContent = '✕';
+  closeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeVideoCard(uid);
+  });
+  rightCluster.appendChild(closeBtn);
+
+  hud.append(leftCluster, rightCluster);
+  card.appendChild(hud);
+
+  // Drag & Drop sin recargar iframes (intercambio por slots / CSS order)
+  card.addEventListener('dragstart', (e) => {
+    draggedCardUid = uid;
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', uid); } catch (err) {}
+    card.style.opacity = '0.55';
+  });
+  card.addEventListener('dragend', () => {
+    card.style.opacity = '1';
+    draggedCardUid = null;
+    getVideoCards().forEach(c => c.classList.remove('drag-over-card'));
+  });
+  card.addEventListener('dragover', (e) => {
+    if (!draggedCardUid || draggedCardUid === uid) return;
+    e.preventDefault();
+    card.classList.add('drag-over-card');
+  });
+  card.addEventListener('dragleave', () => {
+    card.classList.remove('drag-over-card');
+  });
+  card.addEventListener('drop', (e) => {
+    if (!draggedCardUid || draggedCardUid === uid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    card.classList.remove('drag-over-card');
+    swapCardSlots(draggedCardUid, uid);
+  });
+
+  return card;
 }
 
-function toggleFocusCard(card) {
-  const wasFocused = card.classList.contains('focused');
-  document.querySelectorAll('.video-card').forEach(c => c.classList.remove('focused'));
-  if (!wasFocused) {
-    card.classList.add('focused');
-    const cur = document.getElementById('layoutSelect').value;
-    if (cur !== 'grid-focus' && cur !== 'grid-cinema') {
-      document.getElementById('layoutSelect').value = 'grid-focus';
-      grid.className = 'stage-container grid-focus';
-    }
+function addScreen(rawInput, forcedType = null, meta = {}) {
+  const grid = document.getElementById('grid');
+  if (!grid) return null;
+
+  let parsed;
+  if (forcedType === 'video' || forcedType === 'iframe') {
+    parsed = { type: forcedType, src: rawInput, raw: meta.raw || rawInput };
   } else {
-    document.getElementById('layoutSelect').value = 'auto';
-    updateAutoGrid();
+    parsed = normalizeUrlToEmbed(rawInput);
+  }
+  if (!parsed) return null;
+
+  const card = createVideoCardElement(parsed.src, parsed.type, {
+    raw: parsed.raw,
+    isLocal: !!meta.isLocal,
+    label: meta.label || ''
+  });
+
+  grid.appendChild(card);
+  focusSlotOrder.push(card.dataset.uid);
+  refreshScreenCount();
+  applyCurrentLayout();
+  return card;
+}
+
+function addFromInput() {
+  const input = document.getElementById('urlInput');
+  if (!input) return;
+  const raw = input.value.trim();
+  if (!raw) return;
+
+  const urls = extractUrlsFromText(raw);
+  let added = 0;
+  if (urls.length > 0) {
+    urls.forEach(u => {
+      if (addScreen(u)) added++;
+    });
+  } else if (addScreen(raw)) {
+    added++;
+  }
+
+  if (added > 0) {
+    input.value = '';
+    if (typeof showToast === 'function') {
+      showToast(added === 1 ? (vgIsEn() ? 'Screen added' : 'Pantalla añadida') : (vgIsEn() ? `${added} screens added` : `${added} pantallas añadidas`));
+    }
+  } else if (typeof showToast === 'function') {
+    showToast(vgIsEn() ? 'Invalid video link or embed' : 'Enlace o iframe no válido');
   }
 }
 
-function updateAutoGrid() {
-  if (document.getElementById('layoutSelect').value !== 'auto') return;
-  const count = grid.querySelectorAll('.video-card').length;
-  grid.className = 'stage-container ' + (count <= 1 ? 'grid-1' : count <= 4 ? 'grid-2' : count <= 9 ? 'grid-3' : 'grid-4');
+function handleLocalVideos(event) {
+  const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('video/'));
+  event.target.value = '';
+  addLocalVideoFiles(files);
+}
+
+function addLocalVideoFiles(files) {
+  if (!files || files.length === 0) return 0;
+  let added = 0;
+  files.forEach(file => {
+    const url = URL.createObjectURL(file);
+    if (addScreen(url, 'video', { isLocal: true, label: file.name, raw: url })) added++;
+  });
+  if (added > 0 && typeof showToast === 'function') {
+    showToast(vgIsEn() ? `${added} local video(s) loaded` : `${added} video(s) local(es) cargado(s)`);
+  }
+  return added;
+}
+
+function removeVideoCard(uid) {
+  const card = getCardByUid(uid);
+  if (!card) return;
+  if (card._hlsInstance) {
+    try { card._hlsInstance.destroy(); } catch (e) {}
+  }
+  const vid = card.querySelector('video');
+  if (vid && vid.src && vid.src.startsWith('blob:')) {
+    try { URL.revokeObjectURL(vid.src); } catch (e) {}
+  }
+  card.remove();
+  focusSlotOrder = focusSlotOrder.filter(id => id !== uid);
+  refreshScreenCount();
+  applyCurrentLayout();
+}
+
+function clearAll() {
+  const cards = getVideoCards();
+  cards.forEach(card => {
+    if (card._hlsInstance) {
+      try { card._hlsInstance.destroy(); } catch (e) {}
+    }
+    const vid = card.querySelector('video');
+    if (vid && vid.src && vid.src.startsWith('blob:')) {
+      try { URL.revokeObjectURL(vid.src); } catch (e) {}
+    }
+    card.remove();
+  });
+  focusSlotOrder = [];
+  autoFocusCursor = 0;
+  refreshScreenCount();
+  applyCurrentLayout();
+}
+
+function refreshScreenCount() {
+  syncFocusSlotOrder();
+  const cards = getVideoCards();
+  const count = cards.length;
+  const emptyMsg = document.getElementById('emptyMsg');
+  if (emptyMsg) emptyMsg.style.display = count === 0 ? 'flex' : 'none';
+
+  const badge = document.getElementById('screenCountBadge');
+  if (badge) badge.innerText = `${count} CAM`;
+
+  // Numerar pills respetando el orden visual de slots
+  focusSlotOrder.forEach((uid, slotIdx) => {
+    const card = getCardByUid(uid);
+    if (!card) return;
+    const pill = card.querySelector('.card-status-pill');
+    if (!pill) return;
+    const prefix = card.dataset.isLocal === '1' ? 'LOCAL' : 'CAM';
+    pill.textContent = `${prefix} ${slotIdx + 1}`;
+  });
+}
+
+function getSerializableVideoUrls() {
+  syncFocusSlotOrder();
+  const urls = [];
+  focusSlotOrder.forEach(uid => {
+    const card = getCardByUid(uid);
+    if (!card) return;
+    if (card.dataset.isLocal === '1') return; // blob URLs no persisten tras recargar
+    if (card.dataset.rawUrl && /^https?:\/\//i.test(card.dataset.rawUrl)) {
+      urls.push(card.dataset.rawUrl);
+    }
+  });
+  return urls;
+}
+
+// --- SWAP DE SLOTS (SIN RECARGAR IFRAMES) ---
+function swapCardSlots(uidA, uidB) {
+  syncFocusSlotOrder();
+  const idxA = focusSlotOrder.indexOf(uidA);
+  const idxB = focusSlotOrder.indexOf(uidB);
+  if (idxA === -1 || idxB === -1 || idxA === idxB) return;
+
+  [focusSlotOrder[idxA], focusSlotOrder[idxB]] = [focusSlotOrder[idxB], focusSlotOrder[idxA]];
+  refreshScreenCount();
+  applyCurrentLayout();
+}
+
+// --- SISTEMA DE LAYOUTS, 9 PRESETS Y FOCUS SIN VACÍOS ---
+function clearInlineGridStyles() {
+  const grid = document.getElementById('grid');
+  if (grid) {
+    grid.style.gridTemplateColumns = '';
+    grid.style.gridTemplateRows = '';
+    grid.style.gridAutoRows = '';
+  }
+  getVideoCards().forEach(card => {
+    card.style.gridColumn = '';
+    card.style.gridRow = '';
+    card.style.order = '';
+    card.classList.remove('focused');
+    const fBtn = card.querySelector('.focus-toggle-btn');
+    if (fBtn) fBtn.classList.remove('active');
+  });
+}
+
+function removeGridClasses(grid) {
+  grid.classList.remove(
+    'cols-1', 'cols-2', 'cols-3', 'cols-4',
+    'grid-2x2', 'grid-3x2', 'grid-2x3', 'grid-3x3',
+    'grid-focus'
+  );
+}
+
+function getAutoGridClass(count) {
+  if (count <= 1) return 'cols-1';
+  if (count === 2) return 'cols-2';
+  if (count === 3) return 'cols-3';
+  if (count === 4) return 'grid-2x2';
+  if (count <= 6) return 'grid-3x2';
+  if (count <= 9) return 'grid-3x3';
+  return 'cols-4';
 }
 
 function changeLayout() {
-  const layout = document.getElementById('layoutSelect').value;
-  if (layout === 'auto') updateAutoGrid();
-  else {
-    grid.className = 'stage-container ' + layout;
-    if ((layout === 'grid-focus' || layout === 'grid-cinema') && !grid.querySelector('.focused')) {
-      const first = grid.querySelector('.video-card');
-      if (first) first.classList.add('focused');
+  const sel = document.getElementById('layoutSelect');
+  if (!sel) return;
+  applyLayoutByValue(sel.value, true);
+}
+
+function applyLayoutByValue(val, syncSidebarsForPreset = false) {
+  currentLayoutValue = val || 'auto';
+  const sel = document.getElementById('layoutSelect');
+  if (sel && sel.value !== currentLayoutValue) sel.value = currentLayoutValue;
+
+  if (currentLayoutValue !== 'grid-focus') {
+    baseGridValue = currentLayoutValue;
+  }
+
+  const presetNum = getPresetNumFromLayout(currentLayoutValue);
+  if (presetNum) {
+    activeGridPreset = presetNum;
+    if (syncSidebarsForPreset && typeof openBodypicSidebar === 'function' && typeof closeBodypicSidebar === 'function') {
+      const p = getGridPreset(presetNum);
+      if (p.hasLeft) openBodypicSidebar('left');
+      else closeBodypicSidebar('left');
+      if (p.hasRight) openBodypicSidebar('right');
+      else closeBodypicSidebar('right');
     }
   }
+
+  applyCurrentLayout();
 }
 
-function clearAll(removeStorage = true) {
-  grid.querySelectorAll('.video-card').forEach(c => c.remove());
-  emptyMsg.style.display = 'flex';
-  updateScreenCounter();
-  if (removeStorage) localStorage.removeItem('gc_autosave');
-}
+function applyCurrentLayout() {
+  const grid = document.getElementById('grid');
+  if (!grid) return;
 
-function getActiveRemoteUrls() {
-  return Array.from(grid.querySelectorAll('.video-card')).map(c => c.dataset.url).filter(u => u && !u.startsWith('blob:'));
-}
-function autoSaveUrls() { localStorage.setItem('gc_autosave', JSON.stringify(getActiveRemoteUrls())); }
+  syncFocusSlotOrder();
+  const count = focusSlotOrder.length;
+  removeGridClasses(grid);
+  clearInlineGridStyles();
 
-function toggleAutoFocus() {
-  const btn = document.getElementById('autoFocusBtn');
-  if (autoFocusTimer) {
-    clearInterval(autoFocusTimer); autoFocusTimer = null;
-    btn.innerText = 'Off'; btn.classList.remove('btn-active');
+  if (currentLayoutValue === 'grid-focus') {
+    applyDynamicFocusLayout();
+    return;
+  }
+
+  const presetNum = getPresetNumFromLayout(currentLayoutValue);
+  if (presetNum) {
+    const preset = getGridPreset(presetNum);
+    grid.classList.add(preset.gridClass);
+  } else if (currentLayoutValue === 'auto') {
+    grid.classList.add(getAutoGridClass(count));
+  } else if (/^cols-[1-4]$/.test(currentLayoutValue)) {
+    grid.classList.add(currentLayoutValue);
   } else {
-    const sec = Math.max(4, parseInt(document.getElementById('autoFocusSec').value) || 15);
-    btn.innerText = 'On'; btn.classList.add('btn-active');
-    let idx = 0;
-    autoFocusTimer = setInterval(() => {
-      const cards = Array.from(grid.querySelectorAll('.video-card'));
-      if (cards.length < 2) return;
-      idx = (idx + 1) % cards.length;
-      cards.forEach(c => c.classList.remove('focused'));
-      cards[idx].classList.add('focused');
-      if (document.getElementById('layoutSelect').value === 'auto') {
-        document.getElementById('layoutSelect').value = 'grid-focus';
-        grid.className = 'stage-container grid-focus';
-      }
-    }, sec * 1000);
+    grid.classList.add(getAutoGridClass(count));
+  }
+
+  // Aplicar orden visual usando CSS `order` para no recargar iframes al reordenar
+  focusSlotOrder.forEach((uid, idx) => {
+    const card = getCardByUid(uid);
+    if (card) card.style.order = String(idx + 1);
+  });
+}
+
+// --- MOTOR DE FOCUS DINÁMICO (ZERO GAPS / ANCLA FIJA) ---
+// Fórmula geométrica L-frame: para N >= 6, C + R = N y Main ocupa (C-1) × (R-1).
+// Quedan exactamente C + R - 1 = N - 1 celdas secundarias IDÉNTICAS y 0 vacíos.
+function computeGaplessFocusPlan(n, stageRatio) {
+  if (n <= 1) {
+    return {
+      templateCols: '1fr',
+      templateRows: '1fr',
+      slots: [{ col: '1 / 2', row: '1 / 2' }]
+    };
+  }
+
+  const wide = stageRatio >= 1.25;
+
+  if (n === 2) {
+    if (wide) {
+      return {
+        templateCols: '2.15fr 1fr',
+        templateRows: '1fr',
+        slots: [
+          { col: '1 / 2', row: '1 / 2' },
+          { col: '2 / 3', row: '1 / 2' }
+        ]
+      };
+    }
+    return {
+      templateCols: '1fr',
+      templateRows: '2.15fr 1fr',
+      slots: [
+        { col: '1 / 2', row: '1 / 2' },
+        { col: '1 / 2', row: '2 / 3' }
+      ]
+    };
+  }
+
+  if (n === 3) {
+    if (wide) {
+      return {
+        templateCols: '2.15fr 1fr',
+        templateRows: 'repeat(2, minmax(0, 1fr))',
+        slots: [
+          { col: '1 / 2', row: '1 / 3' },
+          { col: '2 / 3', row: '1 / 2' },
+          { col: '2 / 3', row: '2 / 3' }
+        ]
+      };
+    }
+    return {
+      templateCols: 'repeat(2, minmax(0, 1fr))',
+      templateRows: '2.15fr 1fr',
+      slots: [
+        { col: '1 / 3', row: '1 / 2' },
+        { col: '1 / 2', row: '2 / 3' },
+        { col: '2 / 3', row: '2 / 3' }
+      ]
+    };
+  }
+
+  if (n === 4) {
+    if (wide) {
+      return {
+        templateCols: '2.15fr 1fr',
+        templateRows: 'repeat(3, minmax(0, 1fr))',
+        slots: [
+          { col: '1 / 2', row: '1 / 4' },
+          { col: '2 / 3', row: '1 / 2' },
+          { col: '2 / 3', row: '2 / 3' },
+          { col: '2 / 3', row: '3 / 4' }
+        ]
+      };
+    }
+    return {
+      templateCols: 'repeat(3, minmax(0, 1fr))',
+      templateRows: '2.15fr 1fr',
+      slots: [
+        { col: '1 / 4', row: '1 / 2' },
+        { col: '1 / 2', row: '2 / 3' },
+        { col: '2 / 3', row: '2 / 3' },
+        { col: '3 / 4', row: '2 / 3' }
+      ]
+    };
+  }
+
+  if (n === 5) {
+    if (stageRatio >= 1.48) {
+      // Main grande a la izquierda (56% ancho × 100% alto) + 4 secundarias iguales (2×2) a la derecha
+      return {
+        templateCols: '2.55fr 1fr 1fr',
+        templateRows: 'repeat(2, minmax(0, 1fr))',
+        slots: [
+          { col: '1 / 2', row: '1 / 3' },
+          { col: '2 / 3', row: '1 / 2' },
+          { col: '3 / 4', row: '1 / 2' },
+          { col: '2 / 3', row: '2 / 3' },
+          { col: '3 / 4', row: '2 / 3' }
+        ]
+      };
+    }
+    // Pantalla más angosta (ej. dual bodypics): Main grande arriba + 4 secundarias iguales abajo
+    return {
+      templateCols: 'repeat(4, minmax(0, 1fr))',
+      templateRows: '1.95fr 1fr',
+      slots: [
+        { col: '1 / 5', row: '1 / 2' },
+        { col: '1 / 2', row: '2 / 3' },
+        { col: '2 / 3', row: '2 / 3' },
+        { col: '3 / 4', row: '2 / 3' },
+        { col: '4 / 5', row: '2 / 3' }
+      ]
+    };
+  }
+
+  // N >= 6: L-frame exacto (Main = (C-1)×(R-1) arriba-izquierda, C+R-1 = N-1 celdas iguales en borde derecho e inferior)
+  let cols, rows;
+  if (n === 6) { cols = 3; rows = 3; }        // Main 2×2 (44%), 3 der + 2 abajo = 5 iguales
+  else if (n === 7) { cols = 4; rows = 3; }   // Main 3×2 (50%), 3 der + 3 abajo = 6 iguales
+  else if (n === 8) { cols = 4; rows = 4; }   // Main 3×3 (56%), 4 der + 3 abajo = 7 iguales
+  else if (n === 9) { cols = 5; rows = 4; }   // Main 4×3 (60%), 4 der + 4 abajo = 8 iguales
+  else {
+    cols = Math.ceil(n / 2);
+    rows = n - cols;
+  }
+
+  // En pantalla muy angosta/vertical, invertir cols y rows si cols > rows
+  if (stageRatio < 1.0 && cols > rows) {
+    [cols, rows] = [rows, cols];
+  }
+
+  const slots = [
+    { col: `1 / ${cols}`, row: `1 / ${rows}` } // Slot 0 fijo (Focus principal)
+  ];
+
+  // Borde derecho (arriba a abajo)
+  for (let r = 1; r <= rows; r++) {
+    slots.push({ col: `${cols} / ${cols + 1}`, row: `${r} / ${r + 1}` });
+  }
+  // Borde inferior (izquierda a derecha, sin repetir esquina)
+  for (let c = 1; c < cols; c++) {
+    slots.push({ col: `${c} / ${c + 1}`, row: `${rows} / ${rows + 1}` });
+  }
+
+  return {
+    templateCols: `repeat(${cols}, minmax(0, 1fr))`,
+    templateRows: `repeat(${rows}, minmax(0, 1fr))`,
+    slots
+  };
+}
+
+function applyDynamicFocusLayout() {
+  const grid = document.getElementById('grid');
+  if (!grid) return;
+
+  syncFocusSlotOrder();
+  const count = focusSlotOrder.length;
+  removeGridClasses(grid);
+  grid.classList.add('grid-focus');
+
+  if (count === 0) return;
+
+  const w = grid.clientWidth || window.innerWidth;
+  const h = grid.clientHeight || window.innerHeight;
+  const stageRatio = h > 0 ? w / h : 1.78;
+  const plan = computeGaplessFocusPlan(count, stageRatio);
+
+  grid.style.gridTemplateColumns = plan.templateCols;
+  grid.style.gridTemplateRows = plan.templateRows;
+  grid.style.gridAutoRows = 'minmax(0, 1fr)';
+
+  focusSlotOrder.forEach((uid, slotIdx) => {
+    const card = getCardByUid(uid);
+    const slot = plan.slots[slotIdx];
+    if (!card || !slot) return;
+
+    card.style.gridColumn = slot.col;
+    card.style.gridRow = slot.row;
+    card.style.order = '';
+
+    const isFocused = slotIdx === 0 && count > 1;
+    card.classList.toggle('focused', isFocused);
+    const fBtn = card.querySelector('.focus-toggle-btn');
+    if (fBtn) fBtn.classList.toggle('active', isFocused);
+  });
+}
+
+function focusSpecificCard(uid) {
+  syncFocusSlotOrder();
+  const idx = focusSlotOrder.indexOf(uid);
+  if (idx === -1) return;
+
+  // Si ya está en el slot principal y está en Focus manual (sin Auto-Focus), vuelve a la grilla normal
+  if (currentLayoutValue === 'grid-focus' && idx === 0 && !autoFocusActive) {
+    applyLayoutByValue(baseGridValue || `preset-${activeGridPreset || 1}`, false);
+    return;
+  }
+
+  // Intercambiar directamente con Slot 0 para que la ventana de Focus NUNCA cambie de lugar
+  if (idx > 0) {
+    [focusSlotOrder[0], focusSlotOrder[idx]] = [focusSlotOrder[idx], focusSlotOrder[0]];
+  }
+
+  currentLayoutValue = 'grid-focus';
+  const sel = document.getElementById('layoutSelect');
+  if (sel) sel.value = 'grid-focus';
+
+  refreshScreenCount();
+  applyDynamicFocusLayout();
+}
+
+// --- AUTO-FOCUS ROTATIVO (INTERCAMBIA EN LA MISMA VENTANA) ---
+function stepAutoFocus() {
+  if (typeof panicActive !== 'undefined' && panicActive) return;
+  syncFocusSlotOrder();
+  const cards = getVideoCards();
+  if (cards.length < 2) return;
+
+  // Garantizamos que estamos en modo grid-focus
+  if (currentLayoutValue !== 'grid-focus') {
+    currentLayoutValue = 'grid-focus';
+    const sel = document.getElementById('layoutSelect');
+    if (sel) sel.value = 'grid-focus';
+  }
+
+  // Avanzamos sobre la lista DOM estable para pasar por cada video una vez por vuelta
+  autoFocusCursor = (autoFocusCursor + 1) % cards.length;
+  const targetUid = cards[autoFocusCursor].dataset.uid;
+  const currentIdx = focusSlotOrder.indexOf(targetUid);
+  if (currentIdx > 0) {
+    [focusSlotOrder[0], focusSlotOrder[currentIdx]] = [focusSlotOrder[currentIdx], focusSlotOrder[0]];
+  }
+
+  refreshScreenCount();
+  applyDynamicFocusLayout();
+}
+
+function enableAutoFocus(sec) {
+  const secInput = document.getElementById('autoFocusSec');
+  const intervalSec = Math.max(4, Math.min(120, parseInt(sec || (secInput ? secInput.value : 15), 10) || 15));
+  if (secInput) secInput.value = intervalSec;
+
+  autoFocusActive = true;
+  clearInterval(autoFocusTimer);
+
+  const btn = document.getElementById('autoFocusBtn');
+  if (btn) {
+    btn.innerText = 'On';
+    btn.classList.add('btn-active');
+  }
+
+  if (currentLayoutValue !== 'grid-focus') {
+    currentLayoutValue = 'grid-focus';
+    const sel = document.getElementById('layoutSelect');
+    if (sel) sel.value = 'grid-focus';
+    applyDynamicFocusLayout();
+  }
+
+  autoFocusTimer = setInterval(stepAutoFocus, intervalSec * 1000);
+}
+
+function disableAutoFocus() {
+  autoFocusActive = false;
+  clearInterval(autoFocusTimer);
+  autoFocusTimer = null;
+
+  const btn = document.getElementById('autoFocusBtn');
+  if (btn) {
+    btn.innerText = 'Off';
+    btn.classList.remove('btn-active');
+  }
+
+  if (currentLayoutValue === 'grid-focus') {
+    applyLayoutByValue(baseGridValue || `preset-${activeGridPreset || 1}`, false);
   }
 }
+
+function toggleAutoFocus() {
+  if (autoFocusActive) disableAutoFocus();
+  else enableAutoFocus();
+}
+
+function restartAutoFocusIfActive() {
+  if (autoFocusActive) enableAutoFocus();
+}
+
+function isAutoFocusActive() {
+  return autoFocusActive;
+}
+
+// --- DRAG & DROP DE ARCHIVOS DE VIDEO DIRECTO SOBRE EL ESCENARIO ---
+function setupStageVideoDropzone() {
+  const grid = document.getElementById('grid');
+  if (!grid || grid.dataset.dropBound) return;
+  grid.dataset.dropBound = '1';
+
+  ['dragenter', 'dragover'].forEach(evt => {
+    grid.addEventListener(evt, (e) => {
+      if (draggedCardUid) return; // drag interno de tarjetas
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+      e.preventDefault();
+      grid.classList.add('drag-file-active');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(evt => {
+    grid.addEventListener(evt, (e) => {
+      if (draggedCardUid) return;
+      grid.classList.remove('drag-file-active');
+      if (evt === 'drop') {
+        const files = Array.from(e.dataTransfer?.files || []);
+        const videoFiles = files.filter(f => f.type.startsWith('video/'));
+        if (videoFiles.length > 0) {
+          e.preventDefault();
+          addLocalVideoFiles(videoFiles);
+        }
+      }
+    });
+  });
+}
+
+// Recalcular layout Focus al cambiar tamaño de ventana
+window.addEventListener('resize', () => {
+  if (currentLayoutValue === 'grid-focus') {
+    applyDynamicFocusLayout();
+  }
+});

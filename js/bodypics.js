@@ -1,55 +1,9 @@
-function openBoutinelaDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open('GooncaveMediaDB', 1);
-    req.onupgradeneeded = (e) => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains('boutinela_blobs')) {
-        db.createObjectStore('boutinela_blobs', { keyPath: 'id', autoIncrement: true });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+const BODYPICS_SHEET_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vShTtTtDpMYbnYYQqieVlkaxa9dQzMT2s0ipyfHvc4R-7ZLQxdYU6dKhMmn-W2PKogMDG2P4W9tVciG/pub?output=csv';
 
-async function saveBoutinelaBlobsToDB(blobs) {
-  const db = await openBoutinelaDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('boutinela_blobs', 'readwrite');
-    const store = tx.objectStore('boutinela_blobs');
-    store.clear();
-    blobs.forEach(blob => store.add({ blob }));
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-async function loadBoutinelaUrlsFromDB() {
-  if (cachedBoutinelaUrls.length > 0) return cachedBoutinelaUrls;
-  try {
-    const db = await openBoutinelaDB();
-    return new Promise((resolve) => {
-      const tx = db.transaction('boutinela_blobs', 'readonly');
-      const store = tx.objectStore('boutinela_blobs');
-      const req = store.getAll();
-      req.onsuccess = () => {
-        const records = req.result || [];
-        cachedBoutinelaUrls = records.map(r => URL.createObjectURL(r.blob));
-        updateBoutinelaCacheUI();
-        resolve(cachedBoutinelaUrls);
-      };
-      req.onerror = () => resolve([]);
-    });
-  } catch { return []; }
-}
-
-function updateBoutinelaCacheUI() {
-  const count = cachedBoutinelaUrls.length;
-  const badge = document.getElementById('boutinelaCacheBadge');
-  const status = document.getElementById('boutinelaCacheStatus');
-  if (badge) badge.innerText = count > 0 ? t('cacheBadgeReady')(count) : t('cacheBadgeEmpty');
-  if (status) status.innerHTML = count > 0 ? t('cacheStatusReady')(count) : t('cacheStatusEmpty');
-}
+let sheetCategories = {}; // { "Categoria": ["url1", "url2", ...] }
+let activeSheetCategory = 'ALL';
+let localPreviewFiles = []; // [{ url, name }]
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -60,113 +14,205 @@ function shuffleArray(arr) {
   return copy;
 }
 
-async function handleBoutinelaXlsxUpload(event) {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  showToast(currentLang === 'en' ? 'Extracting photos from All Models...' : 'Extrayendo fotos de All Models...');
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const zip = await JSZip.loadAsync(arrayBuffer);
-    const parser = new DOMParser();
-    const mediaPaths = Object.keys(zip.files)
-      .filter(name => /^xl\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(name))
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+// Parser CSV compatible con comillas y saltos de línea
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (ch === '"') {
+      if (inQuotes && next === '"') { cell += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      row.push(cell.trim());
+      cell = '';
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cell.trim());
+      if (row.some(c => c !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some(c => c !== '')) rows.push(row);
+  return rows;
+}
 
-    let targetMediaList = [];
-    try {
-      const wbXml = await zip.file('xl/workbook.xml')?.async('text');
-      const wbRelsXml = await zip.file('xl/_rels/workbook.xml.rels')?.async('text');
-      if (wbXml && wbRelsXml) {
-        const wbDoc = parser.parseFromString(wbXml, 'application/xml');
-        const relsDoc = parser.parseFromString(wbRelsXml, 'application/xml');
-        const sheets = Array.from(wbDoc.querySelectorAll('sheet'));
-        const targetSheet = sheets.find(s => /all\s*models/i.test(s.getAttribute('name') || '')) || sheets[1];
-        if (targetSheet) {
-          const rId = targetSheet.getAttribute('r:id');
-          const relNode = Array.from(relsDoc.querySelectorAll('Relationship')).find(r => r.getAttribute('Id') === rId);
-          const sheetTarget = relNode?.getAttribute('Target')?.replace(/^\/?xl\//, '');
-          const sheetPath = sheetTarget ? `xl/${sheetTarget}` : 'xl/worksheets/sheet2.xml';
-          const sheetXml = await zip.file(sheetPath)?.async('text');
-          const rdrichXml = await zip.file('xl/richData/rdrichvalue.xml')?.async('text');
-          const richRelXml = await zip.file('xl/richData/richValueRel.xml')?.async('text');
-          const richRelRelsXml = await zip.file('xl/richData/_rels/richValueRel.xml.rels')?.async('text');
-          if (sheetXml && rdrichXml && richRelXml && richRelRelsXml) {
-            const sDoc = parser.parseFromString(sheetXml, 'application/xml');
-            const rvDoc = parser.parseFromString(rdrichXml, 'application/xml');
-            const rRelDoc = parser.parseFromString(richRelXml, 'application/xml');
-            const rRelsDoc = parser.parseFromString(richRelRelsXml, 'application/xml');
-            const rIdToMedia = {};
-            Array.from(rRelsDoc.querySelectorAll('Relationship')).forEach(r => {
-              rIdToMedia[r.getAttribute('Id')] = 'xl/' + (r.getAttribute('Target') || '').replace(/^\.\.\//, '');
-            });
-            const relList = Array.from(rRelDoc.querySelectorAll('rel')).map(el => el.getAttribute('r:id'));
-            const rvList = Array.from(rvDoc.querySelectorAll('rv')).map(rv => {
-              const v = rv.querySelector('v');
-              return v ? parseInt(v.textContent, 10) : -1;
-            });
-            Array.from(sDoc.querySelectorAll('c[vm]')).forEach(c => {
-              const mediaFile = rIdToMedia[relList[rvList[parseInt(c.getAttribute('vm'), 10) - 1]]];
-              if (mediaFile && zip.file(mediaFile)) targetMediaList.push(mediaFile);
-            });
-          }
+async function fetchBodypicsFromSheet(forceRefresh = false) {
+  const statusEl = document.getElementById('sheetDbStatus');
+  if (!forceRefresh && Object.keys(sheetCategories).length > 0) return sheetCategories;
+
+  if (statusEl) statusEl.innerText = currentLang === 'en' ? 'Syncing database...' : 'Sincronizando base de datos...';
+
+  try {
+    const url = BODYPICS_SHEET_CSV_URL + '&t=' + Date.now();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const csvText = await res.text();
+    const rows = parseCSV(csvText);
+    if (rows.length < 2) throw new Error('Sheet vacío');
+
+    const headers = rows[0];
+    const categories = {};
+    let totalCount = 0;
+
+    headers.forEach((h, colIdx) => {
+      const catName = (h || `Col ${colIdx + 1}`).trim();
+      const urls = [];
+      for (let r = 1; r < rows.length; r++) {
+        const val = (rows[r][colIdx] || '').trim();
+        if (val && /^https?:\/\//i.test(val)) {
+          urls.push(val);
+          totalCount++;
         }
       }
-    } catch (e) { console.warn('Fallback to xl/media/', e); }
+      if (urls.length > 0) categories[catName] = urls;
+    });
 
-    const finalPaths = targetMediaList.length > 0 ? [...new Set(targetMediaList)] : mediaPaths;
-    if (finalPaths.length === 0) {
-      showToast(currentLang === 'en' ? 'No photos found in file' : 'No se encontraron fotos dentro del archivo');
-      return;
-    }
-    const blobs = [];
-    for (const p of finalPaths) blobs.push(await zip.file(p).async('blob'));
-    cachedBoutinelaUrls.forEach(u => URL.revokeObjectURL(u));
-    await saveBoutinelaBlobsToDB(blobs);
-    cachedBoutinelaUrls = blobs.map(b => URL.createObjectURL(b));
+    sheetCategories = categories;
+    cachedBoutinelaUrls = Object.values(categories).flat();
+    renderSheetCategoryChips();
     updateBoutinelaCacheUI();
-    showToast(currentLang === 'en' ? `✔ ${blobs.length} Boutinela photos cached` : `✔ ${blobs.length} fotos de Boutinela guardadas`);
-    closeModal('bodypicsModal');
-    if (document.getElementById('assistantModal').classList.contains('open')) {
-      presetBodypicMode = 'boutinela';
-      updatePresetBodypicUI();
-    } else launchBoutinelaCarouselNow();
+
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#6ee7b7; font-weight:700;">✔ ${totalCount} fotos en ${Object.keys(categories).length} categorías listas</span>`;
+    }
+    return categories;
   } catch (err) {
-    console.error(err);
-    showToast(currentLang === 'en' ? 'Error reading .xlsx file' : 'Error leyendo el archivo .xlsx');
+    console.error('Error cargando Sheet CSV:', err);
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#fca5a5;">Error al conectar con Google Sheets. Verifica que siga publicado como web.</span>`;
+    }
+    return {};
   }
 }
 
-function launchBoutinelaCarouselNow() {
-  if (cachedBoutinelaUrls.length === 0) return;
-  bodypicMode = 'boutinela';
-  carouselPhotos = shuffleArray(cachedBoutinelaUrls);
-  carouselIndex = 0;
-  openBodypicSidebar();
-  renderCurrentCarouselPhoto();
-  startCarouselTimer();
+function renderSheetCategoryChips() {
+  const container = document.getElementById('sheetCategoryChips');
+  if (!container) return;
+  const catNames = Object.keys(sheetCategories);
+  if (catNames.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+  const total = cachedBoutinelaUrls.length;
+  let html = `<button class="bp-cat-chip ${activeSheetCategory === 'ALL' ? 'active' : ''}" onclick="selectSheetCategory('ALL')">Todas (${total})</button>`;
+  catNames.forEach(name => {
+    const safeName = name.replace(/'/g, "\\'");
+    html += `<button class="bp-cat-chip ${activeSheetCategory === name ? 'active' : ''}" onclick="selectSheetCategory('${safeName}')">${name} (${sheetCategories[name].length})</button>`;
+  });
+  container.innerHTML = html;
+}
+
+function selectSheetCategory(catName) {
+  activeSheetCategory = catName;
+  renderSheetCategoryChips();
+  const urls = catName === 'ALL' ? Object.values(sheetCategories).flat() : (sheetCategories[catName] || []);
+  if (urls.length > 0) {
+    bodypicMode = 'boutinela';
+    carouselPhotos = shuffleArray(urls);
+    carouselIndex = 0;
+    openBodypicSidebar();
+    renderCurrentCarouselPhoto();
+    startCarouselTimer();
+    showToast(`Cargadas ${urls.length} fotos (${catName === 'ALL' ? 'Todas' : catName})`);
+  }
+}
+
+function updateBoutinelaCacheUI() {
+  const count = cachedBoutinelaUrls.length;
+  const badge = document.getElementById('boutinelaCacheBadge');
+  if (badge) badge.innerText = count > 0 ? `${count} fotos` : 'Online';
+}
+
+async function loadBoutinelaUrlsFromDB() {
+  await fetchBodypicsFromSheet(false);
+  return cachedBoutinelaUrls;
 }
 
 async function triggerBoutinelasRandom() {
-  const urls = await loadBoutinelaUrlsFromDB();
-  if (urls.length > 0) {
-    closeModal('bodypicsModal');
-    launchBoutinelaCarouselNow();
-    showToast(currentLang === 'en' ? `Random Boutinelas active (${urls.length} photos)` : `Boutinelas Random activado (${urls.length} fotos)`);
-  } else {
-    showToast(currentLang === 'en' ? 'Download .xlsx (step 1) & load it here (step 2)' : 'Descarga el .xlsx (paso 1) y cárgalo aquí (paso 2)');
+  await fetchBodypicsFromSheet(true);
+  if (cachedBoutinelaUrls.length === 0) {
+    showToast('No se encontraron URLs de imágenes en tu Google Sheet');
+    return;
+  }
+  selectSheetCategory(activeSheetCategory);
+  closeModal('bodypicsModal');
+}
+
+// --- DRAG & DROP + MINIATURAS LOCALES ---
+function handleLocalPhotos(event) {
+  const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('image/'));
+  event.target.value = '';
+  processLocalPhotoFiles(files);
+}
+
+function processLocalPhotoFiles(files) {
+  if (!files || files.length === 0) return;
+  const progressWrap = document.getElementById('localUploadProgress');
+  const progressFill = document.getElementById('localUploadFill');
+  const progressText = document.getElementById('localUploadText');
+
+  if (progressWrap) progressWrap.style.display = 'block';
+  let loaded = 0;
+
+  files.forEach(file => {
+    const url = URL.createObjectURL(file);
+    localPreviewFiles.push({ url, name: file.name });
+    loaded++;
+    const pct = Math.round((loaded / files.length) * 100);
+    if (progressFill) progressFill.style.width = pct + '%';
+    if (progressText) progressText.innerText = `Cargando ${loaded} / ${files.length} (${pct}%)`;
+  });
+
+  renderLocalThumbnails();
+  const launchBtn = document.getElementById('launchLocalPhotosBtn');
+  if (launchBtn) {
+    launchBtn.style.display = 'inline-flex';
+    launchBtn.innerText = `▶ Usar estas ${localPreviewFiles.length} fotos en el carrusel`;
   }
 }
 
-function handleLocalPhotos(event) {
-  const files = Array.from(event.target.files).filter(f => f.type.startsWith('image/'));
-  event.target.value = '';
-  if (files.length === 0) return;
-  const blobUrls = shuffleArray(files.map(f => URL.createObjectURL(f)));
+function renderLocalThumbnails() {
+  const grid = document.getElementById('localThumbsGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  localPreviewFiles.forEach((item, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bp-thumb-item';
+    wrap.innerHTML = `
+      <img src="${item.url}" alt="${item.name}" title="${item.name}">
+      <button class="bp-thumb-del" onclick="removeLocalThumb(${idx})" title="Quitar">✕</button>
+    `;
+    grid.appendChild(wrap);
+  });
+}
+
+function removeLocalThumb(idx) {
+  const removed = localPreviewFiles.splice(idx, 1)[0];
+  if (removed) URL.revokeObjectURL(removed.url);
+  renderLocalThumbnails();
+  const launchBtn = document.getElementById('launchLocalPhotosBtn');
+  if (launchBtn) {
+    if (localPreviewFiles.length === 0) launchBtn.style.display = 'none';
+    else launchBtn.innerText = `▶ Usar estas ${localPreviewFiles.length} fotos en el carrusel`;
+  }
+}
+
+function launchLocalPreviewPhotos() {
+  if (localPreviewFiles.length === 0) return;
+  const blobUrls = shuffleArray(localPreviewFiles.map(f => f.url));
   if (document.getElementById('assistantModal').classList.contains('open')) {
     presetBodypicMode = 'local';
     presetLocalPhotos = blobUrls;
     updatePresetBodypicUI();
+    closeModal('bodypicsModal');
     return;
   }
   bodypicMode = 'local';
@@ -175,18 +221,51 @@ function handleLocalPhotos(event) {
   openBodypicSidebar();
   renderCurrentCarouselPhoto();
   startCarouselTimer();
-  showToast(currentLang === 'en' ? `${blobUrls.length} local bodypics loaded` : `${blobUrls.length} bodypics locales cargadas`);
+  closeModal('bodypicsModal');
+  showToast(`${blobUrls.length} bodypics locales cargadas`);
 }
 
+function setupBodypicDropzone() {
+  const zone = document.getElementById('bpDropzone');
+  if (!zone || zone.dataset.bound) return;
+  zone.dataset.bound = '1';
+
+  ['dragenter', 'dragover'].forEach(evt => {
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    zone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.classList.remove('dragover');
+    });
+  });
+  zone.addEventListener('drop', (e) => {
+    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    if (files.length > 0) processLocalPhotoFiles(files);
+    else showToast('Arrastra solo archivos de imagen (.jpg, .png, .webp, .gif)');
+  });
+}
+
+// --- CARRUSEL ---
 function openBodypicSidebar() {
   const sb = document.getElementById('bodypicSidebar');
-  sb.classList.add('active'); sb.classList.remove('minimized');
+  sb.classList.add('active');
+  sb.classList.remove('minimized');
   document.getElementById('toolbarBodypicsBtn').classList.add('btn-active');
 }
-function toggleMinimizeSidebar() { document.getElementById('bodypicSidebar').classList.toggle('minimized'); }
+function toggleMinimizeSidebar() {
+  document.getElementById('bodypicSidebar').classList.toggle('minimized');
+}
 function closeBodypicSidebar() {
   document.getElementById('bodypicSidebar').classList.remove('active', 'minimized');
-  bodypicMode = 'none'; carouselPhotos = []; clearInterval(carouselSlideTimer);
+  bodypicMode = 'none';
+  carouselPhotos = [];
+  clearInterval(carouselSlideTimer);
   document.getElementById('toolbarBodypicsBtn').classList.remove('btn-active');
 }
 function renderCurrentCarouselPhoto() {
@@ -197,7 +276,8 @@ function renderCurrentCarouselPhoto() {
   mainImg.src = url;
   document.getElementById('carouselBgBlur').src = url;
   requestAnimationFrame(() => { mainImg.style.opacity = 1; });
-  document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${bodypicMode === 'boutinela' ? 'BOUTINELA' : 'PC'}`;
+  const label = bodypicMode === 'boutinela' ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase()) : 'PC';
+  document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${label}`;
 }
 function nextCarouselPhoto() {
   if (!carouselPhotos.length) return;
@@ -226,7 +306,8 @@ function toggleCarouselPlay() {
   const btn = document.getElementById('carouselPlayBtn');
   btn.innerText = carouselPlaying ? '⏸' : '▶';
   btn.classList.toggle('active', carouselPlaying);
-  if (carouselPlaying) startCarouselTimer(); else clearInterval(carouselSlideTimer);
+  if (carouselPlaying) startCarouselTimer();
+  else clearInterval(carouselSlideTimer);
 }
 function cycleCarouselSpeed() {
   const speeds = [3, 5, 8, 12];
@@ -235,6 +316,7 @@ function cycleCarouselSpeed() {
   if (carouselPlaying) startCarouselTimer();
 }
 function openBodypicsModal() {
-  updateBoutinelaCacheUI();
   document.getElementById('bodypicsModal').classList.add('open');
+  setupBodypicDropzone();
+  fetchBodypicsFromSheet(false);
 }

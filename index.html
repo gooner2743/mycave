@@ -8,9 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 <body>
 
@@ -52,7 +51,7 @@
     </div>
 
     <div class="ticker-bar">
-      <div id="rotatingMessage">NO PARES DE PAJEARTE, SIGUE MIRANDO...</div>
+      <div id="rotatingMessage">...</div>
     </div>
 
     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
@@ -116,33 +115,56 @@
       <input type="text" id="urlInput" placeholder="Pegar link de Eporner, SpankBang, PornHub, .mp4 o <iframe> y Enter..." />
     </div>
     <button class="btn btn-accent" onclick="addFromInput()" data-t="btnAdd">+ Añadir</button>
-    <button class="btn" onclick="openBodypicsModal()" id="toolbarBodypicsBtn">
+
+    <button class="btn" onclick="openBodypicsModal('left')" id="toolbarBodypicsLeftBtn" title="Galería Bodypics Izquierda">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      <span data-t="btnBodypics">+ Bodypics</span>
+      <span data-t="btnBpLeft">BP Izq</span>
     </button>
+    <button class="btn" onclick="openBodypicsModal('right')" id="toolbarBodypicsRightBtn" title="Galería Bodypics Derecha">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span data-t="btnBpRight">BP Der</span>
+    </button>
+
     <button class="btn" onclick="document.getElementById('localVideoInput').click()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
       <span data-t="btnLocalVideo">PC Video</span>
     </button>
+
+    <!-- Hidden file inputs -->
     <input type="file" id="localVideoInput" accept="video/*" multiple style="display:none;" onchange="handleLocalVideos(event)">
-    <input type="file" id="localPhotosInput" accept="image/*" multiple style="display:none;" onchange="handleLocalPhotos(event)">
+    <input type="file" id="wizardLocalVideoInput" accept="video/*" multiple style="display:none;" onchange="handleWizardLocalVideos(event)">
+    <input type="file" id="localPhotosInputLeft" accept="image/*" multiple style="display:none;" onchange="handleSideLocalPhotos(event, 'left')">
+    <input type="file" id="localPhotosInputRight" accept="image/*" multiple style="display:none;" onchange="handleSideLocalPhotos(event, 'right')">
+    <input type="file" id="localPhotosInputModal" accept="image/*" multiple style="display:none;" onchange="handleModalLocalPhotos(event)">
 
     <div class="divider-v"></div>
 
     <select class="pro-select" id="layoutSelect" onchange="changeLayout()">
       <option value="auto" data-t="optAuto">Grilla: Inteligente</option>
-      <option value="grid-focus" data-t="optFocus">Focus Stage (1+N)</option>
-      <option value="grid-cinema" data-t="optCinema">Cinema Split (2:1)</option>
-      <option value="grid-1" data-t="optCol1">1 Columna</option>
-      <option value="grid-2" data-t="optCol2">2 Columnas</option>
-      <option value="grid-3" data-t="optCol3">3 Columnas</option>
-      <option value="grid-4" data-t="optCol4">4 Columnas</option>
+      <option value="grid-focus" data-t="optFocus">Focus Dinámico (Sin vacíos)</option>
+      <optgroup label="Presets de Grilla (1–9)">
+        <option value="preset-1">Grilla 1: 4 videos (2×2)</option>
+        <option value="preset-2">Grilla 2: Izq + 4 (2×2)</option>
+        <option value="preset-3">Grilla 3: Izq + 4 (2×2) + Der</option>
+        <option value="preset-4">Grilla 4: 6 videos (3×2)</option>
+        <option value="preset-5">Grilla 5: Izq + 6 (3×2)</option>
+        <option value="preset-6">Grilla 6: Izq + 6 (2×3) + Der</option>
+        <option value="preset-7">Grilla 7: 9 videos (3×3)</option>
+        <option value="preset-8">Grilla 8: Izq + 9 (3×3)</option>
+        <option value="preset-9">Grilla 9: Izq + 9 (3×3) + Der</option>
+      </optgroup>
+      <optgroup label="Columnas fijas">
+        <option value="cols-1" data-t="optCol1">1 Columna</option>
+        <option value="cols-2" data-t="optCol2">2 Columnas</option>
+        <option value="cols-3" data-t="optCol3">3 Columnas</option>
+        <option value="cols-4" data-t="optCol4">4 Columnas</option>
+      </optgroup>
     </select>
 
     <div class="inline-fx">
       <span>Auto-Focus</span>
       <button class="btn" id="autoFocusBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleAutoFocus()">Off</button>
-      <input type="number" class="num-mini" id="autoFocusSec" value="15" min="4" max="120">
+      <input type="number" class="num-mini" id="autoFocusSec" value="15" min="4" max="120" onchange="restartAutoFocusIfActive()">
       <span>s</span>
     </div>
 
@@ -159,38 +181,38 @@
 
   <!-- WORKSPACE ROW -->
   <div id="workspaceRow">
-    <!-- LEFT 1/4 BODYPICS SIDEBAR -->
-    <aside id="bodypicSidebar">
+    <!-- LEFT BODYPICS SIDEBAR -->
+    <aside id="bodypicSidebarLeft" class="bodypic-sidebar side-left">
       <div class="sidebar-min-strip">
-        <button class="hud-btn" onclick="toggleMinimizeSidebar()" title="Expand">▶</button>
-        <div class="vertical-label" onclick="toggleMinimizeSidebar()">BODYPICS</div>
-        <button class="hud-btn" onclick="closeBodypicSidebar()" title="Close">✕</button>
+        <button class="hud-btn" onclick="toggleMinimizeSidebar('left')" title="Expand">▶</button>
+        <div class="vertical-label" onclick="toggleMinimizeSidebar('left')">BP IZQ</div>
+        <button class="hud-btn" onclick="closeBodypicSidebar('left')" title="Close">✕</button>
       </div>
       <div class="carousel-hud-top">
-        <span class="carousel-badge" id="carouselCounterBadge">0 / 0</span>
+        <span class="carousel-badge" id="carouselCounterBadgeLeft">0 / 0</span>
         <div style="display:flex; gap:4px;">
-          <button class="hud-btn" id="carouselOverlayBtn" onclick="toggleCarouselOverlay()">Txt: Off</button>
-          <button class="hud-btn" onclick="openMsgModal('carousel')">💬</button>
-          <button class="hud-btn" onclick="toggleMinimizeSidebar()">−</button>
-          <button class="hud-btn" onclick="closeBodypicSidebar()">✕</button>
+          <button class="hud-btn" id="carouselOverlayBtnLeft" onclick="toggleCarouselOverlay('left')">Txt: Off</button>
+          <button class="hud-btn" onclick="openMsgModal('left')" title="Captions galería izquierda">💬</button>
+          <button class="hud-btn" onclick="toggleMinimizeSidebar('left')" title="Minimizar">−</button>
+          <button class="hud-btn" onclick="closeBodypicSidebar('left')" title="Cerrar">✕</button>
         </div>
       </div>
       <div class="carousel-stage">
-        <img id="carouselBgBlur" src="" alt="">
-        <img id="carouselMainImg" src="" alt="Bodypic">
-        <div class="carousel-overlay-box" id="carouselOverlayBox">
-          <div id="carouselOverlayText">MIRÁ ESE CULO Y ESAS TETAS...</div>
+        <img id="carouselBgBlurLeft" class="carousel-bg-blur" src="" alt="">
+        <img id="carouselMainImgLeft" class="carousel-main-img" src="" alt="Bodypic Izquierda">
+        <div class="carousel-overlay-box" id="carouselOverlayBoxLeft">
+          <div class="carousel-overlay-text" id="carouselOverlayTextLeft"></div>
         </div>
-        <button class="carousel-arrow prev" onclick="prevCarouselPhoto()">◀</button>
-        <button class="carousel-arrow next" onclick="nextCarouselPhoto()">▶</button>
+        <button class="carousel-arrow prev" onclick="prevCarouselPhoto('left')">◀</button>
+        <button class="carousel-arrow next" onclick="nextCarouselPhoto('left')">▶</button>
       </div>
       <div class="carousel-hud-bottom">
         <div style="display:flex; gap:4px;">
-          <button class="hud-btn active" id="carouselPlayBtn" onclick="toggleCarouselPlay()">⏸</button>
-          <button class="hud-btn" id="carouselSpeedBtn" onclick="cycleCarouselSpeed()">5s</button>
+          <button class="hud-btn active" id="carouselPlayBtnLeft" onclick="toggleCarouselPlay('left')">⏸</button>
+          <button class="hud-btn" id="carouselSpeedBtnLeft" onclick="cycleCarouselSpeed('left')">5s</button>
         </div>
         <div style="display:flex; gap:4px;">
-          <button class="hud-btn" onclick="openBodypicsModal()" data-t="btnAddPhotos">+ Fotos</button>
+          <button class="hud-btn" onclick="openBodypicsModal('left')" data-t="btnAddPhotos">+ Fotos</button>
         </div>
       </div>
     </aside>
@@ -198,37 +220,74 @@
     <!-- MAIN VIDEO GRID STAGE -->
     <div class="stage-container" id="grid">
       <div id="centerOverlay">
-        <div id="centerOverlayText">MANTÉN EL RITMO</div>
+        <div id="centerOverlayText"></div>
       </div>
       <div class="empty-stage" id="emptyMsg">
         <div class="empty-card">
           <h2 data-t="emptyTitle">Estación Multi-Pantalla Lista</h2>
-          <p data-t="emptySubtitle">Combina múltiples videos simultáneos, activa el carrusel vertical de Boutinelas y lleva el registro de tu sesión en tiempo real.</p>
+          <p data-t="emptySubtitle">Elige una de las 9 grillas visuales en el Asistente, combina videos y galerías laterales de bodypics con captions independientes.</p>
           <div class="onboarding-steps">
             <div class="step-item">
-              <div class="step-num" data-t="step1Tag">Paso 1 • Fuentes</div>
-              <div class="step-title" data-t="step1Title">Copia tus links</div>
-              <div class="step-desc" data-t="step1Desc">Usa Eporner, SpankBang, PornHub o arrastra archivos .mp4 desde tu PC.</div>
+              <div class="step-num" data-t="step1Tag">Paso 1 • Grilla</div>
+              <div class="step-title" data-t="step1Title">9 diseños exactos</div>
+              <div class="step-desc" data-t="step1Desc">4, 6 o 9 videos con 0, 1 o 2 galerías laterales y preview en laptop.</div>
             </div>
             <div class="step-item">
-              <div class="step-num" data-t="step2Tag">Paso 2 • Carga Rápida</div>
-              <div class="step-title" data-t="step2Title">Pega con Ctrl+V</div>
-              <div class="step-desc" data-t="step2Desc">Pega 4, 6 o 9 links en el Asistente o presiona Ctrl+V en cualquier parte.</div>
+              <div class="step-num" data-t="step2Tag">Paso 2 • Contenido</div>
+              <div class="step-title" data-t="step2Title">Links, PC y Drag & Drop</div>
+              <div class="step-desc" data-t="step2Desc">Pega enlaces, sube videos locales y arma cada galería por categoría o PC.</div>
             </div>
             <div class="step-item">
-              <div class="step-num" data-t="step3Tag">Paso 3 • Audio & Control</div>
-              <div class="step-title" data-t="step3Title">FX Synth & Atajos</div>
-              <div class="step-desc" data-t="step3Desc">Activa el Synth en [FX], registra edges con [E] y usa [ESC] para modo pánico.</div>
+              <div class="step-num" data-t="step3Tag">Paso 3 • Control</div>
+              <div class="step-title" data-t="step3Title">Focus sin vacíos</div>
+              <div class="step-desc" data-t="step3Desc">El foco mantiene fija la ventana grande y redistribuye el resto sin huecos.</div>
             </div>
           </div>
           <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
             <button class="btn btn-accent" onclick="openAssistantModal('new')" data-t="btnOpenAssistant">▶ Diseñar Mi Sesión</button>
-            <button class="btn" onclick="openBodypicsModal()" data-t="btnBodypics">+ Bodypics</button>
+            <button class="btn" onclick="openBodypicsModal('left')" data-t="btnBpLeft">BP Izq</button>
+            <button class="btn" onclick="openBodypicsModal('right')" data-t="btnBpRight">BP Der</button>
             <button class="btn" onclick="toggleFxDrawer()">🎛️ FX Synth</button>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- RIGHT BODYPICS SIDEBAR -->
+    <aside id="bodypicSidebarRight" class="bodypic-sidebar side-right">
+      <div class="sidebar-min-strip">
+        <button class="hud-btn" onclick="toggleMinimizeSidebar('right')" title="Expand">◀</button>
+        <div class="vertical-label" onclick="toggleMinimizeSidebar('right')">BP DER</div>
+        <button class="hud-btn" onclick="closeBodypicSidebar('right')" title="Close">✕</button>
+      </div>
+      <div class="carousel-hud-top">
+        <span class="carousel-badge" id="carouselCounterBadgeRight">0 / 0</span>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" id="carouselOverlayBtnRight" onclick="toggleCarouselOverlay('right')">Txt: Off</button>
+          <button class="hud-btn" onclick="openMsgModal('right')" title="Captions galería derecha">💬</button>
+          <button class="hud-btn" onclick="toggleMinimizeSidebar('right')" title="Minimizar">−</button>
+          <button class="hud-btn" onclick="closeBodypicSidebar('right')" title="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="carousel-stage">
+        <img id="carouselBgBlurRight" class="carousel-bg-blur" src="" alt="">
+        <img id="carouselMainImgRight" class="carousel-main-img" src="" alt="Bodypic Derecha">
+        <div class="carousel-overlay-box" id="carouselOverlayBoxRight">
+          <div class="carousel-overlay-text" id="carouselOverlayTextRight"></div>
+        </div>
+        <button class="carousel-arrow prev" onclick="prevCarouselPhoto('right')">◀</button>
+        <button class="carousel-arrow next" onclick="nextCarouselPhoto('right')">▶</button>
+      </div>
+      <div class="carousel-hud-bottom">
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn active" id="carouselPlayBtnRight" onclick="toggleCarouselPlay('right')">⏸</button>
+          <button class="hud-btn" id="carouselSpeedBtnRight" onclick="cycleCarouselSpeed('right')">5s</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" onclick="openBodypicsModal('right')" data-t="btnAddPhotos">+ Fotos</button>
+        </div>
+      </div>
+    </aside>
   </div>
 
   <!-- BOTTOM SESSION TRACKER BAR -->
@@ -290,34 +349,40 @@
           <button class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
         </div>
       </div>
+
       <div class="tab-bar">
         <button class="tab-btn active" id="tabBtnNew" onclick="switchAssistantTab('new')" data-t="tabNew">✨ Diseñar Mi Viaje</button>
         <button class="tab-btn" id="tabBtnSaved" onclick="switchAssistantTab('saved')"><span data-t="tabSaved">💾 Sesiones Guardadas</span> (<span id="savedCountTab">0</span>)</button>
         <button class="tab-btn" id="tabBtnHistory" onclick="switchAssistantTab('history')"><span data-t="tabHistory">📊 Historial & Stats</span> (<span id="historyCountTab">0</span>)</button>
       </div>
+
       <div class="assistant-split">
+        <!-- COMPANION COLUMN -->
         <aside class="companion-stage">
           <div class="speech-bubble">
             <div class="companion-name-tag">
               <span id="companionNameLabel">CHLOE</span>
-              <span style="font-size:9px; color:var(--text-secondary);" id="companionStepTag">PASO 1/4</span>
+              <span style="font-size:9px; color:var(--text-secondary);" id="companionStepTag">PASO 1/5</span>
             </div>
-            <div class="speech-text" id="companionSpeechText">
-              ¡Bienvenido! Primero elijamos cuánto tiempo quieres aguantar hoy y si activamos el pulso BPM en los bordes.
-            </div>
+            <div class="speech-text" id="companionSpeechText"></div>
           </div>
           <div class="companion-portrait-wrap">
             <img id="companionAvatarImg" src="https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp" alt="Guide Character">
           </div>
         </aside>
+
+        <!-- MAIN WIZARD COLUMN -->
         <div class="assistant-main-col">
-          <div class="journey-stepper" id="journeyStepper">
+          <div class="journey-stepper five-steps" id="journeyStepper">
             <button class="j-step-pill active" id="jPill1" onclick="goToJourneyStep(1)"><span class="j-step-num">1</span><span class="j-step-label" data-t="jStep1">Duración</span></button>
-            <button class="j-step-pill" id="jPill2" onclick="goToJourneyStep(2)"><span class="j-step-num">2</span><span class="j-step-label" data-t="jStep2">Bodypics</span></button>
-            <button class="j-step-pill" id="jPill3" onclick="goToJourneyStep(3)"><span class="j-step-num">3</span><span class="j-step-label" data-t="jStep3">Videos</span></button>
-            <button class="j-step-pill" id="jPill4" onclick="goToJourneyStep(4)"><span class="j-step-num">4</span><span class="j-step-label" data-t="jStep4">Despegue</span></button>
+            <button class="j-step-pill" id="jPill2" onclick="goToJourneyStep(2)"><span class="j-step-num">2</span><span class="j-step-label" data-t="jStep2">Grilla</span></button>
+            <button class="j-step-pill" id="jPill3" onclick="goToJourneyStep(3)"><span class="j-step-num">3</span><span class="j-step-label" data-t="jStep3">Contenido</span></button>
+            <button class="j-step-pill" id="jPill4" onclick="goToJourneyStep(4)"><span class="j-step-num">4</span><span class="j-step-label" data-t="jStep4">Captions</span></button>
+            <button class="j-step-pill" id="jPill5" onclick="goToJourneyStep(5)"><span class="j-step-num">5</span><span class="j-step-label" data-t="jStep5">Despegue</span></button>
           </div>
+
           <div class="assistant-body" id="tabNew">
+            <!-- STEP 1: DURATION -->
             <div class="journey-step-pane active" id="journeyStep1">
               <div class="step-hero-title">
                 <span data-t="s1Heading">Paso 1: Define la Duración de tu Sesión</span>
@@ -343,81 +408,225 @@
                 </div>
               </div>
             </div>
+
+            <!-- STEP 2: WIREFRAME GRID SELECTOR + LAPTOP MOCKUP -->
             <div class="journey-step-pane" id="journeyStep2">
-              <div class="step-hero-title"><span data-t="s2Heading">Paso 2: Carrusel Lateral de Bodypics</span></div>
-              <div class="step-hero-desc" data-t="s2Desc">Añade un panel vertical en el cuarto izquierdo de la pantalla con fotos rotativas y frases motivadoras mientras miras tus videos.</div>
-              <div class="bp-choice-grid">
-                <div class="bp-choice-card active" id="bpCardNone" onclick="clearPresetBodypic()">
-                  <div><div class="bp-choice-icon">🖥️</div><div class="bp-choice-title" style="margin-top:8px;" data-t="bpOptNoneTitle">Solo Videos</div></div>
-                  <div class="bp-choice-sub" data-t="bpOptNoneSub">Usa el 100% del ancho de tu pantalla exclusivamente para la grilla de videos.</div>
-                </div>
-                <div class="bp-choice-card" id="bpCardBoutinela" onclick="selectPresetBoutinela()">
-                  <div><div class="bp-choice-icon">🔥</div><div class="bp-choice-title" style="margin-top:8px;" data-t="btnBoutinelaRandom">Boutinelas Random</div></div>
-                  <div class="bp-choice-sub" id="bpCardBoutinelaSub" data-t="bpOptSheetSub">Carrusel aleatorio en el 1/4 izquierdo de la pantalla.</div>
-                </div>
-                <div class="bp-choice-card" id="bpCardLocal" onclick="document.getElementById('localPhotosInput').click()">
-                  <div><div class="bp-choice-icon">📁</div><div class="bp-choice-title" style="margin-top:8px;" data-t="btnPcPhotos">Fotos de mi PC</div></div>
-                  <div class="bp-choice-sub" id="bpCardLocalSub" data-t="bpOptLocalSub">Selecciona una carpeta o varias imágenes desde tu computador.</div>
-                </div>
+              <div class="step-hero-title">
+                <span data-t="s2Heading">Paso 2: Elige tu Grilla Visual</span>
+                <span id="selectedGridLabel" style="font-family:var(--font-mono); font-size:12px; color:var(--accent-bright);">Grilla 1 • 4 Videos</span>
               </div>
-              <div id="presetBodypicStatus" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-bright); background:var(--bg-base); padding:10px 14px; border-radius:8px; border:1px solid var(--border-subtle);">
-                Desactivado en esta sesión
+              <div class="step-hero-desc" data-t="s2Desc">Pasa el cursor o haz clic en cada diseño. Los recuadros rosados son videos y los verdes son galerías de bodypics.</div>
+
+              <div class="wf-legend">
+                <span class="wf-leg-item"><span class="wf-dot pink"></span><span data-t="legendVideos">Videos</span></span>
+                <span class="wf-leg-item"><span class="wf-dot green"></span><span data-t="legendBodypics">Galería Bodypics</span></span>
+              </div>
+
+              <div class="grid-picker-split">
+                <!-- 9 WIREFRAME MINIATURES (RENDERED BY JS) -->
+                <div class="wireframe-grid-list" id="wireframeGridList"></div>
+
+                <!-- LAPTOP MOCKUP PREVIEW -->
+                <div class="laptop-mockup-panel">
+                  <div class="laptop-meta-bar">
+                    <span id="laptopPreviewTitle" class="laptop-title">GRILLA 1</span>
+                    <span id="laptopPreviewMeta" class="laptop-meta">4 videos (2×2)</span>
+                  </div>
+                  <div class="laptop-mockup">
+                    <div class="laptop-screen-bezel">
+                      <span class="laptop-cam-dot"></span>
+                      <div class="laptop-screen">
+                        <img id="laptopPreviewImg" src="imagenes/Grilla%201.png" alt="Vista previa de grilla">
+                        <div id="laptopPreviewFallback" class="laptop-img-fallback" style="display:none;">
+                          Vista previa no encontrada
+                        </div>
+                      </div>
+                    </div>
+                    <div class="laptop-base">
+                      <div class="laptop-notch"></div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
+
+            <!-- STEP 3: DYNAMIC VIDEOS + BODYPICS -->
             <div class="journey-step-pane" id="journeyStep3">
               <div class="step-hero-title">
-                <span data-t="s3Heading">Paso 3: Elige tus Fuentes y Videos</span>
-                <span id="detectedLinksCount" style="font-family:var(--font-mono); font-size:12px; color:#fff;">0 enlaces</span>
+                <span data-t="s3Heading">Paso 3: Carga tus Videos y Bodypics</span>
+                <span id="step3GridBadge" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-bright);">Grilla 1</span>
               </div>
-              <div class="step-hero-desc" data-t="s3Desc">Abre cualquiera de estas plataformas, copia el link normal del video y pégalo abajo. Se convertirán a embed automáticamente.</div>
-              <div class="source-links">
-                <a class="source-card" href="https://www.eporner.com" target="_blank" rel="noopener noreferrer">
-                  <div class="source-logo-box">
-                    <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Eporner_logo.svg/3840px-Eporner_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Eporner" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:22px;letter-spacing:1px;color:#111;\'>EPORNER</span>'">
-                  </div>
-                  <span class="src-badge">HD / 4K Embed ↗</span>
-                </a>
-                <a class="source-card" href="https://spankbang.com" target="_blank" rel="noopener noreferrer">
-                  <div class="source-logo-box">
-                    <img src="https://logos-world.net/wp-content/uploads/2023/01/SpankBang-Logo.png" alt="SpankBang" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Spank<span style=\'color:#ff007f;\'>Bang</span></span>'">
-                  </div>
-                  <span class="src-badge">Clips / Rápido ↗</span>
-                </a>
-                <a class="source-card" href="https://www.pornhub.com" target="_blank" rel="noopener noreferrer">
-                  <div class="source-logo-box">
-                    <img src="https://download.logo.wine/logo/Pornhub/Pornhub-Logo.wine.png" alt="PornHub" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Porn<span style=\'background:#ff9000;color:#000;padding:1px 6px;border-radius:4px;margin-left:2px;\'>hub</span></span>'">
-                  </div>
-                  <span class="src-badge">Embed Directo ↗</span>
-                </a>
-              </div>
+              <div class="step-hero-desc" data-t="s3Desc">Configura exactamente las pantallas y galerías que incluye tu grilla seleccionada.</div>
+
+              <!-- VIDEOS CONFIG CARD -->
               <div class="card-box">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                  <span style="font-size:12px; font-weight:700; color:#fff;" data-t="pasteBoxTitle">Pega los enlaces aquí (uno por línea):</span>
-                  <button class="btn" style="height:26px; font-size:11px;" onclick="document.getElementById('localVideoInput').click(); closeModal('assistantModal');" data-t="btnLoadLocalVid">📂 Cargar videos de mi PC</button>
+                <div class="card-box-title">
+                  <span id="wizardVideosTitle">🎬 VIDEOS (4 PANTALLAS)</span>
+                  <span id="detectedLinksCount" style="color:#fff;">0 / 4</span>
                 </div>
+
+                <div class="source-links">
+                  <a class="source-card" href="https://www.eporner.com" target="_blank" rel="noopener noreferrer">
+                    <div class="source-logo-box">
+                      <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Eporner_logo.svg/3840px-Eporner_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Eporner" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:20px;color:#111;\'>EPORNER</span>'">
+                    </div>
+                    <span class="src-badge">HD / 4K Embed ↗</span>
+                  </a>
+                  <a class="source-card" href="https://spankbang.com" target="_blank" rel="noopener noreferrer">
+                    <div class="source-logo-box">
+                      <img src="https://logos-world.net/wp-content/uploads/2023/01/SpankBang-Logo.png" alt="SpankBang" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:19px;color:#111;\'>Spank<span style=\'color:#ff007f;\'>Bang</span></span>'">
+                    </div>
+                    <span class="src-badge">Clips / Rápido ↗</span>
+                  </a>
+                  <a class="source-card" href="https://www.pornhub.com" target="_blank" rel="noopener noreferrer">
+                    <div class="source-logo-box">
+                      <img src="https://download.logo.wine/logo/Pornhub/Pornhub-Logo.wine.png" alt="PornHub" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:19px;color:#111;\'>Porn<span style=\'background:#ff9000;color:#000;padding:1px 6px;border-radius:4px;margin-left:2px;\'>hub</span></span>'">
+                    </div>
+                    <span class="src-badge">Embed Directo ↗</span>
+                  </a>
+                </div>
+
                 <textarea class="pro-textarea" id="assistantLinksInput" oninput="updateSlotMeter()"></textarea>
+
+                <!-- LOCAL VIDEO DROPZONE -->
+                <div class="wiz-dropzone video-dz" id="wizardVideoDropzone" onclick="document.getElementById('wizardLocalVideoInput').click()">
+                  <span>📂</span>
+                  <div>
+                    <div class="wiz-dz-title" data-t="wizVidDropTitle">O arrastra videos de tu PC aquí (haz clic para buscar)</div>
+                    <div class="wiz-dz-sub" id="wizardLocalVideosBadge">0 videos locales seleccionados</div>
+                  </div>
+                </div>
+                <div id="wizardLocalVideosList" class="wiz-file-chips"></div>
+
                 <div class="slot-meter-wrap">
-                  <div class="slot-cells" id="slotCellsContainer">
-                    <div class="slot-cell" data-slot="1">1</div><div class="slot-cell" data-slot="2">2</div><div class="slot-cell" data-slot="3">3</div>
-                    <div class="slot-cell milestone" data-slot="4">4</div><div class="slot-cell" data-slot="5">5</div><div class="slot-cell milestone" data-slot="6">6</div>
-                    <div class="slot-cell" data-slot="7">7</div><div class="slot-cell" data-slot="8">8</div><div class="slot-cell milestone" data-slot="9">9</div>
+                  <div class="slot-cells" id="slotCellsContainer"></div>
+                </div>
+              </div>
+
+              <!-- BODYPICS CONFIG SECTION (DYNAMIC LEFT / RIGHT) -->
+              <div id="wizardBodypicsSection" class="wizard-bp-section">
+                <div id="wizardNoBpNotice" class="card-box" style="display:none; text-align:center; color:var(--text-secondary); font-size:12.5px;" data-t="noBpInGrid">
+                  Esta grilla es solo de videos (no incluye galerías de bodypics).
+                </div>
+
+                <!-- LEFT GALLERY CONFIG -->
+                <div class="card-box bp-wiz-card" id="wizardBpCardLeft" style="display:none;">
+                  <div class="card-box-title bp-green-title">
+                    <span data-t="bpLeftTitle">🖼️ GALERÍA BODYPICS IZQUIERDA</span>
+                    <button class="hud-btn" onclick="clearWizardBodypic('left')" data-t="btnClearSide">Limpiar</button>
                   </div>
-                  <div class="milestone-legend">
-                    <span class="milestone-tag" id="ms4" data-t="ms4Label">4 links: Grilla 2×2</span>
-                    <span class="milestone-tag" id="ms6" data-t="ms6Label">6 links: Grilla 3×2</span>
-                    <span class="milestone-tag" id="ms9" data-t="ms9Label">9 links: Grilla 3×3</span>
+                  <div id="wizBpStatusLeft" class="wiz-bp-status">Sin configurar</div>
+                  <div class="wiz-bp-sub" data-t="pickSheetCat">Elige una categoría del sistema (Google Sheet):</div>
+                  <div id="wizBpCatsLeft" class="bp-cat-chips compact"></div>
+                  <div class="wiz-bp-sub" style="margin-top:4px;" data-t="orPickPcPics">O arrastra / selecciona fotos de tu computador:</div>
+                  <div class="wiz-dropzone bp-dz" id="wizBpDropLeft" onclick="document.getElementById('localPhotosInputLeft').click()">
+                    <span>🖼️</span>
+                    <div>
+                      <div class="wiz-dz-title" data-t="bpDropShort">Arrastra fotos aquí o clic para explorar</div>
+                      <div class="wiz-dz-sub">JPG, PNG, WEBP, GIF</div>
+                    </div>
                   </div>
+                  <div id="wizBpThumbsLeft" class="bp-thumbs-grid"></div>
+                </div>
+
+                <!-- RIGHT GALLERY CONFIG -->
+                <div class="card-box bp-wiz-card" id="wizardBpCardRight" style="display:none;">
+                  <div class="card-box-title bp-green-title">
+                    <span data-t="bpRightTitle">🖼️ GALERÍA BODYPICS DERECHA</span>
+                    <button class="hud-btn" onclick="clearWizardBodypic('right')" data-t="btnClearSide">Limpiar</button>
+                  </div>
+                  <div id="wizBpStatusRight" class="wiz-bp-status">Sin configurar</div>
+                  <div class="wiz-bp-sub" data-t="pickSheetCat">Elige una categoría del sistema (Google Sheet):</div>
+                  <div id="wizBpCatsRight" class="bp-cat-chips compact"></div>
+                  <div class="wiz-bp-sub" style="margin-top:4px;" data-t="orPickPcPics">O arrastra / selecciona fotos de tu computador:</div>
+                  <div class="wiz-dropzone bp-dz" id="wizBpDropRight" onclick="document.getElementById('localPhotosInputRight').click()">
+                    <span>🖼️</span>
+                    <div>
+                      <div class="wiz-dz-title" data-t="bpDropShort">Arrastra fotos aquí o clic para explorar</div>
+                      <div class="wiz-dz-sub">JPG, PNG, WEBP, GIF</div>
+                    </div>
+                  </div>
+                  <div id="wizBpThumbsRight" class="bp-thumbs-grid"></div>
                 </div>
               </div>
             </div>
+
+            <!-- STEP 4: CAPTIONS & PHRASES -->
             <div class="journey-step-pane" id="journeyStep4">
-              <div class="step-hero-title"><span data-t="s4Heading">Paso 4: Todo Listo para Empezar</span></div>
-              <div class="step-hero-desc" data-t="s4Desc">Revisa el resumen de tu experiencia. Si quieres repetir esta combinación otro día, ponle un nombre para guardarla.</div>
-              <div class="summary-ticket">
-                <div class="sum-item"><div class="sum-lbl" data-t="sumDurLbl">Meta de Tiempo</div><div class="sum-val" id="sumDurationVal">30 min</div></div>
-                <div class="sum-item"><div class="sum-lbl" data-t="sumBpLbl">Panel Bodypics</div><div class="sum-val" id="sumBodypicsVal">Desactivado</div></div>
-                <div class="sum-item"><div class="sum-lbl" data-t="sumVidLbl">Pantallas de Video</div><div class="sum-val" id="sumVideosVal">0 videos</div></div>
+              <div class="step-hero-title">
+                <span data-t="s4Heading">Paso 4: Captions y Frases por Pantalla</span>
               </div>
+              <div class="step-hero-desc" data-t="s4Desc">Usa las frases por defecto en español/inglés o escribe las tuyas propias (una por línea) para cada zona activa.</div>
+
+              <!-- MAIN VIDEO CAPTIONS -->
+              <div class="card-box">
+                <div class="card-box-title">
+                  <span data-t="capMainTitle">🎬 PANTALLA GENERAL (TICKER & OVERLAY)</span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button class="hud-btn" id="wizMainOverlayToggle" onclick="toggleWizCaptionOverlay('main')">Overlay: Off</button>
+                    <button class="hud-btn" onclick="useDefaultCaptions('main')" data-t="btnUseDefault">Usar Default</button>
+                  </div>
+                </div>
+                <textarea class="pro-textarea" id="wizMainMsgInput" style="height:90px;"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-secondary);">
+                  <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
+                  <input type="number" class="num-mini" id="wizMainMsgSpeed" min="1" max="60" value="5">
+                </div>
+              </div>
+
+              <!-- LEFT GALLERY CAPTIONS -->
+              <div class="card-box bp-wiz-card" id="wizCaptionCardLeft" style="display:none;">
+                <div class="card-box-title bp-green-title">
+                  <span data-t="capLeftTitle">🖼️ GALERÍA BODYPICS IZQUIERDA</span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button class="hud-btn" id="wizLeftOverlayToggle" onclick="toggleWizCaptionOverlay('left')">Txt: On</button>
+                    <button class="hud-btn" onclick="useDefaultCaptions('left')" data-t="btnUseDefault">Usar Default</button>
+                  </div>
+                </div>
+                <textarea class="pro-textarea" id="wizLeftMsgInput" style="height:82px;"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-secondary);">
+                  <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
+                  <input type="number" class="num-mini" id="wizLeftMsgSpeed" min="1" max="60" value="5">
+                </div>
+              </div>
+
+              <!-- RIGHT GALLERY CAPTIONS -->
+              <div class="card-box bp-wiz-card" id="wizCaptionCardRight" style="display:none;">
+                <div class="card-box-title bp-green-title">
+                  <span data-t="capRightTitle">🖼️ GALERÍA BODYPICS DERECHA</span>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button class="hud-btn" id="wizRightOverlayToggle" onclick="toggleWizCaptionOverlay('right')">Txt: On</button>
+                    <button class="hud-btn" onclick="useDefaultCaptions('right')" data-t="btnUseDefault">Usar Default</button>
+                  </div>
+                </div>
+                <textarea class="pro-textarea" id="wizRightMsgInput" style="height:82px;"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-secondary);">
+                  <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
+                  <input type="number" class="num-mini" id="wizRightMsgSpeed" min="1" max="60" value="5">
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 5: SUMMARY & LAUNCH -->
+            <div class="journey-step-pane" id="journeyStep5">
+              <div class="step-hero-title"><span data-t="s5Heading">Paso 5: Todo Listo para Empezar</span></div>
+              <div class="step-hero-desc" data-t="s5Desc">Revisa el resumen de tu experiencia. Puedes guardarla con un nombre para volver a cargarla cuando quieras.</div>
+
+              <div class="summary-ticket four-cols">
+                <div class="sum-item"><div class="sum-lbl" data-t="sumDurLbl">Meta de Tiempo</div><div class="sum-val" id="sumDurationVal">30 min</div></div>
+                <div class="sum-item"><div class="sum-lbl" data-t="sumGridLbl">Grilla</div><div class="sum-val" id="sumGridVal">Grilla 1</div></div>
+                <div class="sum-item"><div class="sum-lbl" data-t="sumVidLbl">Videos</div><div class="sum-val" id="sumVideosVal">0 videos</div></div>
+                <div class="sum-item"><div class="sum-lbl" data-t="sumBpLbl">Bodypics</div><div class="sum-val" id="sumBodypicsVal">No</div></div>
+              </div>
+
+              <div class="card-box" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:12.5px; font-weight:700; color:#fff;" data-t="wizFocusLabel">Auto-Focus sin vacíos al iniciar</div>
+                  <div style="font-size:11px; color:var(--text-secondary);" id="sumCaptionsVal">Captions listos</div>
+                </div>
+                <button class="btn" id="wizardAutoFocusBtn" onclick="toggleAutoFocusFromWizard()">Off</button>
+              </div>
+
               <div class="card-box">
                 <div class="card-box-title"><span data-t="savePresetTitle">Guardar esta configuración (Opcional)</span></div>
                 <input type="text" class="pro-input" id="presetSaveName" />
@@ -425,8 +634,9 @@
             </div>
           </div>
 
+          <!-- SAVED TAB -->
           <div class="assistant-body" id="tabSaved" style="display:none;">
-            <div class="helper-hint" data-t="savedTabHint">Guarda tus combinaciones favoritas y expórtalas en .JSON para compartirlas con tus amigos.</div>
+            <div class="helper-hint" data-t="savedTabHint">Guarda tus combinaciones favoritas y expórtalas en .JSON para compartirlas.</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <input type="text" class="pro-input" id="searchSessionInput" style="flex:1; min-width:180px;" oninput="renderSavedSessions()" />
               <button class="btn" onclick="exportBackupJson()" data-t="btnExportJson">Exportar .JSON</button>
@@ -436,6 +646,7 @@
             <div id="savedSessionsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
+          <!-- HISTORY TAB -->
           <div class="assistant-body" id="tabHistory" style="display:none;">
             <div class="kpi-grid">
               <div class="kpi-card"><div class="kpi-val" id="kpiTotalSessions">0</div><div class="kpi-lbl" data-t="kpiSessions">Sesiones Completadas</div></div>
@@ -449,6 +660,7 @@
             <div id="historyContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
           </div>
 
+          <!-- FOOTER -->
           <div class="assistant-footer" id="assistantFooterNew">
             <div style="display:flex; gap:8px;">
               <button class="btn" id="prevStepBtn" onclick="prevJourneyStep()" style="visibility:hidden;" data-t="btnPrevStep">← Anterior</button>
@@ -477,7 +689,7 @@
         </div>
         <div class="celeb-content">
           <div class="companion-name-tag" id="celebCharName">CHLOE</div>
-          <div class="celeb-bubble" id="celebSpeechText">¡Increíble sesión! Aguantaste como un campeón y ya dejé todo registrado en tu historial.</div>
+          <div class="celeb-bubble" id="celebSpeechText"></div>
           <div class="saved-receipt">
             <div class="receipt-title" data-t="receiptTitle">✔ Información guardada en Historial & Stats:</div>
             <div id="celebReceiptDetails"></div>
@@ -515,12 +727,18 @@
     </div>
   </div>
 
-  <!-- MODAL: BODYPICS -->
+  <!-- MODAL: BODYPICS (LEFT OR RIGHT) -->
   <div class="modal-backdrop" id="bodypicsModal">
-    <div class="modal-panel" style="max-width:620px;">
+    <div class="modal-panel" style="max-width:640px;">
       <div class="modal-header">
-        <h3 data-t="bpModalTitle">Carrusel de Bodypics (1/4 Izquierdo)</h3>
-        <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
+        <h3 id="bpModalTitleText" data-t="bpModalTitle">Carrusel de Bodypics</h3>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="lang-switch" id="bpModalTargetSwitch">
+            <button class="lang-opt active" id="bpTargetLeftBtn" onclick="switchBodypicsModalSide('left')">IZQ</button>
+            <button class="lang-opt" id="bpTargetRightBtn" onclick="switchBodypicsModalSide('right')">DER</button>
+          </div>
+          <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
+        </div>
       </div>
       <div class="modal-body">
         <!-- SECCIÓN 1: GOOGLE SHEET EN VIVO -->
@@ -531,7 +749,7 @@
           </div>
           <div id="sheetDbStatus" style="font-size:11.5px; color:var(--text-secondary);">Conectando con tu hoja...</div>
           <div id="sheetCategoryChips" class="bp-cat-chips"></div>
-          <button class="btn btn-accent" style="height:36px; font-size:12.5px; margin-top:6px;" onclick="triggerBoutinelasRandom()">
+          <button class="btn btn-accent" style="height:36px; font-size:12.5px; margin-top:6px;" onclick="triggerSheetForModalSide()">
             ▶ <span data-t="btnBoutinelaStart">Iniciar Carrusel</span> (<span id="boutinelaCacheBadge">Online</span>)
           </button>
         </div>
@@ -539,7 +757,7 @@
         <!-- SECCIÓN 2: DRAG & DROP LOCAL + MINIATURAS -->
         <div class="setup-box" style="border-style:solid; border-color:var(--border-subtle);">
           <div id="bpLocalTitle" style="color:#fff; font-weight:700;">📁 Fotos desde mi Computador</div>
-          <div class="bp-dropzone" id="bpDropzone" onclick="document.getElementById('localPhotosInput').click()">
+          <div class="bp-dropzone" id="bpDropzone" onclick="document.getElementById('localPhotosInputModal').click()">
             <div class="bp-dropzone-icon">🖼️</div>
             <div id="bpDropTitle" class="bp-dropzone-title">Arrastra tus fotos aquí o haz clic para buscar</div>
             <div id="bpDropSub" class="bp-dropzone-sub">Soporta JPG, PNG, WEBP, GIF (múltiples archivos)</div>
@@ -549,7 +767,7 @@
             <div class="bp-progress-text" id="localUploadText">0%</div>
           </div>
           <div class="bp-thumbs-grid" id="localThumbsGrid"></div>
-          <button class="btn btn-success" id="launchLocalPhotosBtn" style="display:none; height:34px; margin-top:6px;" onclick="launchLocalPreviewPhotos()">
+          <button class="btn btn-success" id="launchLocalPhotosBtn" style="display:none; height:34px; margin-top:6px;" onclick="launchLocalPreviewPhotosForModalSide()">
             ▶ Usar estas fotos en el carrusel
           </button>
         </div>
@@ -560,7 +778,7 @@
     </div>
   </div>
 
-  <!-- MODAL: MESSAGES -->
+  <!-- MODAL: MESSAGES (MAIN / LEFT / RIGHT) -->
   <div class="modal-backdrop" id="msgModal">
     <div class="modal-panel">
       <div class="modal-header">
@@ -568,7 +786,10 @@
         <button class="btn btn-icon-only" onclick="closeModal('msgModal')">✕</button>
       </div>
       <div class="modal-body">
-        <label style="font-size:12px; color:var(--text-secondary);" data-t="msgLabel">Frases (una por línea):</label>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label style="font-size:12px; color:var(--text-secondary);" data-t="msgLabel">Frases (una por línea):</label>
+          <button class="hud-btn" onclick="fillMsgModalDefaults()" data-t="btnUseDefault">Usar Default</button>
+        </div>
         <textarea class="pro-textarea" id="messagesInput" style="height:160px;"></textarea>
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
           <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
@@ -624,11 +845,11 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=4"></script>
-  <script src="js/audio-fx.js?v=4"></script>
-  <script src="js/bodypics.js?v=4"></script>
-  <script src="js/video-grid.js?v=4"></script>
-  <script src="js/session.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/i18n.js?v=5"></script>
+  <script src="js/audio-fx.js?v=5"></script>
+  <script src="js/bodypics.js?v=5"></script>
+  <script src="js/video-grid.js?v=5"></script>
+  <script src="js/session.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

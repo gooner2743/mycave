@@ -1,0 +1,4886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="pageTitle">GOONCAVE // Session Experience</title>
+  <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 140'%3E%3Cg stroke='%230b0b10' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='64' cy='76' rx='46' ry='52' transform='rotate(-8 64 76)' fill='%23ffffff'/%3E%3Cellipse cx='154' cy='76' rx='45' ry='50' transform='rotate(8 154 76)' fill='%23ffffff'/%3E%3Cpath d='M36 68 A24 24 0 0 0 84 68 Z' fill='%231877d2'/%3E%3Ccircle cx='60' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='53' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M128 68 A24 24 0 0 0 176 68 Z' fill='%231877d2'/%3E%3Ccircle cx='152' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='145' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M22 86 L36 81 L40 90 L50 85' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M84 118 L82 104 L91 98 L87 88' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M132 116 L136 102 L127 96 L133 86' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M194 86 L180 82 L177 92 L166 87' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M20 66 Q64 62 109 68 C104 34 82 22 60 24 C36 26 22 44 20 66 Z' fill='%23f4b592'/%3E%3Cpath d='M110 68 Q154 62 198 66 C196 44 182 26 158 24 C136 22 115 34 110 68 Z' fill='%23f4b592'/%3E%3Cpath d='M8 54 Q52 46 86 16 L102 26 Q62 56 8 54 Z' fill='%230b0b10' stroke='none'/%3E%3Cpath d='M210 54 Q166 46 132 18 L116 28 Q156 56 210 54 Z' fill='%230b0b10' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #050508;
+      --bg-surface: #0b0b12;
+      --bg-elevated: #14141f;
+      --bg-hover: #1e1e2e;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #ff007f;
+      --accent-bright: #ff47a3;
+      --accent-dim: rgba(255, 0, 127, 0.15);
+      --accent-glow: rgba(255, 0, 127, 0.55);
+      --text-primary: #f5f5f7;
+      --text-secondary: #a1a1b5;
+      --text-muted: #5e5e73;
+      --danger: #ef4444;
+      --success: #10b981;
+      --amber: #f59e0b;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --bpm-duration: 0.545s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: #2c2c3e; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= PULSO BPM INTENSO EN LOS 4 BORDES ================= */
+    #pulseVignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0;
+      border: 0px solid var(--accent);
+      box-shadow: inset 0 0 0px transparent;
+      transition: opacity 0.15s ease;
+    }
+
+    body.bpm-active #pulseVignette {
+      opacity: 1;
+      animation: bpmFourEdges var(--bpm-duration) infinite cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes bpmFourEdges {
+      0% {
+        border: 5px solid var(--accent-bright);
+        box-shadow:
+          inset 0 0 92px 24px rgba(255, 0, 127, 0.76),
+          inset 0 0 30px 6px rgba(255, 110, 180, 0.88);
+      }
+      45% {
+        border: 2px solid rgba(255, 0, 127, 0.35);
+        box-shadow:
+          inset 0 0 38px 8px rgba(255, 0, 127, 0.25),
+          inset 0 0 10px 1px rgba(255, 0, 127, 0.3);
+      }
+      100% {
+        border: 0px solid transparent;
+        box-shadow:
+          inset 0 0 6px 0px rgba(255, 0, 127, 0.05),
+          inset 0 0 0px 0px transparent;
+      }
+    }
+
+    /* ================= PESTAÑA FLOTANTE PARA DESPLEGAR UI ================= */
+    #unhidePullTab {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      background: rgba(14, 14, 22, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--accent);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: 5px 18px 6px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(255, 0, 127, 0.45);
+      opacity: 0.55;
+      transition: opacity 0.2s, padding 0.2s, background 0.2s;
+      align-items: center;
+      gap: 6px;
+    }
+    #unhidePullTab:hover {
+      opacity: 1;
+      padding-top: 8px;
+      background: var(--accent);
+    }
+
+    /* ================= HEADER BAR ================= */
+    header {
+      background: linear-gradient(90deg, #0b0b12 0%, #170a16 50%, #0b0b12 100%);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.25);
+      padding: 0 14px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 35;
+      flex-shrink: 0;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    /* LOGO TRANSPARENTE DE OJOS */
+    .logo-slot {
+      width: 44px;
+      height: 34px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 8px rgba(255, 0, 127, 0.45));
+      transition: transform 0.2s ease;
+    }
+    .logo-slot:hover {
+      transform: scale(1.08);
+    }
+    .logo-slot svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255, 0, 127, 0.55);
+      cursor: pointer;
+    }
+
+    .user-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(255, 0, 127, 0.38);
+      color: #ff85c2;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .user-pill:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* TICKER */
+    .ticker-bar {
+      flex: 1;
+      min-width: 120px;
+      height: 30px;
+      background: rgba(5, 5, 8, 0.88);
+      border: 1px solid rgba(255, 0, 127, 0.25);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      overflow: hidden;
+      position: relative;
+    }
+    .ticker-bar::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    #rotatingMessage {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--accent-bright);
+      text-shadow: 0 0 8px rgba(255, 0, 127, 0.45);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.28s ease;
+    }
+
+    /* LANG SWITCHER PILL */
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .lang-opt {
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lang-opt.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn svg { width: 13.5px; height: 13.5px; stroke-width: 2; flex-shrink: 0; }
+    .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); transform: translateY(-0.5px); }
+    .btn:active { transform: translateY(0); }
+    .btn-accent {
+      background: linear-gradient(135deg, #ff007f 0%, #d9006c 100%);
+      border-color: var(--accent-bright);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(255, 0, 127, 0.32);
+    }
+    .btn-accent:hover { filter: brightness(1.12); box-shadow: 0 0 20px var(--accent-glow); }
+    .btn-active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(255, 0, 127, 0.28);
+    }
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+    .btn-amber:hover { background: var(--amber); border-color: var(--amber); color: #1c1917; }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+    .btn-success:hover { background: var(--success); border-color: var(--success); color: #042f2e; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-icon-only { width: 30px; padding: 0; }
+
+    /* ================= FX AMBIENT SYNTH POPOVER BAR ================= */
+    #fxFloatingPanel {
+      display: none;
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      z-index: 85;
+      background: rgba(10, 10, 16, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 0, 127, 0.55);
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.9), 0 0 25px rgba(255, 0, 127, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      animation: fxDropIn 0.18s ease-out;
+    }
+    #fxFloatingPanel.open {
+      display: flex;
+    }
+    @keyframes fxDropIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .fx-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.6px;
+      color: var(--accent);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fx-eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+      width: 14px;
+    }
+    .fx-eq-bars span {
+      width: 3px;
+      height: 4px;
+      background: var(--accent-bright);
+      border-radius: 2px;
+      transition: height 0.15s;
+    }
+    #fxFloatingPanel.playing .fx-eq-bars span:nth-child(1) { animation: eqBounce 0.55s infinite alternate; }
+    #fxFloatingPanel.playing .fx-eq-bars span:nth-child(2) { animation: eqBounce 0.4s infinite alternate 0.15s; }
+    #fxFloatingPanel.playing .fx-eq-bars span:nth-child(3) { animation: eqBounce 0.65s infinite alternate 0.3s; }
+    @keyframes eqBounce {
+      from { height: 3px; }
+      to { height: 12px; }
+    }
+    .fx-select {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent);
+      background: #07070c;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 225px;
+      box-shadow: 0 0 12px rgba(255, 0, 127, 0.18);
+    }
+    .fx-select:focus { outline: none; box-shadow: 0 0 16px rgba(255, 0, 127, 0.45); }
+    .fx-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 105px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      outline: none;
+      cursor: pointer;
+    }
+    .fx-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px var(--accent);
+      cursor: pointer;
+    }
+    .fx-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 0 10px var(--accent);
+      cursor: pointer;
+    }
+
+    /* ================= COMMAND TOOLBAR ================= */
+    .toolbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .url-input-group {
+      flex: 1;
+      min-width: 210px;
+      display: flex;
+      align-items: center;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding-left: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .url-input-group:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-dim);
+    }
+    .url-input-group svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
+    .url-input-group input {
+      flex: 1;
+      height: 28px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0 10px;
+      user-select: text;
+    }
+    .url-input-group input:focus { outline: none; }
+
+    .divider-v { width: 1px; height: 18px; background: var(--border-subtle); margin: 0 1px; }
+
+    select.pro-select {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select.pro-select:focus { outline: none; border-color: var(--accent); }
+
+    .inline-fx {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      padding: 0 8px;
+      height: 30px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .num-mini {
+      width: 44px;
+      height: 21px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: center;
+      user-select: text;
+    }
+
+    /* ================= WORKSPACE ROW (1/4 BODYPICS + 3/4 VIDEO GRID) ================= */
+    #workspaceRow {
+      flex: 1;
+      display: flex;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      background: #020203;
+    }
+
+    /* LEFT 1/4 BODYPICS / BOUTINELAS SIDEBAR */
+    #bodypicSidebar {
+      display: none;
+      width: 25vw;
+      min-width: 265px;
+      max-width: 430px;
+      height: 100%;
+      flex-shrink: 0;
+      background: #07070b;
+      border-right: 1px solid rgba(255, 0, 127, 0.38);
+      position: relative;
+      overflow: hidden;
+      flex-direction: column;
+      z-index: 16;
+      transition: width 0.2s ease, min-width 0.2s ease;
+    }
+    #bodypicSidebar.active { display: flex; }
+    #bodypicSidebar.minimized {
+      width: 36px;
+      min-width: 36px;
+      max-width: 36px;
+      background: #0d0d15;
+    }
+
+    .sidebar-min-strip {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      padding: 10px 0;
+    }
+    #bodypicSidebar.minimized .sidebar-min-strip { display: flex; }
+    #bodypicSidebar.minimized .carousel-stage,
+    #bodypicSidebar.minimized .carousel-hud-top,
+    #bodypicSidebar.minimized .carousel-hud-bottom,
+    #bodypicSidebar.minimized .carousel-overlay-box { display: none !important; }
+    .vertical-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--accent);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .carousel-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #carouselBgBlur {
+      position: absolute;
+      inset: -25px;
+      width: calc(100% + 50px);
+      height: calc(100% + 50px);
+      object-fit: cover;
+      filter: blur(28px) brightness(0.42) saturate(1.35);
+      transform: scale(1.12);
+      z-index: 1;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #carouselMainImg {
+      position: relative;
+      z-index: 2;
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.25s ease;
+      filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.85));
+    }
+
+    .carousel-overlay-box {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      text-align: center;
+      padding: 16px 14px 52px 14px;
+      background: linear-gradient(0deg, rgba(5, 5, 8, 0.88) 0%, rgba(5, 5, 8, 0.45) 26%, transparent 52%);
+    }
+    .carousel-overlay-box.active { display: flex; }
+    #carouselOverlayText {
+      font-family: var(--font-sans);
+      font-size: clamp(15px, 1.65vw, 23px);
+      font-weight: 900;
+      line-height: 1.25;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      text-shadow: 0 0 12px var(--accent), 0 0 26px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.98);
+      opacity: 0.95;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .carousel-hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 8px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 10;
+    }
+    .carousel-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(10, 10, 16, 0.82);
+      border: 1px solid rgba(255, 0, 127, 0.45);
+      color: #ff85c2;
+      letter-spacing: 0.6px;
+    }
+
+    .carousel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      width: 32px;
+      height: 44px;
+      border-radius: 6px;
+      background: rgba(10, 10, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      opacity: 0.45;
+      transition: all 0.15s;
+    }
+    #bodypicSidebar:hover .carousel-arrow { opacity: 0.95; }
+    .carousel-arrow:hover { background: var(--accent); border-color: var(--accent); }
+    .carousel-arrow.prev { left: 8px; }
+    .carousel-arrow.next { right: 8px; }
+
+    .carousel-hud-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 8px 8px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      z-index: 10;
+    }
+
+    /* ================= MAIN STAGE OVERLAY (VIDEO GRID ONLY) ================= */
+    .stage-container {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: grid;
+      gap: 6px;
+      padding: 6px;
+      background-color: #020203;
+      overflow: hidden;
+      grid-auto-rows: minmax(0, 1fr);
+      position: relative;
+    }
+
+    #centerOverlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 22;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px;
+    }
+    #centerOverlayText {
+      font-family: var(--font-sans);
+      font-size: clamp(28px, 4.8vw, 68px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+      color: #ffffff;
+      text-shadow: 0 0 20px var(--accent), 0 0 45px var(--accent), 0 6px 18px rgba(0, 0, 0, 0.95);
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .grid-1 { grid-template-columns: 1fr !important; }
+    .grid-2 { grid-template-columns: repeat(2, 1fr) !important; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr) !important; }
+    .grid-4 { grid-template-columns: repeat(4, 1fr) !important; }
+
+    .grid-focus {
+      grid-template-columns: repeat(4, 1fr) !important;
+      grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    }
+    .grid-focus .video-card.focused {
+      grid-column: span 3;
+      grid-row: span 3;
+    }
+
+    .grid-cinema {
+      grid-template-columns: 2fr 1fr !important;
+      grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .grid-cinema .video-card.focused {
+      grid-column: 1 / 2;
+      grid-row: 1 / 3;
+    }
+
+    /* VIDEO CARD */
+    .video-card {
+      position: relative;
+      background-color: #08080c;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-subtle);
+      width: 100%;
+      height: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .video-card:hover { border-color: rgba(255, 255, 255, 0.3); }
+    .video-card.focused {
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 0 22px var(--accent-dim);
+    }
+    .video-card.drag-over-card {
+      border: 2px dashed var(--accent);
+      opacity: 0.75;
+    }
+    .video-card.fullscreen-card {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 60 !important;
+      border-radius: 0 !important;
+      border: none !important;
+    }
+
+    .video-card video,
+    .video-card iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: none;
+      transition: transform 0.15s ease-out;
+    }
+    .mirrored { transform: scaleX(-1); }
+
+    /* CARD HUD OVERLAY */
+    .card-hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 8px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0) 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .video-card:hover .card-hud-top { opacity: 1; }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      height: 25px;
+      padding: 0 7px;
+      border-radius: 5px;
+      background: rgba(12, 12, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f3f4f6;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.12s;
+    }
+    .hud-btn svg { width: 12px; height: 12px; }
+    .hud-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .hud-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .hud-drag-handle { cursor: grab; color: var(--text-secondary); }
+    .hud-drag-handle:active { cursor: grabbing; }
+
+    .card-status-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(0,0,0,0.78);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text-secondary);
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.18s;
+    }
+    .video-card:hover .card-status-pill { opacity: 0; }
+
+    /* ONBOARDING EMPTY STAGE */
+    .empty-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .empty-card {
+      max-width: 640px;
+      width: 100%;
+      background: rgba(14, 14, 22, 0.92);
+      border: 1px solid rgba(255, 0, 127, 0.28);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 0, 127, 0.08);
+      border-radius: 14px;
+      padding: 26px 28px;
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+    .empty-card h2 {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .empty-card > p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .onboarding-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    @media (max-width: 640px) {
+      .onboarding-steps { grid-template-columns: 1fr; }
+    }
+    .step-item {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 11px 12px;
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--accent-bright);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .step-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+    .step-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .stage-container.drag-file-active {
+      outline: 2px dashed var(--accent);
+      outline-offset: -8px;
+      background: rgba(255, 0, 127, 0.05);
+    }
+
+    /* ================= BOTTOM SESSION TRACKER BAR ================= */
+    #sessionBar {
+      height: 56px;
+      background: linear-gradient(90deg, #090910 0%, #170a16 50%, #090910 100%);
+      border-top: 1px solid rgba(255, 0, 127, 0.35);
+      box-shadow: 0 -4px 24px rgba(255, 0, 127, 0.15);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 35;
+      flex-shrink: 0;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    #sessionProgressFill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff007f, #ff66b2, #ff007f);
+      background-size: 200% 100%;
+      box-shadow: 0 0 14px var(--accent), 0 0 4px #fff;
+      transition: width 0.5s linear;
+      animation: barShimmer 2.5s linear infinite;
+    }
+    @keyframes barShimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+
+    .timer-hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(5, 5, 9, 0.9);
+      border: 1px solid rgba(255, 0, 127, 0.35);
+      padding: 5px 10px;
+      border-radius: 8px;
+      box-shadow: inset 0 0 12px rgba(255, 0, 127, 0.12);
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .live-dot.paused {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+    body.bpm-active .live-dot:not(.paused) {
+      animation: dotBeat var(--bpm-duration) infinite ease-out;
+    }
+    @keyframes dotBeat {
+      0% { transform: scale(1.8); box-shadow: 0 0 12px #fff, 0 0 18px var(--accent); }
+      100% { transform: scale(1); box-shadow: 0 0 6px var(--accent); }
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pct-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+    }
+
+    /* EXTEND SESSION CONTROLS */
+    .extend-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-left: 6px;
+      border-left: 1px solid var(--border-strong);
+    }
+    .extend-btn {
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: rgba(255, 0, 127, 0.12);
+      border: 1px solid rgba(255, 0, 127, 0.35);
+      color: #ff85c2;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .extend-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .tracker-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .edge-counter-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      transition: transform 0.15s;
+      cursor: pointer;
+    }
+    .edge-counter-badge.bump {
+      transform: scale(1.16);
+      background: rgba(245, 158, 11, 0.3);
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 2px 6px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* ================= JOURNEY ASSISTANT MODAL (VISUAL + COMPANION) ================= */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 3, 6, 0.88);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .assistant-panel {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255, 0, 127, 0.4);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.94), 0 0 50px rgba(255, 0, 127, 0.18);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 1100px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .assistant-header {
+      padding: 14px 22px;
+      background: linear-gradient(90deg, #101018 0%, #200b1d 55%, #101018 100%);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .greeting-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .greeting-name {
+      color: var(--accent-bright);
+      border-bottom: 1px dashed rgba(255, 0, 127, 0.6);
+      cursor: pointer;
+    }
+    .greeting-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--bg-base);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 22px;
+      gap: 20px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 11px 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: #fff; }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+    }
+
+    /* SPLIT WORKSPACE INSIDE ASSISTANT: COMPANION SIDE + JOURNEY STEPS */
+    .assistant-split {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .companion-stage {
+      width: 280px;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 50% 65%, rgba(255, 0, 127, 0.22) 0%, rgba(11, 11, 18, 0.98) 72%);
+      border-right: 1px solid rgba(255, 0, 127, 0.22);
+      padding: 16px 14px 0 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* NUBE DE TEXTO (SPEECH BUBBLE) */
+    .speech-bubble {
+      position: relative;
+      background: linear-gradient(145deg, #1b1526 0%, #12101a 100%);
+      border: 1.5px solid rgba(255, 0, 127, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 0, 127, 0.16);
+      border-radius: 16px;
+      padding: 12px 14px;
+      width: 100%;
+      z-index: 4;
+      animation: bubbleFloat 3.5s ease-in-out infinite;
+    }
+    @keyframes bubbleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 10px 10px 0 10px;
+      border-style: solid;
+      border-color: rgba(255, 0, 127, 0.65) transparent transparent transparent;
+    }
+    .speech-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -7.5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 8px 0 8px;
+      border-style: solid;
+      border-color: #151220 transparent transparent transparent;
+      z-index: 2;
+    }
+    .companion-name-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-bright);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .speech-text {
+      font-size: 12px;
+      line-height: 1.48;
+      color: #f3f4f6;
+      font-weight: 500;
+    }
+
+    .companion-portrait-wrap {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 195px;
+      margin-top: 10px;
+      position: relative;
+    }
+    #companionAvatarImg {
+      max-height: 295px;
+      width: auto;
+      max-width: 105%;
+      object-fit: contain;
+      object-position: bottom center;
+      filter: drop-shadow(0 8px 24px rgba(255, 0, 127, 0.35));
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    @media (max-width: 820px) {
+      .assistant-split { flex-direction: column; overflow-y: auto; }
+      .companion-stage {
+        width: 100%;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 0, 127, 0.22);
+        padding: 12px 16px;
+        gap: 14px;
+        min-height: 130px;
+      }
+      .speech-bubble::after, .speech-bubble::before { display: none; }
+      .companion-portrait-wrap { min-height: 100px; width: 110px; flex: none; margin-top: 0; }
+      #companionAvatarImg { max-height: 115px; }
+    }
+
+    /* RIGHT SIDE: JOURNEY WIZARD CONTENT */
+    .assistant-main-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* JOURNEY STEPPER HEADER */
+    .journey-stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 14px 20px;
+      background: rgba(5, 5, 9, 0.65);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .j-step-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: left;
+    }
+    .j-step-pill:hover {
+      border-color: rgba(255, 0, 127, 0.45);
+      background: var(--bg-elevated);
+    }
+    .j-step-pill.active {
+      background: linear-gradient(135deg, rgba(255, 0, 127, 0.2) 0%, rgba(255, 0, 127, 0.06) 100%);
+      border-color: var(--accent);
+      box-shadow: 0 0 15px rgba(255, 0, 127, 0.16);
+    }
+    .j-step-pill.completed .j-step-num {
+      background: var(--success);
+      color: #042f2e;
+    }
+    .j-step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .j-step-pill.active .j-step-num {
+      background: var(--accent);
+      color: #fff;
+    }
+    .j-step-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .assistant-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .journey-step-pane {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: paneFade 0.22s ease-out;
+    }
+    .journey-step-pane.active {
+      display: flex;
+    }
+    @keyframes paneFade {
+      from { opacity: 0; transform: translateX(8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .step-hero-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .step-hero-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-top: -8px;
+    }
+
+    /* VISUAL DURATION CARDS (STEP 1) */
+    .duration-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .duration-cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .dur-card {
+      padding: 14px 12px;
+      border-radius: 12px;
+      background: var(--bg-base);
+      border: 1.5px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.16s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+    }
+    .dur-card:hover {
+      border-color: rgba(255, 0, 127, 0.55);
+      transform: translateY(-2px);
+    }
+    .dur-card.active {
+      background: linear-gradient(160deg, rgba(255, 0, 127, 0.22) 0%, rgba(16, 16, 26, 0.95) 100%);
+      border-color: var(--accent);
+      box-shadow: 0 6px 20px rgba(255, 0, 127, 0.2);
+    }
+    .dur-card-time {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .dur-card.active .dur-card-time {
+      color: var(--accent-bright);
+    }
+    .dur-card-tag {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* VISUAL BODYPICS CARDS (STEP 2) */
+    .bp-choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .bp-choice-grid { grid-template-columns: 1fr; }
+    }
+    .bp-choice-card {
+      background: var(--bg-base);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px 14px;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bp-choice-card:hover {
+      border-color: rgba(255, 0, 127, 0.55);
+      transform: translateY(-2px);
+    }
+    .bp-choice-card.active {
+      background: linear-gradient(160deg, rgba(255, 0, 127, 0.2) 0%, rgba(12, 12, 20, 0.98) 100%);
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(255, 0, 127, 0.2);
+    }
+    .bp-choice-icon {
+      font-size: 24px;
+    }
+    .bp-choice-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .bp-choice-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* BRANDED SOURCE LOGO CARDS (STEP 3 — LOGOS GRANDES Y NÍTIDOS) */
+    .source-links {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .source-links { grid-template-columns: 1fr; }
+    }
+    .source-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 12px;
+      border-radius: 13px;
+      background: #101019;
+      border: 1.5px solid var(--border-strong);
+      color: #fff;
+      text-decoration: none;
+      transition: all 0.18s;
+      min-height: 108px;
+    }
+    .source-card:hover {
+      border-color: var(--accent);
+      background: rgba(255, 0, 127, 0.14);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(255, 0, 127, 0.25);
+    }
+    .source-logo-box {
+      width: 100%;
+      height: 62px;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 9px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+    .source-logo-box img {
+      max-height: 48px;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .source-card span.src-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .source-card:hover span.src-badge {
+      color: #fff;
+    }
+
+    /* SLOT METER */
+    .slot-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .slot-cells {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 5px;
+    }
+    .slot-cell {
+      height: 26px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .slot-cell.milestone {
+      border-color: rgba(255, 255, 255, 0.25);
+      color: var(--text-secondary);
+    }
+    .slot-cell.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 10px var(--accent-dim);
+    }
+    .milestone-legend {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+    .milestone-tag {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .milestone-tag.reached {
+      border-color: var(--success);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    /* STEP 4 SUMMARY TICKET */
+    .summary-ticket {
+      background: linear-gradient(145deg, #0d0d16 0%, #190d1b 100%);
+      border: 1px solid rgba(255, 0, 127, 0.38);
+      border-radius: 14px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .summary-ticket { grid-template-columns: 1fr; }
+    }
+    .sum-item {
+      background: rgba(5, 5, 9, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .sum-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .sum-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .card-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-box-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-bright);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .helper-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .pro-textarea, .pro-input {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 10px 12px;
+      user-select: text;
+    }
+    .pro-textarea {
+      height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .pro-textarea:focus, .pro-input:focus { outline: none; border-color: var(--accent); }
+
+    .assistant-footer {
+      padding: 13px 22px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* STATS KPI ROW */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .kpi-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--accent-bright);
+    }
+    .kpi-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ================= SESSION COMPLETE CELEBRATION MODAL ================= */
+    .celebration-panel {
+      background: linear-gradient(160deg, #10101a 0%, #1f0c1d 55%, #0d0d15 100%);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 60px rgba(255, 0, 127, 0.3);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 680px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.93) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .celebration-body {
+      display: flex;
+      gap: 18px;
+      padding: 22px 22px 0 22px;
+      align-items: flex-end;
+    }
+    @media (max-width: 600px) {
+      .celebration-body { flex-direction: column; align-items: center; padding-bottom: 16px; }
+    }
+    .celeb-char-box {
+      width: 195px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+    .celeb-char-box img {
+      max-height: 250px;
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 25px rgba(255, 0, 127, 0.45));
+    }
+    .celeb-content {
+      flex: 1;
+      padding-bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .celeb-bubble {
+      background: rgba(10, 10, 18, 0.92);
+      border: 1.5px solid rgba(255, 0, 127, 0.55);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .saved-receipt {
+      background: rgba(5, 5, 10, 0.85);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #d1fae5;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .receipt-title {
+      color: #6ee7b7;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      margin-bottom: 2px;
+    }
+
+    /* GENERIC MODALS */
+    .modal-panel {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255, 0, 127, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 540px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #fff;
+    }
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      border-radius: 8px;
+      gap: 10px;
+    }
+    .session-title { font-size: 13px; font-weight: 700; color: #fff; }
+    .session-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+    .setup-box {
+      background: var(--bg-base);
+      border: 1px dashed rgba(255, 0, 127, 0.5);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* ================= TOAST NOTIFICATIONS ================= */
+    #toastContainer {
+      position: fixed;
+      bottom: 66px;
+      right: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 0, 127, 0.45);
+      border-left: 3px solid var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65);
+      animation: toastIn 0.2s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= BULLETPROOF PANIC SCREEN ================= */
+    #panicScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #f8f9fa;
+      color: #202124;
+      z-index: 99999;
+      font-family: Arial, Helvetica, sans-serif;
+      flex-direction: column;
+    }
+    #panicScreen.active { display: flex; }
+    .gdocs-topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #dadce0;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .gdocs-icon {
+      width: 34px;
+      height: 34px;
+      background: #1a73e8;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    .gdocs-page-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .gdocs-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 820px;
+      min-height: 900px;
+      padding: 56px 64px;
+      box-shadow: 0 1px 3px rgba(60,64,67,0.18);
+      border: 1px solid #dadce0;
+    }
+    .gdocs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 22px 0;
+      font-size: 13px;
+    }
+    .gdocs-table th, .gdocs-table td {
+      border: 1px solid #dadce0;
+      padding: 9px 12px;
+      text-align: left;
+    }
+    .gdocs-table th { background: #f1f3f4; color: #202124; }
+  </style>
+</head>
+<body>
+
+  <!-- INTENSE 4-EDGE BPM PULSE -->
+  <div id="pulseVignette"></div>
+
+  <!-- FLOATING PULL-DOWN TAB WHEN UI IS HIDDEN -->
+  <button id="unhidePullTab" onclick="toggleFullUI()">
+    ▼ <span data-t="pullTab">Mostrar Barra [H]</span>
+  </button>
+
+  <!-- TOP HEADER -->
+  <header id="topHeader">
+    <div class="brand-cluster">
+      <!-- LOGO TRANSPARENTE DE OJOS PERSONALIZADO -->
+      <div class="logo-slot" title="GOONCAVE">
+        <svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#0b0b10" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="64" cy="76" rx="46" ry="52" transform="rotate(-8 64 76)" fill="#ffffff"/>
+            <ellipse cx="154" cy="76" rx="45" ry="50" transform="rotate(8 154 76)" fill="#ffffff"/>
+
+            <path d="M36 68 A24 24 0 0 0 84 68 Z" fill="#1877d2"/>
+            <circle cx="60" cy="68" r="10" fill="#081226" stroke="none"/>
+            <circle cx="53" cy="73" r="4.5" fill="#ffffff" stroke="none"/>
+
+            <path d="M128 68 A24 24 0 0 0 176 68 Z" fill="#1877d2"/>
+            <circle cx="152" cy="68" r="10" fill="#081226" stroke="none"/>
+            <circle cx="145" cy="73" r="4.5" fill="#ffffff" stroke="none"/>
+
+            <path d="M22 86 L36 81 L40 90 L50 85" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M84 118 L82 104 L91 98 L87 88" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M132 116 L136 102 L127 96 L133 86" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+            <path d="M194 86 L180 82 L177 92 L166 87" fill="none" stroke="#e11d48" stroke-width="3.5"/>
+
+            <path d="M20 66 Q64 62 109 68 C104 34 82 22 60 24 C36 26 22 44 20 66 Z" fill="#f4b592"/>
+            <path d="M110 68 Q154 62 198 66 C196 44 182 26 158 24 C136 22 115 34 110 68 Z" fill="#f4b592"/>
+
+            <path d="M8 54 Q52 46 86 16 L102 26 Q62 56 8 54 Z" fill="#0b0b10" stroke="none"/>
+            <path d="M210 54 Q166 46 132 18 L116 28 Q156 56 210 54 Z" fill="#0b0b10" stroke="none"/>
+          </g>
+        </svg>
+      </div>
+      <div class="brand-title" id="brandTitle" onclick="openProfileModal()">GOONCAVE</div>
+      <span class="user-pill" id="headerUserGreeting" onclick="openProfileModal()">Hola, Gooner</span>
+    </div>
+
+    <div class="ticker-bar">
+      <div id="rotatingMessage">NO PARES DE PAJEARTE, SIGUE MIRANDO...</div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <div class="lang-switch" title="Idioma / Language">
+        <button class="lang-opt active" id="hdrLangEs" onclick="setLanguage('es')">ES</button>
+        <button class="lang-opt" id="hdrLangEn" onclick="setLanguage('en')">EN</button>
+      </div>
+      <button class="btn btn-accent" onclick="openAssistantModal('new')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span data-t="btnAssistant">Asistente</span>
+      </button>
+      <button class="btn" id="mainOverlayBtn" onclick="toggleMainOverlay()">
+        <span id="mainOverlayLabel">Overlay: Off</span>
+      </button>
+      <button class="btn" onclick="openMsgModal('main')" data-t="btnPhrases">Frases</button>
+      <!-- BOTÓN FX (SYNTH AMBIENTAL & RUIDOS) -->
+      <button class="btn" id="fxToggleBtn" onclick="toggleFxDrawer()" title="FX Synth Ambiental & Ruidos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>FX</span>
+      </button>
+      <button class="btn btn-icon-only" id="fullscreenBtn" onclick="toggleBrowserFullscreen()" title="Pantalla completa / Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+      <button class="btn btn-icon-only" onclick="toggleFullUI()" title="Ocultar interfaz / Hide UI [H]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="btn btn-danger" onclick="togglePanic()" title="Modo Pánico / Panic Mode [ESC]">ESC</button>
+    </div>
+  </header>
+
+  <!-- PANEL FLOTANTE FX: SYNTH AMBIENTAL & RUIDOS CONSTANTES -->
+  <div id="fxFloatingPanel">
+    <div class="fx-label">
+      <div class="fx-eq-bars"><span></span><span></span><span></span></div>
+      <span data-t="fxTitle">SYNTH AMBIENTAL</span>
+    </div>
+
+    <select id="fxPresetSelect" class="fx-select" onchange="changeFxSound(this.value)">
+      <option value="off" data-t="fxOptOff">Silenciado</option>
+      <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
+      <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
+      <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
+      <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
+      <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
+      <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
+    </select>
+
+    <div style="display:flex; align-items:center; gap:8px;">
+      <input type="range" id="fxVolumeSlider" class="fx-slider" min="0" max="100" value="45" oninput="updateFxVolume(this.value)">
+      <span id="fxVolPct" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); min-width:32px;">45%</span>
+    </div>
+
+    <button class="hud-btn" onclick="toggleFxDrawer()" title="Cerrar panel FX">✕</button>
+  </div>
+
+  <!-- COMMAND TOOLBAR -->
+  <div class="toolbar" id="topToolbar">
+    <div class="url-input-group">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <input type="text" id="urlInput" placeholder="Pegar link de Eporner, SpankBang, PornHub, .mp4 o <iframe> y Enter..." />
+    </div>
+
+    <button class="btn btn-accent" onclick="addFromInput()" data-t="btnAdd">+ Añadir</button>
+
+    <button class="btn" onclick="openBodypicsModal()" id="toolbarBodypicsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span data-t="btnBodypics">+ Bodypics</span>
+    </button>
+
+    <button class="btn" onclick="document.getElementById('localVideoInput').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span data-t="btnLocalVideo">PC Video</span>
+    </button>
+    <input type="file" id="localVideoInput" accept="video/*" multiple style="display:none;" onchange="handleLocalVideos(event)">
+    <input type="file" id="localPhotosInput" accept="image/*" multiple style="display:none;" onchange="handleLocalPhotos(event)">
+    <input type="file" id="boutinelaXlsxInput" accept=".xlsx,.zip" style="display:none;" onchange="handleBoutinelaXlsxUpload(event)">
+
+    <div class="divider-v"></div>
+
+    <select class="pro-select" id="layoutSelect" onchange="changeLayout()">
+      <option value="auto" data-t="optAuto">Grilla: Inteligente</option>
+      <option value="grid-focus" data-t="optFocus">Focus Stage (1+N)</option>
+      <option value="grid-cinema" data-t="optCinema">Cinema Split (2:1)</option>
+      <option value="grid-1" data-t="optCol1">1 Columna</option>
+      <option value="grid-2" data-t="optCol2">2 Columnas</option>
+      <option value="grid-3" data-t="optCol3">3 Columnas</option>
+      <option value="grid-4" data-t="optCol4">4 Columnas</option>
+    </select>
+
+    <div class="inline-fx">
+      <span>Auto-Focus</span>
+      <button class="btn" id="autoFocusBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleAutoFocus()">Off</button>
+      <input type="number" class="num-mini" id="autoFocusSec" value="15" min="4" max="120">
+      <span>s</span>
+    </div>
+
+    <div class="inline-fx">
+      <span>BPM</span>
+      <button class="btn" id="bpmBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleBpmPulse()">Off</button>
+      <input type="number" class="num-mini" id="bpmInput" value="110" min="40" max="200" onchange="updateBpmRate()">
+    </div>
+
+    <button class="btn btn-danger btn-icon-only" onclick="clearAll()" title="Vaciar pantallas / Clear all" style="margin-left:auto;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    </button>
+  </div>
+
+  <!-- WORKSPACE ROW: 1/4 LEFT BODYPICS SIDEBAR + 3/4 VIDEO STAGE -->
+  <div id="workspaceRow">
+
+    <!-- LEFT 1/4 BODYPICS / BOUTINELAS SIDEBAR -->
+    <aside id="bodypicSidebar">
+      <div class="sidebar-min-strip">
+        <button class="hud-btn" onclick="toggleMinimizeSidebar()" title="Expand">▶</button>
+        <div class="vertical-label" onclick="toggleMinimizeSidebar()">BODYPICS</div>
+        <button class="hud-btn" onclick="closeBodypicSidebar()" title="Close">✕</button>
+      </div>
+
+      <div class="carousel-hud-top">
+        <span class="carousel-badge" id="carouselCounterBadge">0 / 0</span>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" id="carouselOverlayBtn" onclick="toggleCarouselOverlay()">Txt: Off</button>
+          <button class="hud-btn" onclick="openMsgModal('carousel')">💬</button>
+          <button class="hud-btn" onclick="toggleMinimizeSidebar()">−</button>
+          <button class="hud-btn" onclick="closeBodypicSidebar()">✕</button>
+        </div>
+      </div>
+
+      <div class="carousel-stage">
+        <img id="carouselBgBlur" src="" alt="">
+        <img id="carouselMainImg" src="" alt="Bodypic">
+
+        <div class="carousel-overlay-box" id="carouselOverlayBox">
+          <div id="carouselOverlayText">MIRÁ ESE CULO Y ESAS TETAS...</div>
+        </div>
+
+        <button class="carousel-arrow prev" onclick="prevCarouselPhoto()">◀</button>
+        <button class="carousel-arrow next" onclick="nextCarouselPhoto()">▶</button>
+      </div>
+
+      <div class="carousel-hud-bottom">
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn active" id="carouselPlayBtn" onclick="toggleCarouselPlay()">⏸</button>
+          <button class="hud-btn" id="carouselSpeedBtn" onclick="cycleCarouselSpeed()">5s</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="hud-btn" onclick="openBodypicsModal()" data-t="btnAddPhotos">+ Fotos</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN VIDEO GRID STAGE -->
+    <div class="stage-container" id="grid">
+      <div id="centerOverlay">
+        <div id="centerOverlayText">MANTÉN EL RITMO</div>
+      </div>
+
+      <div class="empty-stage" id="emptyMsg">
+        <div class="empty-card">
+          <h2 data-t="emptyTitle">Estación Multi-Pantalla Lista</h2>
+          <p data-t="emptySubtitle">Combina múltiples videos simultáneos, activa el carrusel vertical de Boutinelas y lleva el registro de tu sesión en tiempo real.</p>
+
+          <div class="onboarding-steps">
+            <div class="step-item">
+              <div class="step-num" data-t="step1Tag">Paso 1 • Fuentes</div>
+              <div class="step-title" data-t="step1Title">Copia tus links</div>
+              <div class="step-desc" data-t="step1Desc">Usa Eporner, SpankBang, PornHub o arrastra archivos .mp4 desde tu PC.</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num" data-t="step2Tag">Paso 2 • Carga Rápida</div>
+              <div class="step-title" data-t="step2Title">Pega con Ctrl+V</div>
+              <div class="step-desc" data-t="step2Desc">Pega 4, 6 o 9 links en el Asistente o presiona Ctrl+V en cualquier parte.</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num" data-t="step3Tag">Paso 3 • Audio & Control</div>
+              <div class="step-title" data-t="step3Title">FX Synth & Atajos</div>
+              <div class="step-desc" data-t="step3Desc">Activa el Synth en [FX], registra edges con [E] y usa [ESC] para modo pánico.</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn btn-accent" onclick="openAssistantModal('new')" data-t="btnOpenAssistant">▶ Diseñar Mi Sesión</button>
+            <button class="btn" onclick="openBodypicsModal()" data-t="btnBodypics">+ Bodypics</button>
+            <button class="btn" onclick="toggleFxDrawer()">🎛️ FX Synth</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM SESSION TRACKER BAR -->
+  <div id="sessionBar">
+    <div class="progress-track">
+      <div id="sessionProgressFill"></div>
+    </div>
+
+    <div class="timer-hud-pill">
+      <span class="live-dot" id="liveDot"></span>
+      <div class="timer-digits">
+        <span id="elapsedDisplay" style="color:#fff;">00:00</span>
+        <span style="color:var(--text-muted);">/</span>
+        <span id="targetDisplay" style="color:var(--accent-bright);">30:00</span>
+      </div>
+      <span class="pct-pill" id="progressPctBadge">0%</span>
+      <button class="hud-btn" id="pauseTimerBtn" onclick="toggleSessionPause()" title="Pausar/Reanudar reloj" style="height:22px; padding:0 6px;">⏸</button>
+
+      <!-- BOTONES PARA EXTENDER LA SESIÓN -->
+      <div class="extend-group" title="Extender duración de la sesión">
+        <button class="extend-btn" onclick="extendSession(5)">+5m</button>
+        <button class="extend-btn" onclick="extendSession(10)">+10m</button>
+        <button class="extend-btn" onclick="extendSession(15)">+15m</button>
+      </div>
+
+      <span id="screenCountBadge" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-left:2px;">0 CAM</span>
+    </div>
+
+    <div class="tracker-actions">
+      <span class="edge-counter-badge" id="edgeCountDisplay" onclick="showCurrentStatsToast()" title="Clic para ver detalles">EDGES: 0</span>
+      <button class="btn btn-amber" onclick="registerEdge()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span data-t="btnLogEdge">Registrar Edging [E]</span>
+      </button>
+      <button class="btn" onclick="registerClimax()" style="border-color:rgba(255,0,127,0.45); color:#ff85c2;">
+        <span data-t="btnLogClimax">+ Clímax</span>
+      </button>
+      <button class="btn btn-success" onclick="finishAndSaveSession()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span data-t="btnFinishSession">Finalizar Sesión</span>
+      </button>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-secondary); flex-shrink:0;">
+      <span><span class="kbd">H</span> <span data-t="kbdHide">Ocultar</span></span>
+      <span><span class="kbd">ESC</span> <span data-t="kbdPanic">Pánico</span></span>
+    </div>
+  </div>
+
+  <!-- ================= JOURNEY SESSION ASSISTANT MODAL ================= -->
+  <div class="modal-backdrop open" id="assistantModal">
+    <div class="assistant-panel">
+      <div class="assistant-header">
+        <div>
+          <div class="greeting-title">
+            <span id="greetingPrefix">Hola,</span> <span class="greeting-name" id="assistantUserName" onclick="openProfileModal()">Gooner</span>
+          </div>
+          <div class="greeting-sub" data-t="assistantSub">Diseña tu experiencia paso a paso o carga una sesión guardada.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="lang-switch">
+            <button class="lang-opt active" id="modLangEs" onclick="setLanguage('es')">🇪🇸 Español</button>
+            <button class="lang-opt" id="modLangEn" onclick="setLanguage('en')">🇺🇸 English</button>
+          </div>
+          <button class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
+        </div>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tabBtnNew" onclick="switchAssistantTab('new')" data-t="tabNew">✨ Diseñar Mi Viaje</button>
+        <button class="tab-btn" id="tabBtnSaved" onclick="switchAssistantTab('saved')"><span data-t="tabSaved">💾 Sesiones Guardadas</span> (<span id="savedCountTab">0</span>)</button>
+        <button class="tab-btn" id="tabBtnHistory" onclick="switchAssistantTab('history')"><span data-t="tabHistory">📊 Historial & Stats</span> (<span id="historyCountTab">0</span>)</button>
+      </div>
+
+      <!-- SPLIT CONTENT: LEFT COMPANION WITH SPEECH BUBBLE + RIGHT VISUAL JOURNEY -->
+      <div class="assistant-split">
+
+        <!-- PERSONAJE GUÍA CON NUBE DE TEXTO (SIN EL RECUADRO INFERIOR DE SELECCIÓN) -->
+        <aside class="companion-stage">
+          <div class="speech-bubble">
+            <div class="companion-name-tag">
+              <span id="companionNameLabel">CHLOE</span>
+              <span style="font-size:9px; color:var(--text-secondary);" id="companionStepTag">PASO 1/4</span>
+            </div>
+            <div class="speech-text" id="companionSpeechText">
+              ¡Bienvenido! Primero elijamos cuánto tiempo quieres aguantar hoy y si activamos el pulso BPM en los bordes.
+            </div>
+          </div>
+
+          <div class="companion-portrait-wrap">
+            <img id="companionAvatarImg" src="https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp" alt="Guide Character">
+          </div>
+        </aside>
+
+        <!-- COLUMNA DERECHA: PASOS DEL VIAJE / GUARDADAS / HISTORIAL -->
+        <div class="assistant-main-col">
+
+          <!-- STEPPER BAR -->
+          <div class="journey-stepper" id="journeyStepper">
+            <button class="j-step-pill active" id="jPill1" onclick="goToJourneyStep(1)">
+              <span class="j-step-num">1</span>
+              <span class="j-step-label" data-t="jStep1">Duración</span>
+            </button>
+            <button class="j-step-pill" id="jPill2" onclick="goToJourneyStep(2)">
+              <span class="j-step-num">2</span>
+              <span class="j-step-label" data-t="jStep2">Bodypics</span>
+            </button>
+            <button class="j-step-pill" id="jPill3" onclick="goToJourneyStep(3)">
+              <span class="j-step-num">3</span>
+              <span class="j-step-label" data-t="jStep3">Videos</span>
+            </button>
+            <button class="j-step-pill" id="jPill4" onclick="goToJourneyStep(4)">
+              <span class="j-step-num">4</span>
+              <span class="j-step-label" data-t="jStep4">Despegue</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: JOURNEY WIZARD -->
+          <div class="assistant-body" id="tabNew">
+
+            <!-- PASO 1: DURACIÓN & RITMO -->
+            <div class="journey-step-pane active" id="journeyStep1">
+              <div class="step-hero-title">
+                <span data-t="s1Heading">Paso 1: Define la Duración de tu Sesión</span>
+                <span id="selectedDurationLabel" style="font-family:var(--font-mono); font-size:13px; color:var(--accent-bright);">30 min</span>
+              </div>
+              <div class="step-hero-desc" data-t="s1Desc">Elige una meta de tiempo. Siempre podrás extenderla con +5m, +10m o +15m desde la barra inferior durante la sesión.</div>
+
+              <div class="duration-cards-grid">
+                <div class="dur-card" data-min="15" onclick="selectDuration(15)">
+                  <div class="dur-card-time">15m</div>
+                  <div class="dur-card-tag" data-t="dur15Tag">Calentamiento Rápido</div>
+                </div>
+                <div class="dur-card active" data-min="30" onclick="selectDuration(30)">
+                  <div class="dur-card-time">30m</div>
+                  <div class="dur-card-tag" data-t="dur30Tag">Sesión Clásica</div>
+                </div>
+                <div class="dur-card" data-min="45" onclick="selectDuration(45)">
+                  <div class="dur-card-time">45m</div>
+                  <div class="dur-card-tag" data-t="dur45Tag">Resistencia Intensa</div>
+                </div>
+                <div class="dur-card" data-min="60" onclick="selectDuration(60)">
+                  <div class="dur-card-time">60m</div>
+                  <div class="dur-card-tag" data-t="dur60Tag">Maratón 1 Hora</div>
+                </div>
+                <div class="dur-card" data-min="90" onclick="selectDuration(90)">
+                  <div class="dur-card-time">90m</div>
+                  <div class="dur-card-tag" data-t="dur90Tag">Modo Extremo</div>
+                </div>
+                <div class="dur-card" data-min="0" onclick="selectDuration(0)">
+                  <div class="dur-card-time">∞</div>
+                  <div class="dur-card-tag" data-t="pillFree">Sin Límite (Libre)</div>
+                </div>
+              </div>
+
+              <div class="card-box" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                  <span data-t="exactMinutes">Minutos personalizados:</span>
+                  <input type="number" class="pro-input" id="customMinutesInput" min="1" max="600" placeholder="45" style="width:90px; padding:6px 10px;" oninput="selectCustomDuration(this.value)">
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                  <span data-t="pulseSetupLabel">Pulso visual BPM:</span>
+                  <button class="btn" id="wizardBpmBtn" onclick="toggleBpmFromWizard()">Off (110 BPM)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASO 2: CARRUSEL LATERAL DE BODYPICS -->
+            <div class="journey-step-pane" id="journeyStep2">
+              <div class="step-hero-title">
+                <span data-t="s2Heading">Paso 2: Carrusel Lateral de Bodypics</span>
+              </div>
+              <div class="step-hero-desc" data-t="s2Desc">Añade un panel vertical en el cuarto izquierdo de la pantalla con fotos rotativas y frases motivadoras mientras miras tus videos.</div>
+
+              <div class="bp-choice-grid">
+                <div class="bp-choice-card active" id="bpCardNone" onclick="clearPresetBodypic()">
+                  <div>
+                    <div class="bp-choice-icon">🖥️</div>
+                    <div class="bp-choice-title" style="margin-top:8px;" data-t="bpOptNoneTitle">Solo Videos</div>
+                  </div>
+                  <div class="bp-choice-sub" data-t="bpOptNoneSub">Usa el 100% del ancho de tu pantalla exclusivamente para la grilla de videos.</div>
+                </div>
+
+                <div class="bp-choice-card" id="bpCardBoutinela" onclick="selectPresetBoutinela()">
+                  <div>
+                    <div class="bp-choice-icon">🔥</div>
+                    <div class="bp-choice-title" style="margin-top:8px;" data-t="btnBoutinelaRandom">Boutinelas Random</div>
+                  </div>
+                  <div class="bp-choice-sub" id="bpCardBoutinelaSub" data-t="bpOptSheetSub">Carrusel aleatorio en el 1/4 izquierdo de la pantalla.</div>
+                </div>
+
+                <div class="bp-choice-card" id="bpCardLocal" onclick="document.getElementById('localPhotosInput').click()">
+                  <div>
+                    <div class="bp-choice-icon">📁</div>
+                    <div class="bp-choice-title" style="margin-top:8px;" data-t="btnPcPhotos">Fotos de mi PC</div>
+                  </div>
+                  <div class="bp-choice-sub" id="bpCardLocalSub" data-t="bpOptLocalSub">Selecciona una carpeta o varias imágenes desde tu computador.</div>
+                </div>
+              </div>
+
+              <div id="presetBodypicStatus" style="font-family:var(--font-mono); font-size:11.5px; color:var(--accent-bright); background:var(--bg-base); padding:10px 14px; border-radius:8px; border:1px solid var(--border-subtle);">
+                Desactivado en esta sesión
+              </div>
+            </div>
+
+            <!-- PASO 3: FUENTES VERIFICADAS & LINKS -->
+            <div class="journey-step-pane" id="journeyStep3">
+              <div class="step-hero-title">
+                <span data-t="s3Heading">Paso 3: Elige tus Fuentes y Videos</span>
+                <span id="detectedLinksCount" style="font-family:var(--font-mono); font-size:12px; color:#fff;">0 enlaces</span>
+              </div>
+              <div class="step-hero-desc" data-t="s3Desc">Abre cualquiera de estas plataformas, copia el link normal del video y pégalo abajo. Se convertirán a embed automáticamente.</div>
+
+              <!-- LOGOS GRANDES DE EPORNER, SPANKBANG Y PORNHUB -->
+              <div class="source-links">
+                <a class="source-card" href="https://www.eporner.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Eporner_logo.svg/3840px-Eporner_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Eporner" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:22px;letter-spacing:1px;color:#111;\'>EPORNER</span>'">
+                  </div>
+                  <span class="src-badge">HD / 4K Embed ↗</span>
+                </a>
+
+                <a class="source-card" href="https://spankbang.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://logos-world.net/wp-content/uploads/2023/01/SpankBang-Logo.png" alt="SpankBang" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Spank<span style=\'color:#ff007f;\'>Bang</span></span>'">
+                  </div>
+                  <span class="src-badge">Clips / Rápido ↗</span>
+                </a>
+
+                <a class="source-card" href="https://www.pornhub.com" target="_blank" rel="noopener noreferrer">
+                  <div class="source-logo-box">
+                    <img src="https://download.logo.wine/logo/Pornhub/Pornhub-Logo.wine.png" alt="PornHub" onerror="this.outerHTML='<span style=\'font-weight:900;font-size:21px;color:#111;\'>Porn<span style=\'background:#ff9000;color:#000;padding:1px 6px;border-radius:4px;margin-left:2px;\'>hub</span></span>'">
+                  </div>
+                  <span class="src-badge">Embed Directo ↗</span>
+                </a>
+              </div>
+
+              <div class="card-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span style="font-size:12px; font-weight:700; color:#fff;" data-t="pasteBoxTitle">Pega los enlaces aquí (uno por línea):</span>
+                  <button class="btn" style="height:26px; font-size:11px;" onclick="document.getElementById('localVideoInput').click(); closeModal('assistantModal');" data-t="btnLoadLocalVid">📂 Cargar videos de mi PC</button>
+                </div>
+                <textarea class="pro-textarea" id="assistantLinksInput" oninput="updateSlotMeter()"></textarea>
+
+                <div class="slot-meter-wrap">
+                  <div class="slot-cells" id="slotCellsContainer">
+                    <div class="slot-cell" data-slot="1">1</div>
+                    <div class="slot-cell" data-slot="2">2</div>
+                    <div class="slot-cell" data-slot="3">3</div>
+                    <div class="slot-cell milestone" data-slot="4">4</div>
+                    <div class="slot-cell" data-slot="5">5</div>
+                    <div class="slot-cell milestone" data-slot="6">6</div>
+                    <div class="slot-cell" data-slot="7">7</div>
+                    <div class="slot-cell" data-slot="8">8</div>
+                    <div class="slot-cell milestone" data-slot="9">9</div>
+                  </div>
+                  <div class="milestone-legend">
+                    <span class="milestone-tag" id="ms4" data-t="ms4Label">4 links: Grilla 2×2</span>
+                    <span class="milestone-tag" id="ms6" data-t="ms6Label">6 links: Grilla 3×2</span>
+                    <span class="milestone-tag" id="ms9" data-t="ms9Label">9 links: Grilla 3×3</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASO 4: RESUMEN & DESPEGUE -->
+            <div class="journey-step-pane" id="journeyStep4">
+              <div class="step-hero-title">
+                <span data-t="s4Heading">Paso 4: Todo Listo para Empezar</span>
+              </div>
+              <div class="step-hero-desc" data-t="s4Desc">Revisa el resumen de tu experiencia. Si quieres repetir esta combinación otro día, ponle un nombre para guardarla.</div>
+
+              <div class="summary-ticket">
+                <div class="sum-item">
+                  <div class="sum-lbl" data-t="sumDurLbl">Meta de Tiempo</div>
+                  <div class="sum-val" id="sumDurationVal">30 min</div>
+                </div>
+                <div class="sum-item">
+                  <div class="sum-lbl" data-t="sumBpLbl">Panel Bodypics</div>
+                  <div class="sum-val" id="sumBodypicsVal">Desactivado</div>
+                </div>
+                <div class="sum-item">
+                  <div class="sum-lbl" data-t="sumVidLbl">Pantallas de Video</div>
+                  <div class="sum-val" id="sumVideosVal">0 videos</div>
+                </div>
+              </div>
+
+              <div class="card-box">
+                <div class="card-box-title">
+                  <span data-t="savePresetTitle">Guardar esta configuración (Opcional)</span>
+                </div>
+                <input type="text" class="pro-input" id="presetSaveName" />
+              </div>
+            </div>
+
+          </div>
+
+          <!-- TAB 2: SAVED SESSIONS -->
+          <div class="assistant-body" id="tabSaved" style="display:none;">
+            <div class="helper-hint" data-t="savedTabHint">Guarda tus combinaciones favoritas y expórtalas en .JSON para compartirlas con tus amigos.</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" class="pro-input" id="searchSessionInput" style="flex:1; min-width:180px;" oninput="renderSavedSessions()" />
+              <button class="btn" onclick="exportBackupJson()" data-t="btnExportJson">Exportar .JSON</button>
+              <button class="btn" onclick="document.getElementById('importJsonInput').click()" data-t="btnImportJson">Importar .JSON</button>
+              <input type="file" id="importJsonInput" accept=".json" style="display:none;" onchange="importBackupJson(event)">
+            </div>
+            <div id="savedSessionsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- TAB 3: HISTORY & STATS -->
+          <div class="assistant-body" id="tabHistory" style="display:none;">
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpiTotalSessions">0</div>
+                <div class="kpi-lbl" data-t="kpiSessions">Sesiones Completadas</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpiTotalEdges">0</div>
+                <div class="kpi-lbl" data-t="kpiEdges">Edges Acumulados</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-val" id="kpiTotalMinutes">0m</div>
+                <div class="kpi-lbl" data-t="kpiTime">Tiempo Total</div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-secondary);" data-t="historySub">Registro detallado guardado localmente en tu navegador.</span>
+              <button class="btn btn-danger" style="height:26px; font-size:11px;" onclick="clearHistory()" data-t="btnClearHistory">Limpiar historial</button>
+            </div>
+            <div id="historyContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <!-- FOOTER NAVEGACIÓN DEL VIAJE -->
+          <div class="assistant-footer" id="assistantFooterNew">
+            <div style="display:flex; gap:8px;">
+              <button class="btn" id="prevStepBtn" onclick="prevJourneyStep()" style="visibility:hidden;" data-t="btnPrevStep">← Anterior</button>
+              <button class="btn" onclick="resumeLastAutosave()" id="resumeLastBtn" style="display:none;" data-t="btnResumeLast">Restaurar última</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-accent" id="nextStepBtn" onclick="nextJourneyStep()" data-t="btnNextStep">Siguiente Paso →</button>
+              <button class="btn btn-accent" id="launchSessionBtn" onclick="launchNewSession()" style="display:none; padding:0 18px; height:34px; font-size:13px;" data-t="btnLaunchSession">🚀 Iniciar Experiencia</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FELICITACIÓN AL FINALIZAR SESIÓN -->
+  <div class="modal-backdrop" id="sessionCompleteModal">
+    <div class="celebration-panel">
+      <div class="modal-header" style="background:rgba(15,15,24,0.9);">
+        <h3 style="color:var(--accent-bright);" data-t="celebHeader">✨ Sesión Completada y Guardada</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('sessionCompleteModal')">✕</button>
+      </div>
+      <div class="celebration-body">
+        <div class="celeb-char-box">
+          <img id="celebCharImg" src="https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp" alt="Character">
+        </div>
+        <div class="celeb-content">
+          <div class="companion-name-tag" id="celebCharName">CHLOE</div>
+          <div class="celeb-bubble" id="celebSpeechText">
+            ¡Increíble sesión! Aguantaste como un campeón y ya dejé todo registrado en tu historial.
+          </div>
+          <div class="saved-receipt">
+            <div class="receipt-title" data-t="receiptTitle">✔ Información guardada en Historial & Stats:</div>
+            <div id="celebReceiptDetails"></div>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+            <button class="btn" onclick="closeModal('sessionCompleteModal'); openAssistantModal('history');" data-t="btnViewHistory">Ver Historial</button>
+            <button class="btn btn-accent" onclick="closeModal('sessionCompleteModal')" data-t="btnAwesome">¡Genial!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PERSONALIZAR NOMBRE & TÍTULO (SIN PROMPT NATIVO) -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-panel" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 data-t="profileTitle">Personalizar Perfil</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:5px;" data-t="profileUserLbl">Tu apodo (saludo del asistente):</label>
+          <input type="text" class="pro-input" id="profileUserInput" placeholder="Gooner">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-secondary); display:block; margin-bottom:5px;" data-t="profileBrandLbl">Título de la cabecera:</label>
+          <input type="text" class="pro-input" id="profileBrandInput" placeholder="GOONCAVE">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('profileModal')" data-t="btnCancel">Cancelar</button>
+        <button class="btn btn-accent" onclick="saveProfileSettings()" data-t="btnSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD BODYPICS -->
+  <div class="modal-backdrop" id="bodypicsModal">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 data-t="bpModalTitle">Carrusel de Bodypics (1/4 Izquierdo)</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="helper-hint" data-t="bpModalDesc">
+          Abre un carrusel vertical a la izquierda de tus videos con fondo difuminado, flechas, pausa y frases en la base de cada foto.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-accent" style="height:40px; font-size:13px;" onclick="triggerBoutinelasRandom()">
+            🔥 <span data-t="btnBoutinelaStart">Boutinelas Random</span> (<span id="boutinelaCacheBadge">0</span>)
+          </button>
+          <button class="btn" style="height:40px; font-size:13px;" onclick="closeModal('bodypicsModal'); document.getElementById('localPhotosInput').click();">
+            📁 <span data-t="btnSelectPcPhotos">Seleccionar fotos desde mi computador</span>
+          </button>
+        </div>
+
+        <div class="setup-box" id="boutinelaSetupBox">
+          <div style="color:#fff; font-weight:700;" data-t="bpCacheTitle">Base de datos de Boutinelas (1 sola vez)</div>
+          <div id="boutinelaCacheStatus"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <a class="btn" href="https://docs.google.com/spreadsheets/d/1h8oOZAfCzsZn5GRiDl-W7yN4R5lXcn-C41826bydXjg/export?format=xlsx" target="_blank" rel="noopener noreferrer" data-t="btnStep1Xlsx">
+              1. Descargar .xlsx ↗
+            </a>
+            <button class="btn btn-accent" onclick="document.getElementById('boutinelaXlsxInput').click()" data-t="btnStep2Xlsx">
+              2. Cargar .xlsx aquí
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('bodypicsModal')" data-t="btnClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MESSAGES (MAIN OR CAROUSEL) -->
+  <div class="modal-backdrop" id="msgModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="msgModalTitle">Configurar Frases Rotativas</h3>
+        <button class="btn btn-icon-only" onclick="closeModal('msgModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px; color:var(--text-secondary);" data-t="msgLabel">Frases (una por línea):</label>
+        <textarea class="pro-textarea" id="messagesInput" style="height:160px;"></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span data-t="msgSpeedLabel">Velocidad de rotación (segundos):</span>
+          <input type="number" class="num-mini" id="msgSpeedInput" min="1" max="60" value="5">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal('msgModal')" data-t="btnCancel">Cancelar</button>
+        <button class="btn btn-accent" onclick="saveMessages()" data-t="btnSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer"></div>
+
+  <!-- BULLETPROOF PANIC SCREEN -->
+  <div id="panicScreen">
+    <div class="gdocs-topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="gdocs-icon">≡</div>
+        <div>
+          <div style="font-size:16px; color:#202124; font-weight:500;" data-t="panicDocTitle">Informe Ejecutivo Q4 — Consolidado Operativo</div>
+          <div style="font-size:12px; color:#5f6368;" data-t="panicDocSub">Guardado en Drive • Última edición hace 2 minutos</div>
+        </div>
+      </div>
+      <button onclick="togglePanic()" style="background:#1a73e8; color:#fff; border:none; padding:7px 14px; border-radius:4px; font-size:12px; cursor:pointer; font-weight:600;" data-t="panicBackBtn">Volver (ESC)</button>
+    </div>
+    <div class="gdocs-page-wrap">
+      <div class="gdocs-sheet">
+        <h1 style="font-size:22px; color:#202124; margin-bottom:6px;" data-t="panicH1">Revisión Trimestral de Indicadores Operativos</h1>
+        <p style="font-size:12px; color:#5f6368; margin-bottom:24px;" data-t="panicDept">Departamento de Planificación y Control de Gestión</p>
+        <p style="font-size:14px; line-height:1.65; color:#3c4043; margin-bottom:16px;" data-t="panicBody">
+          El presente documento consolida las métricas de ejecución presupuestaria y cumplimiento de SLA correspondientes al cierre del cuarto trimestre. Se observa una optimización sostenida en los costos operativos respecto al periodo anterior.
+        </p>
+        <table class="gdocs-table">
+          <thead>
+            <tr>
+              <th data-t="panicTh1">Unidad de Negocio</th>
+              <th data-t="panicTh2">Presupuesto</th>
+              <th data-t="panicTh3">Ejecución</th>
+              <th data-t="panicTh4">Desviación</th>
+              <th data-t="panicTh5">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Operaciones Centrales</td><td>$48,500,000</td><td>94.8%</td><td>-1.4%</td><td>OK</td></tr>
+            <tr><td>Infraestructura Cloud</td><td>$31,200,000</td><td>98.1%</td><td>+0.3%</td><td>OK</td></tr>
+            <tr><td>Desarrollo Comercial</td><td>$36,750,000</td><td>91.2%</td><td>-2.8%</td><td>Review</td></tr>
+            <tr><td>Soporte y Calidad</td><td>$19,400,000</td><td>97.4%</td><td>+0.9%</td><td>OK</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= PERSONAJES GUÍA =================
+    const COMPANIONS = [
+      {
+        name: 'CHLOE',
+        url: 'https://file.aiquickdraw.com/imgcompressed/img/compressed_23a08a5791776c956035b17a089d6908.webp'
+      },
+      {
+        name: 'MIA',
+        url: 'https://file.aiquickdraw.com/imgcompressed/img/compressed_d4125b76d1586d1dadb9f6e47bdb9101.webp'
+      },
+      {
+        name: 'VALERIA',
+        url: 'https://file.aiquickdraw.com/imgcompressed/img/compressed_fe6672bb8a88774a91149cd7aeffd7e6.webp'
+      },
+      {
+        name: 'SORA',
+        url: 'https://file.aiquickdraw.com/imgcompressed/img/compressed_21d205e4833ae5d18aea7f3503c6f706.webp'
+      }
+    ];
+
+    const COMPANION_DIALOGUES = {
+      es: {
+        step1: (u) => `¡Hola ${u}! Empecemos diseñando tu viaje: elige cuánto tiempo quieres aguantar hoy y si quieres activar el pulso BPM en los bordes.`,
+        step2: (u) => `¡Buen ritmo, ${u}! Ahora decide si quieres compañía visual en el cuarto izquierdo con Boutinelas Random o fotos de tu PC.`,
+        step3: (u) => `¡La mejor parte! Haz clic en Eporner, SpankBang o PornHub, copia los links de tus videos favoritos y pégalos aquí para armar tu grilla.`,
+        step4: (u) => `¡Todo listo, ${u}! Revisa tu resumen. Puedes guardar esta combinación con un nombre o presionar "Iniciar Experiencia" ahora mismo.`,
+        saved: (u) => `Aquí tienes tus combinaciones guardadas, ${u}. Cárgalas con un clic o expórtalas en .JSON para compartirlas.`,
+        history: (u) => `¡Mira tu progreso, ${u}! Aquí queda guardado cada minuto, cada edge y cada sesión que has completado.`
+      },
+      en: {
+        step1: (u) => `Hey ${u}! Let's design your journey: choose how long you want to last today and whether to turn on the edge BPM pulse.`,
+        step2: (u) => `Nice pace, ${u}! Now pick if you want vertical visual company on the left 1/4 panel with Random Boutinelas or local PC pics.`,
+        step3: (u) => `The fun part! Open Eporner, SpankBang, or PornHub, copy your favorite video links, and paste them below to build your grid.`,
+        step4: (u) => `All set, ${u}! Check your session summary. Save it as a preset or hit "Start Experience" right now.`,
+        saved: (u) => `Here are your saved setups, ${u}. Load any preset with one click or export them as .JSON to share.`,
+        history: (u) => `Look at your stats, ${u}! Every minute, every edge, and every completed session is logged right here.`
+      }
+    };
+
+    // ================= I18N DICTIONARY (ESPAÑOL / ENGLISH) =================
+    const I18N = {
+      es: {
+        pullTab: 'Mostrar Barra [H]',
+        greetingPrefix: 'Hola,',
+        btnAssistant: 'Asistente',
+        btnPhrases: 'Frases',
+        fxTitle: 'SYNTH AMBIENTAL',
+        fxOptOff: 'Silenciado',
+        fxOptBrown: 'Lluvia Profunda (Brown Noise)',
+        fxOptDrone: 'Dark Sub-Drone (55Hz)',
+        fxOptTheta: 'Pulso Theta Binaural (6Hz)',
+        fxOptPink: 'Cascada Suave (Pink Noise)',
+        fxOptHypno: 'Hypno Pad Profundo (432Hz)',
+        fxOptWhite: 'Estática Suave (White Noise)',
+        urlPlaceholder: 'Pegar link de Eporner, SpankBang, PornHub, .mp4 o <iframe> y Enter...',
+        btnAdd: '+ Añadir',
+        btnBodypics: '+ Bodypics',
+        btnLocalVideo: 'PC Video',
+        optAuto: 'Grilla: Inteligente',
+        optFocus: 'Focus Stage (1+N)',
+        optCinema: 'Cinema Split (2:1)',
+        optCol1: '1 Columna',
+        optCol2: '2 Columnas',
+        optCol3: '3 Columnas',
+        optCol4: '4 Columnas',
+        btnAddPhotos: '+ Fotos',
+        emptyTitle: 'Estación Multi-Pantalla Lista',
+        emptySubtitle: 'Combina múltiples videos simultáneos, activa el carrusel vertical de Boutinelas y lleva el registro de tu sesión en tiempo real.',
+        step1Tag: 'Paso 1 • Fuentes',
+        step1Title: 'Copia tus links',
+        step1Desc: 'Usa Eporner, SpankBang, PornHub o arrastra archivos .mp4 desde tu PC.',
+        step2Tag: 'Paso 2 • Carga Rápida',
+        step2Title: 'Pega con Ctrl+V',
+        step2Desc: 'Pega 4, 6 o 9 links en el Asistente o presiona Ctrl+V en cualquier parte.',
+        step3Tag: 'Paso 3 • Audio & Control',
+        step3Title: 'FX Synth & Atajos',
+        step3Desc: 'Activa el Synth en [FX], registra edges con [E] y usa [ESC] para modo pánico.',
+        btnOpenAssistant: '▶ Diseñar Mi Sesión',
+        btnLogEdge: 'Registrar Edging [E]',
+        btnLogClimax: '+ Clímax',
+        btnFinishSession: 'Finalizar Sesión',
+        kbdHide: 'Ocultar',
+        kbdPanic: 'Pánico',
+        assistantSub: 'Diseña tu experiencia paso a paso o carga una sesión guardada.',
+        tabNew: '✨ Diseñar Mi Viaje',
+        tabSaved: '💾 Sesiones Guardadas',
+        tabHistory: '📊 Historial & Stats',
+        jStep1: 'Duración',
+        jStep2: 'Bodypics',
+        jStep3: 'Videos',
+        jStep4: 'Despegue',
+        s1Heading: 'Paso 1: Define la Duración de tu Sesión',
+        s1Desc: 'Elige una meta de tiempo. Siempre podrás extenderla con +5m, +10m o +15m desde la barra inferior durante la sesión.',
+        dur15Tag: 'Calentamiento Rápido',
+        dur30Tag: 'Sesión Clásica',
+        dur45Tag: 'Resistencia Intensa',
+        dur60Tag: 'Maratón 1 Hora',
+        dur90Tag: 'Modo Extremo',
+        pillFree: 'Sin Límite (Libre)',
+        exactMinutes: 'Minutos personalizados:',
+        pulseSetupLabel: 'Pulso visual BPM:',
+        s2Heading: 'Paso 2: Carrusel Lateral de Bodypics',
+        s2Desc: 'Añade un panel vertical en el cuarto izquierdo de la pantalla con fotos rotativas y frases motivadoras mientras miras tus videos.',
+        bpOptNoneTitle: 'Solo Videos',
+        bpOptNoneSub: 'Usa el 100% del ancho de tu pantalla exclusivamente para la grilla de videos.',
+        btnBoutinelaRandom: 'Boutinelas Random',
+        bpOptSheetSub: 'Carrusel aleatorio en el 1/4 izquierdo de la pantalla.',
+        btnPcPhotos: 'Fotos de mi PC',
+        bpOptLocalSub: 'Selecciona una carpeta o varias imágenes desde tu computador.',
+        s3Heading: 'Paso 3: Elige tus Fuentes y Videos',
+        s3Desc: 'Abre cualquiera de estas plataformas, copia el link normal del video y pégalo abajo. Se convertirán a embed automáticamente.',
+        pasteBoxTitle: 'Pega los enlaces aquí (uno por línea):',
+        btnLoadLocalVid: '📂 Cargar videos de mi PC',
+        linksTextareaPlaceholder: 'Pega aquí tus links de Eporner, SpankBang, PornHub, .mp4 o <iframe> (uno por línea)...',
+        ms4Label: '4 links: Grilla 2×2',
+        ms6Label: '6 links: Grilla 3×2',
+        ms9Label: '9 links: Grilla 3×3',
+        s4Heading: 'Paso 4: Todo Listo para Empezar',
+        s4Desc: 'Revisa el resumen de tu experiencia. Si quieres repetir esta combinación otro día, ponle un nombre para guardarla.',
+        sumDurLbl: 'Meta de Tiempo',
+        sumBpLbl: 'Panel Bodypics',
+        sumVidLbl: 'Pantallas de Video',
+        savePresetTitle: 'Guardar esta configuración (Opcional)',
+        presetNamePlaceholder: 'Ej: Sesión Nocturna 4 Pantallas...',
+        btnPrevStep: '← Anterior',
+        btnNextStep: 'Siguiente Paso →',
+        btnResumeLast: 'Restaurar última',
+        btnLaunchSession: '🚀 Iniciar Experiencia',
+        celebHeader: '✨ Sesión Completada y Guardada',
+        receiptTitle: '✔ Información guardada en Historial & Stats:',
+        btnViewHistory: 'Ver Historial',
+        btnAwesome: '¡Genial!',
+        profileTitle: 'Personalizar Perfil',
+        profileUserLbl: 'Tu apodo (saludo del asistente):',
+        profileBrandLbl: 'Título de la cabecera:',
+        savedTabHint: 'Guarda tus combinaciones favoritas y expórtalas en .JSON para compartirlas con tus amigos.',
+        searchPlaceholder: 'Buscar sesión guardada por nombre...',
+        btnExportJson: 'Exportar .JSON',
+        btnImportJson: 'Importar .JSON',
+        kpiSessions: 'Sesiones Completadas',
+        kpiEdges: 'Edges Acumulados',
+        kpiTime: 'Tiempo Total',
+        historySub: 'Registro detallado guardado localmente en tu navegador.',
+        btnClearHistory: 'Limpiar historial',
+        bpModalTitle: 'Carrusel de Bodypics (1/4 Izquierdo)',
+        bpModalDesc: 'Abre un carrusel vertical a la izquierda de tus videos con fondo difuminado, flechas, pausa y frases en la base de cada foto.',
+        btnBoutinelaStart: 'Boutinelas Random',
+        btnSelectPcPhotos: 'Seleccionar fotos desde mi computador',
+        bpCacheTitle: 'Base de datos de Boutinelas (1 sola vez)',
+        btnStep1Xlsx: '1. Descargar .xlsx ↗',
+        btnStep2Xlsx: '2. Cargar .xlsx aquí',
+        btnClose: 'Cerrar',
+        msgLabel: 'Frases (una por línea):',
+        msgSpeedLabel: 'Velocidad de rotación (segundos):',
+        btnCancel: 'Cancelar',
+        btnSave: 'Guardar',
+        panicDocTitle: 'Informe Ejecutivo Q4 — Consolidado Operativo',
+        panicDocSub: 'Guardado en Drive • Última edición hace 2 minutos',
+        panicBackBtn: 'Volver (ESC)',
+        panicH1: 'Revisión Trimestral de Indicadores Operativos',
+        panicDept: 'Departamento de Planificación y Control de Gestión',
+        panicBody: 'El presente documento consolida las métricas de ejecución presupuestaria y cumplimiento de SLA correspondientes al cierre del cuarto trimestre. Se observa una optimización sostenida en los costos operativos respecto al periodo anterior.',
+        panicTh1: 'Unidad de Negocio',
+        panicTh2: 'Presupuesto',
+        panicTh3: 'Ejecución',
+        panicTh4: 'Desviación',
+        panicTh5: 'Estado',
+        freeLabel: 'Sin límite',
+        freeShort: 'Libre',
+        bpDisabled: 'Desactivado en esta sesión',
+        bpActiveSheet: (n) => `Activo: Boutinelas Random (${n} fotos en caché)`,
+        bpActiveLocal: (n) => `Activo: ${n} fotos locales de tu PC`,
+        linksDetected: (n) => `${n} enlace${n === 1 ? '' : 's'}`,
+        cacheBadgeReady: (n) => `${n} fotos listas`,
+        cacheBadgeEmpty: 'Requiere cargar .xlsx 1 vez',
+        cacheStatusReady: (n) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${n} fotos guardadas en tu navegador.</span> Si el Sheet se actualiza, puedes volver a importar el .xlsx:`,
+        cacheStatusEmpty: 'Aún no has importado el archivo .xlsx. Solo se hace 1 vez y queda guardado para siempre:',
+        noSavedSessions: 'No se encontraron sesiones guardadas.',
+        noHistory: 'Aún no has registrado sesiones completadas.',
+        btnLoadStart: 'Cargar e Iniciar',
+        toastEdge: (n, t) => `Edge #${n} registrado a los ${t}`,
+        toastClimax: (n, t) => `Clímax #${n} registrado a los ${t}`,
+        toastEmptySession: 'Inicia la sesión o acumula tiempo antes de finalizar',
+        toastGoalReached: (m) => `Meta de ${m} minutos alcanzada (puedes extender abajo)`,
+        toastExtended: (add, total) => `+${add} min añadidos • Nueva meta: ${total}:00`,
+        toastPasteAdded: 'Enlace pegado y añadido al escenario'
+      },
+      en: {
+        pullTab: 'Show Toolbar [H]',
+        greetingPrefix: 'Hey,',
+        btnAssistant: 'Assistant',
+        btnPhrases: 'Phrases',
+        fxTitle: 'AMBIENT SYNTH',
+        fxOptOff: 'Muted',
+        fxOptBrown: 'Deep Rain (Brown Noise)',
+        fxOptDrone: 'Dark Sub-Drone (55Hz)',
+        fxOptTheta: 'Binaural Theta Pulse (6Hz)',
+        fxOptPink: 'Soft Waterfall (Pink Noise)',
+        fxOptHypno: 'Deep Hypno Pad (432Hz)',
+        fxOptWhite: 'Soft Static (White Noise)',
+        urlPlaceholder: 'Paste Eporner, SpankBang, PornHub, .mp4 or <iframe> link & press Enter...',
+        btnAdd: '+ Add',
+        btnBodypics: '+ Bodypics',
+        btnLocalVideo: 'Local Video',
+        optAuto: 'Grid: Smart Auto',
+        optFocus: 'Focus Stage (1+N)',
+        optCinema: 'Cinema Split (2:1)',
+        optCol1: '1 Column',
+        optCol2: '2 Columns',
+        optCol3: '3 Columns',
+        optCol4: '4 Columns',
+        btnAddPhotos: '+ Photos',
+        emptyTitle: 'Multi-Screen Station Ready',
+        emptySubtitle: 'Combine multiple simultaneous streams, launch the vertical Boutinelas carousel, and track your session live.',
+        step1Tag: 'Step 1 • Sources',
+        step1Title: 'Grab your links',
+        step1Desc: 'Browse Eporner, SpankBang, PornHub or drag local .mp4 files from your PC.',
+        step2Tag: 'Step 2 • Fast Load',
+        step2Title: 'Paste with Ctrl+V',
+        step2Desc: 'Paste 4, 6, or 9 links in the Assistant or press Ctrl+V anywhere on screen.',
+        step3Tag: 'Step 3 • Audio & Control',
+        step3Title: 'FX Synth & Hotkeys',
+        step3Desc: 'Turn on Synth in [FX], log edges with [E], and press [ESC] for instant decoy screen.',
+        btnOpenAssistant: '▶ Design My Session',
+        btnLogEdge: 'Log Edging [E]',
+        btnLogClimax: '+ Climax',
+        btnFinishSession: 'End Session',
+        kbdHide: 'Hide UI',
+        kbdPanic: 'Panic',
+        assistantSub: 'Design your session step-by-step or load a saved preset.',
+        tabNew: '✨ Design My Journey',
+        tabSaved: '💾 Saved Sessions',
+        tabHistory: '📊 History & Stats',
+        jStep1: 'Duration',
+        jStep2: 'Bodypics',
+        jStep3: 'Videos',
+        jStep4: 'Launch',
+        s1Heading: 'Step 1: Set Your Session Duration',
+        s1Desc: 'Pick a target duration. You can always extend it by +5m, +10m, or +15m from the bottom bar anytime.',
+        dur15Tag: 'Quick Warmup',
+        dur30Tag: 'Classic Session',
+        dur45Tag: 'Intense Endurance',
+        dur60Tag: '1-Hour Marathon',
+        dur90Tag: 'Extreme Mode',
+        pillFree: 'Unlimited (Free)',
+        exactMinutes: 'Custom minutes:',
+        pulseSetupLabel: 'Visual BPM pulse:',
+        s2Heading: 'Step 2: Left Bodypics Carousel',
+        s2Desc: 'Add a vertical photo panel on the left 1/4 of your screen with rotating pics and captions while watching videos.',
+        bpOptNoneTitle: 'Videos Only',
+        bpOptNoneSub: 'Use 100% of your screen width exclusively for the multi-video grid.',
+        btnBoutinelaRandom: 'Random Boutinelas',
+        bpOptSheetSub: 'Random photo carousel on the left 1/4 panel.',
+        btnPcPhotos: 'Local PC Photos',
+        bpOptLocalSub: 'Pick a folder or multiple images from your computer.',
+        s3Heading: 'Step 3: Pick Sources & Video Links',
+        s3Desc: 'Open any platform below, copy the standard video URL, and paste it here. Links auto-convert to embeds.',
+        pasteBoxTitle: 'Paste your links here (one per line):',
+        btnLoadLocalVid: '📂 Load local PC videos',
+        linksTextareaPlaceholder: 'Paste Eporner, SpankBang, PornHub, .mp4 or <iframe> links here (one per line)...',
+        ms4Label: '4 links: 2×2 Grid',
+        ms6Label: '6 links: 3×2 Grid',
+        ms9Label: '9 links: 3×3 Grid',
+        s4Heading: 'Step 4: Ready for Takeoff',
+        s4Desc: 'Review your setup summary. Give it a name if you want to save this preset for future sessions.',
+        sumDurLbl: 'Target Time',
+        sumBpLbl: 'Bodypics Panel',
+        sumVidLbl: 'Video Screens',
+        savePresetTitle: 'Save this preset (Optional)',
+        presetNamePlaceholder: 'e.g., Late Night 4-Cam Mix...',
+        btnPrevStep: '← Previous',
+        btnNextStep: 'Next Step →',
+        btnResumeLast: 'Restore last',
+        btnLaunchSession: '🚀 Start Experience',
+        celebHeader: '✨ Session Completed & Saved',
+        receiptTitle: '✔ Data saved to History & Stats:',
+        btnViewHistory: 'View History',
+        btnAwesome: 'Awesome!',
+        profileTitle: 'Customize Profile',
+        profileUserLbl: 'Your nickname (assistant greeting):',
+        profileBrandLbl: 'Header brand title:',
+        savedTabHint: 'Save your favorite multi-screen setups and export them as .JSON to share with friends.',
+        searchPlaceholder: 'Search saved sessions by name...',
+        btnExportJson: 'Export .JSON',
+        btnImportJson: 'Import .JSON',
+        kpiSessions: 'Completed Sessions',
+        kpiEdges: 'Total Edges',
+        kpiTime: 'Total Time',
+        historySub: 'Detailed session log stored locally in your browser.',
+        btnClearHistory: 'Clear history',
+        bpModalTitle: 'Bodypics Carousel (Left 1/4 Screen)',
+        bpModalDesc: 'Opens a vertical carousel next to your videos with a blurred matching backdrop, arrows, pause, and bottom captions.',
+        btnBoutinelaStart: 'Random Boutinelas',
+        btnSelectPcPhotos: 'Select photos from my computer',
+        bpCacheTitle: 'Boutinelas Database (One-time setup)',
+        btnStep1Xlsx: '1. Download .xlsx ↗',
+        btnStep2Xlsx: '2. Load .xlsx here',
+        btnClose: 'Close',
+        msgLabel: 'Phrases (one per line):',
+        msgSpeedLabel: 'Rotation speed (seconds):',
+        btnCancel: 'Cancel',
+        btnSave: 'Save',
+        panicDocTitle: 'Q4 Executive Report — Operational Summary',
+        panicDocSub: 'Saved to Drive • Last edit was 2 minutes ago',
+        panicBackBtn: 'Return (ESC)',
+        panicH1: 'Quarterly Operational KPI Review',
+        panicDept: 'Planning & Management Control Department',
+        panicBody: 'This document consolidates budget execution metrics and SLA compliance for the fourth quarter close. Sustained cost optimization is observed compared to the prior period.',
+        panicTh1: 'Business Unit',
+        panicTh2: 'Budget',
+        panicTh3: 'Actual',
+        panicTh4: 'Variance',
+        panicTh5: 'Status',
+        freeLabel: 'No limit',
+        freeShort: 'Free',
+        bpDisabled: 'Disabled for this session',
+        bpActiveSheet: (n) => `Active: Random Boutinelas (${n} cached photos)`,
+        bpActiveLocal: (n) => `Active: ${n} local photos from PC`,
+        linksDetected: (n) => `${n} link${n === 1 ? '' : 's'}`,
+        cacheBadgeReady: (n) => `${n} photos ready`,
+        cacheBadgeEmpty: 'Requires 1-time .xlsx load',
+        cacheStatusReady: (n) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${n} photos cached in your browser.</span> If the Sheet updates, you can re-import the .xlsx:`,
+        cacheStatusEmpty: 'You haven’t imported the .xlsx file yet. Do it once and it stays cached forever:',
+        noSavedSessions: 'No saved sessions found.',
+        noHistory: 'No completed sessions recorded yet.',
+        btnLoadStart: 'Load & Start',
+        toastEdge: (n, t) => `Edge #${n} logged at ${t}`,
+        toastClimax: (n, t) => `Climax #${n} logged at ${t}`,
+        toastEmptySession: 'Start a session or log progress before ending',
+        toastGoalReached: (m) => `Target of ${m} minutes reached (extend below anytime)`,
+        toastExtended: (add, total) => `+${add} min added • New target: ${total}:00`,
+        toastPasteAdded: 'Link pasted & added to stage'
+      }
+    };
+
+    const defaultMainMessagesByLang = {
+      es: [
+        "NO PARES DE PAJEARTE, SIGUE MIRANDO...",
+        "MÁS PANTALLAS, MÁS LECHE ACUMULADA",
+        "NO TE CORRAS TODAVÍA, AGUANTA AL BORDE",
+        "DESCONECTA EL CEREBRO Y SIGUE BOMBEANDO",
+        "CADA VIDEO TE PONE MÁS DURO Y MÁS CALIENTE",
+        "OTRO EDGE MÁS, NO TE RINDAS TAN FÁCIL",
+        "MANTÉN ESA VERGA BIEN DURA MIRANDO TODO",
+        "SIN PRISA, EXPRIME CADA MALDITO SEGUNDO",
+        "OBEDECE A LA PANTALLA Y SIGUE TOCÁNDOTE"
+      ],
+      en: [
+        "DON'T STOP STROKING, KEEP WATCHING...",
+        "MORE SCREENS, MORE CUM BUILT UP",
+        "DON'T CUM YET, STAY RIGHT ON THE EDGE",
+        "TURN OFF YOUR BRAIN AND KEEP PUMPING",
+        "EVERY CLIP MAKES YOU HARDER AND HORNIER",
+        "ANOTHER EDGE, DON'T GIVE IN SO EASY",
+        "KEEP THAT COCK ROCK HARD WATCHING IT ALL",
+        "NO RUSH, MILK EVERY SINGLE SECOND",
+        "OBEY THE SCREEN AND KEEP TOUCHING YOURSELF"
+      ]
+    };
+
+    const defaultCarouselMessagesByLang = {
+      es: [
+        "MIRÁ ESE CULO Y ESAS TETAS...",
+        "PAJÉATE MIRANDO CADA CURVA",
+        "¿VES LO RICAS QUE ESTÁN? NO PARES",
+        "AGUANTA LA LECHE MIRANDO ESE CUERPAZO",
+        "OTRA FOTO MÁS PARA PONERTE AL BORDE",
+        "QUÉDATE PEGADO MIRANDO Y BOMBEANDO",
+        "NO TE CORRAS, SOLO MIRA Y SUFRE RICO"
+      ],
+      en: [
+        "LOOK AT THAT ASS AND THOSE TITS...",
+        "STROKE YOURSELF TO EVERY CURVE",
+        "SEE HOW HOT THEY ARE? DON'T STOP",
+        "HOLD YOUR CUM STARING AT THAT BODY",
+        "ONE MORE PIC TO PUSH YOU TO THE EDGE",
+        "STAY LOCKED IN, STARING AND PUMPING",
+        "DON'T CUM, JUST WATCH AND ACHE"
+      ]
+    };
+
+    // ================= WEB AUDIO API: SYNTH AMBIENTAL & RUIDOS CONSTANTES =================
+    let audioCtx = null;
+    let fxMasterGain = null;
+    let fxActiveNodes = [];
+    let currentFxMode = 'off';
+    let fxVolume = 0.45;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+        fxMasterGain = audioCtx.createGain();
+        fxMasterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        fxMasterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function stopCurrentFxNodes() {
+      fxActiveNodes.forEach(node => {
+        try {
+          if (typeof node.stop === 'function') node.stop();
+          if (typeof node.disconnect === 'function') node.disconnect();
+        } catch (e) {}
+      });
+      fxActiveNodes = [];
+    }
+
+    function createNoiseBuffer(type) {
+      const bufferSize = audioCtx.sampleRate * 4;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = buffer.getChannelData(0);
+
+      if (type === 'white') {
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+      } else if (type === 'pink') {
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          output[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+          output[i] *= 0.11;
+          b6 = white * 0.115926;
+        }
+      } else {
+        // Brown noise
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          output[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = output[i];
+          output[i] *= 3.5;
+        }
+      }
+      return buffer;
+    }
+
+    function changeFxSound(mode) {
+      currentFxMode = mode;
+      const panel = document.getElementById('fxFloatingPanel');
+      const btn = document.getElementById('fxToggleBtn');
+
+      if (mode === 'off') {
+        if (audioCtx && fxMasterGain) {
+          fxMasterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+          setTimeout(stopCurrentFxNodes, 220);
+        }
+        panel.classList.remove('playing');
+        btn.classList.remove('btn-active');
+        return;
+      }
+
+      initAudioContext();
+      stopCurrentFxNodes();
+
+      panel.classList.add('playing');
+      btn.classList.add('btn-active');
+
+      const now = audioCtx.currentTime;
+      fxMasterGain.gain.cancelScheduledValues(now);
+      fxMasterGain.gain.setValueAtTime(0.001, now);
+      fxMasterGain.gain.setTargetAtTime(fxVolume, now, 0.25);
+
+      if (mode === 'brown' || mode === 'pink' || mode === 'white') {
+        const src = audioCtx.createBufferSource();
+        src.buffer = createNoiseBuffer(mode);
+        src.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = mode === 'brown' ? 380 : (mode === 'pink' ? 1400 : 2800);
+
+        src.connect(filter);
+        filter.connect(fxMasterGain);
+        src.start();
+        fxActiveNodes.push(src, filter);
+      } else if (mode === 'drone55') {
+        // Dark Sub-Drone 55Hz + 110Hz harmonic with LFO filter sweep
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        const subGain = audioCtx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.value = 55;
+        osc2.type = 'triangle';
+        osc2.frequency.value = 55.4;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 165;
+        filter.Q.value = 3.2;
+
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.14;
+        lfoGain.gain.value = 55;
+
+        subGain.gain.value = 0.55;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(subGain);
+        subGain.connect(fxMasterGain);
+
+        osc1.start();
+        osc2.start();
+        lfo.start();
+        fxActiveNodes.push(osc1, osc2, filter, lfo, lfoGain, subGain);
+      } else if (mode === 'theta') {
+        // Pulso Theta Binaural 6Hz (140Hz L / 146Hz R) + suave manto de ruido
+        const merger = audioCtx.createChannelMerger(2);
+        const oscL = audioCtx.createOscillator();
+        const oscR = audioCtx.createOscillator();
+        const toneGain = audioCtx.createGain();
+
+        oscL.type = 'sine';
+        oscL.frequency.value = 140;
+        oscR.type = 'sine';
+        oscR.frequency.value = 146; // 6Hz Theta binaural difference
+
+        toneGain.gain.value = 0.38;
+
+        oscL.connect(merger, 0, 0);
+        oscR.connect(merger, 0, 1);
+        merger.connect(toneGain);
+        toneGain.connect(fxMasterGain);
+
+        oscL.start();
+        oscR.start();
+        fxActiveNodes.push(oscL, oscR, merger, toneGain);
+      } else if (mode === 'hypno432') {
+        // Hypno Pad Profundo 432Hz + 216Hz + 324Hz
+        const freqs = [108, 216, 324, 432];
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 480;
+        const padGain = audioCtx.createGain();
+        padGain.gain.value = 0.22;
+
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f + (idx * 0.35);
+          osc.connect(filter);
+          osc.start();
+          fxActiveNodes.push(osc);
+        });
+
+        filter.connect(padGain);
+        padGain.connect(fxMasterGain);
+        fxActiveNodes.push(filter, padGain);
+      }
+    }
+
+    function updateFxVolume(val) {
+      fxVolume = Math.max(0, Math.min(1, parseInt(val, 10) / 100));
+      document.getElementById('fxVolPct').innerText = `${val}%`;
+      if (audioCtx && fxMasterGain && currentFxMode !== 'off' && !panicActive) {
+        fxMasterGain.gain.setTargetAtTime(fxVolume, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function toggleFxDrawer() {
+      document.getElementById('fxFloatingPanel').classList.toggle('open');
+    }
+
+    // ================= STATE =================
+    let currentLang = localStorage.getItem('gc_lang') || 'es';
+    let userName = localStorage.getItem('gc_username') || 'Gooner';
+
+    let activeCompanionIdx = 0;
+    let currentJourneyStep = 1;
+    let activeAssistantTab = 'new';
+
+    let mainMessages = JSON.parse(localStorage.getItem('gc_messages')) || defaultMainMessagesByLang[currentLang];
+    let mainMsgSpeed = parseInt(localStorage.getItem('gc_msg_speed')) || 5;
+    let mainMsgIndex = 0;
+    let mainMsgInterval = null;
+    let mainOverlayEnabled = false;
+
+    let carouselMessages = JSON.parse(localStorage.getItem('gc_carousel_messages')) || defaultCarouselMessagesByLang[currentLang];
+    let carouselMsgSpeed = parseInt(localStorage.getItem('gc_carousel_msg_speed')) || 5;
+    let carouselMsgIndex = 0;
+    let carouselMsgInterval = null;
+    let carouselOverlayEnabled = false;
+
+    let editingMsgTarget = 'main';
+
+    // Session tracking
+    let targetMinutes = 30;
+    let elapsedSeconds = 0;
+    let sessionRunning = false;
+    let sessionPaused = false;
+    let edgeLogs = [];
+    let climaxLogs = [];
+    let targetReachedNotified = false;
+
+    // Bodypics Carousel State
+    let bodypicMode = 'none';
+    let carouselPhotos = [];
+    let carouselIndex = 0;
+    let carouselPlaying = true;
+    let carouselSlideSec = 5;
+    let carouselSlideTimer = null;
+    let cachedBoutinelaUrls = [];
+
+    // Assistant Preset State
+    let presetBodypicMode = 'none';
+    let presetLocalPhotos = [];
+
+    let autoFocusTimer = null;
+    let bpmActive = false;
+    let uiHidden = false;
+    let panicActive = false;
+    let draggedCard = null;
+
+    const grid = document.getElementById('grid');
+    const urlInput = document.getElementById('urlInput');
+    const emptyMsg = document.getElementById('emptyMsg');
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.es[key] || key;
+    }
+
+    // ================= COMPANION & JOURNEY WIZARD =================
+    function selectCompanion(idx) {
+      activeCompanionIdx = idx;
+      const char = COMPANIONS[idx];
+      const img = document.getElementById('companionAvatarImg');
+      img.style.opacity = 0.2;
+      img.style.transform = 'translateY(6px)';
+      setTimeout(() => {
+        img.src = char.url;
+        img.style.opacity = 1;
+        img.style.transform = 'translateY(0)';
+      }, 140);
+
+      document.getElementById('companionNameLabel').innerText = char.name;
+    }
+
+    function updateCompanionSpeech() {
+      const bubble = document.getElementById('companionSpeechText');
+      const stepTag = document.getElementById('companionStepTag');
+      const dict = COMPANION_DIALOGUES[currentLang] || COMPANION_DIALOGUES.es;
+
+      if (activeAssistantTab === 'saved') {
+        stepTag.innerText = 'PRESETS';
+        bubble.innerText = dict.saved(userName);
+      } else if (activeAssistantTab === 'history') {
+        stepTag.innerText = 'STATS';
+        bubble.innerText = dict.history(userName);
+      } else {
+        stepTag.innerText = currentLang === 'en' ? `STEP ${currentJourneyStep}/4` : `PASO ${currentJourneyStep}/4`;
+        bubble.innerText = dict['step' + currentJourneyStep](userName);
+      }
+    }
+
+    function goToJourneyStep(step) {
+      currentJourneyStep = Math.max(1, Math.min(4, step));
+      selectCompanion((currentJourneyStep - 1) % COMPANIONS.length);
+
+      for (let i = 1; i <= 4; i++) {
+        const pane = document.getElementById('journeyStep' + i);
+        const pill = document.getElementById('jPill' + i);
+        pane.classList.toggle('active', i === currentJourneyStep);
+        pill.classList.toggle('active', i === currentJourneyStep);
+        pill.classList.toggle('completed', i < currentJourneyStep);
+      }
+
+      document.getElementById('prevStepBtn').style.visibility = currentJourneyStep > 1 ? 'visible' : 'hidden';
+      document.getElementById('nextStepBtn').style.display = currentJourneyStep < 4 ? 'inline-flex' : 'none';
+      document.getElementById('launchSessionBtn').style.display = currentJourneyStep === 4 ? 'inline-flex' : 'none';
+
+      if (currentJourneyStep === 4) {
+        updateSummaryTicket();
+      }
+      updateCompanionSpeech();
+    }
+
+    function nextJourneyStep() {
+      if (currentJourneyStep < 4) goToJourneyStep(currentJourneyStep + 1);
+    }
+
+    function prevJourneyStep() {
+      if (currentJourneyStep > 1) goToJourneyStep(currentJourneyStep - 1);
+    }
+
+    function updateSummaryTicket() {
+      document.getElementById('sumDurationVal').innerText = targetMinutes === 0 ? t('freeLabel') : `${targetMinutes} min`;
+
+      if (presetBodypicMode === 'boutinela') {
+        document.getElementById('sumBodypicsVal').innerText = `Boutinelas (${cachedBoutinelaUrls.length})`;
+      } else if (presetBodypicMode === 'local') {
+        document.getElementById('sumBodypicsVal').innerText = `PC (${presetLocalPhotos.length} fotos)`;
+      } else {
+        document.getElementById('sumBodypicsVal').innerText = currentLang === 'en' ? 'Disabled' : 'Desactivado';
+      }
+
+      const lines = document.getElementById('assistantLinksInput').value.split('\n').map(l => l.trim()).filter(Boolean);
+      const count = lines.length;
+      document.getElementById('sumVideosVal').innerText = `${count} video${count === 1 ? '' : 's'}`;
+    }
+
+    function toggleBpmFromWizard() {
+      toggleBpmPulse();
+      const btn = document.getElementById('wizardBpmBtn');
+      const bpmVal = document.getElementById('bpmInput').value || 110;
+      btn.innerText = bpmActive ? `On (${bpmVal} BPM)` : `Off (${bpmVal} BPM)`;
+      btn.classList.toggle('btn-active', bpmActive);
+    }
+
+    // ================= LANGUAGE SYSTEM =================
+    function setLanguage(lang, updateDefaults = true) {
+      currentLang = lang;
+      localStorage.setItem('gc_lang', lang);
+      document.documentElement.lang = lang;
+
+      ['hdrLangEs', 'modLangEs'].forEach(id => document.getElementById(id)?.classList.toggle('active', lang === 'es'));
+      ['hdrLangEn', 'modLangEn'].forEach(id => document.getElementById(id)?.classList.toggle('active', lang === 'en'));
+
+      document.querySelectorAll('[data-t]').forEach(el => {
+        const key = el.getAttribute('data-t');
+        const val = t(key);
+        if (typeof val === 'string') el.innerText = val;
+      });
+
+      urlInput.placeholder = t('urlPlaceholder');
+      document.getElementById('assistantLinksInput').placeholder = t('linksTextareaPlaceholder');
+      document.getElementById('searchSessionInput').placeholder = t('searchPlaceholder');
+      document.getElementById('presetSaveName').placeholder = t('presetNamePlaceholder');
+
+      if (updateDefaults) {
+        if (!localStorage.getItem('gc_messages')) {
+          mainMessages = defaultMainMessagesByLang[lang];
+          mainMsgIndex = 0;
+          startMainMessageLoop();
+        }
+        if (!localStorage.getItem('gc_carousel_messages')) {
+          carouselMessages = defaultCarouselMessagesByLang[lang];
+          carouselMsgIndex = 0;
+          startCarouselMessageLoop();
+        }
+      }
+
+      applyUserNameUI();
+      updateBoutinelaCacheUI();
+      updatePresetBodypicUI();
+      updateSlotMeter();
+      updateSessionBadgesUI();
+      updateCompanionSpeech();
+      renderSavedSessions();
+      renderHistory();
+
+      if (targetMinutes === 0) {
+        document.getElementById('selectedDurationLabel').innerText = t('freeLabel');
+        document.getElementById('targetDisplay').innerText = t('freeShort');
+      }
+    }
+
+    // ================= INDEXEDDB STORAGE FOR BOUTINELA PHOTOS =================
+    function openBoutinelaDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('GooncaveMediaDB', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('boutinela_blobs')) {
+            db.createObjectStore('boutinela_blobs', { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveBoutinelaBlobsToDB(blobs) {
+      const db = await openBoutinelaDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('boutinela_blobs', 'readwrite');
+        const store = tx.objectStore('boutinela_blobs');
+        store.clear();
+        blobs.forEach(blob => store.add({ blob }));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadBoutinelaUrlsFromDB() {
+      if (cachedBoutinelaUrls.length > 0) return cachedBoutinelaUrls;
+      try {
+        const db = await openBoutinelaDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction('boutinela_blobs', 'readonly');
+          const store = tx.objectStore('boutinela_blobs');
+          const req = store.getAll();
+          req.onsuccess = () => {
+            const records = req.result || [];
+            cachedBoutinelaUrls = records.map(r => URL.createObjectURL(r.blob));
+            updateBoutinelaCacheUI();
+            resolve(cachedBoutinelaUrls);
+          };
+          req.onerror = () => resolve([]);
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    function updateBoutinelaCacheUI() {
+      const count = cachedBoutinelaUrls.length;
+      const badge = document.getElementById('boutinelaCacheBadge');
+      const status = document.getElementById('boutinelaCacheStatus');
+      if (badge) {
+        badge.innerText = count > 0 ? t('cacheBadgeReady')(count) : t('cacheBadgeEmpty');
+      }
+      if (status) {
+        status.innerHTML = count > 0 ? t('cacheStatusReady')(count) : t('cacheStatusEmpty');
+      }
+    }
+
+    // ================= INITIALIZATION =================
+    window.addEventListener('DOMContentLoaded', async () => {
+      const savedTitle = localStorage.getItem('gc_title');
+      if (savedTitle) {
+        document.getElementById('brandTitle').innerText = savedTitle;
+        document.getElementById('pageTitle').innerText = savedTitle + " // Session Experience";
+      }
+
+      await loadBoutinelaUrlsFromDB();
+      setLanguage(currentLang, false);
+      goToJourneyStep(1);
+
+      startMainMessageLoop();
+      startCarouselMessageLoop();
+      startSessionClock();
+
+      const lastAutosave = JSON.parse(localStorage.getItem('gc_autosave') || '[]');
+      if (lastAutosave.length > 0) {
+        document.getElementById('resumeLastBtn').style.display = 'inline-flex';
+      }
+
+      refreshAssistantBadges();
+
+      document.addEventListener('fullscreenchange', () => {
+        const btn = document.getElementById('fullscreenBtn');
+        btn.classList.toggle('btn-active', !!document.fullscreenElement);
+      });
+    });
+
+    function applyUserNameUI() {
+      document.getElementById('assistantUserName').innerText = userName;
+      document.getElementById('headerUserGreeting').innerText = `${t('greetingPrefix')} ${userName}`;
+    }
+
+    function openProfileModal() {
+      document.getElementById('profileUserInput').value = userName;
+      document.getElementById('profileBrandInput').value = document.getElementById('brandTitle').innerText;
+      document.getElementById('profileModal').classList.add('open');
+    }
+
+    function saveProfileSettings() {
+      const newUser = document.getElementById('profileUserInput').value.trim();
+      const newBrand = document.getElementById('profileBrandInput').value.trim();
+      if (newUser) {
+        userName = newUser;
+        localStorage.setItem('gc_username', userName);
+        applyUserNameUI();
+        updateCompanionSpeech();
+      }
+      if (newBrand) {
+        document.getElementById('brandTitle').innerText = newBrand;
+        document.getElementById('pageTitle').innerText = newBrand + " // Session Experience";
+        localStorage.setItem('gc_title', newBrand);
+      }
+      closeModal('profileModal');
+      showToast(currentLang === 'en' ? 'Profile updated' : 'Perfil actualizado');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerText = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2900);
+    }
+
+    function toggleBrowserFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast(currentLang === 'en' ? 'Press F11 for fullscreen' : 'Presiona F11 para pantalla completa');
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ================= PARSE MULTIPLE INPUTS (URLS OR IFRAMES) =================
+    function parseRawVideoInputs(rawText) {
+      const text = rawText.trim();
+      if (!text) return [];
+      const iframeSrcs = [...text.matchAll(/<iframe[^>]+src=["']([^"']+)["'][^>]*>/gi)].map(m => m[1]);
+      if (iframeSrcs.length > 0) {
+        return iframeSrcs.map(smartConvertUrl);
+      }
+      return text.split(/\s+/).map(s => s.trim()).filter(Boolean).map(smartConvertUrl);
+    }
+
+    // ================= GLOBAL PASTE (CTRL+V ANYWHERE) =================
+    document.addEventListener('paste', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (document.querySelectorAll('.modal-backdrop.open').length > 0) return;
+
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text) return;
+      const urls = parseRawVideoInputs(text).filter(u => u.startsWith('http'));
+      if (urls.length > 0) {
+        urls.forEach(u => createVideoCard(u, false));
+        autoSaveUrls();
+        if (!sessionRunning) sessionRunning = true;
+        showToast(t('toastPasteAdded'));
+      }
+    });
+
+    // ================= XLSX EXTRACTOR FOR BOUTINELAS =================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    async function handleBoutinelaXlsxUpload(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      showToast(currentLang === 'en' ? 'Extracting photos from All Models...' : 'Extrayendo fotos de All Models...');
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const parser = new DOMParser();
+
+        const mediaPaths = Object.keys(zip.files)
+          .filter(name => /^xl\/media\/.+\.(png|jpe?g|gif|webp)$/i.test(name))
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+        let targetMediaList = [];
+        try {
+          const wbXml = await zip.file('xl/workbook.xml')?.async('text');
+          const wbRelsXml = await zip.file('xl/_rels/workbook.xml.rels')?.async('text');
+
+          if (wbXml && wbRelsXml) {
+            const wbDoc = parser.parseFromString(wbXml, 'application/xml');
+            const relsDoc = parser.parseFromString(wbRelsXml, 'application/xml');
+            const sheets = Array.from(wbDoc.querySelectorAll('sheet'));
+
+            const targetSheet = sheets.find(s => /all\s*models/i.test(s.getAttribute('name') || '')) || sheets[1];
+            if (targetSheet) {
+              const rId = targetSheet.getAttribute('r:id');
+              const relNode = Array.from(relsDoc.querySelectorAll('Relationship')).find(r => r.getAttribute('Id') === rId);
+              const sheetTarget = relNode?.getAttribute('Target')?.replace(/^\/?xl\//, '');
+              const sheetPath = sheetTarget ? `xl/${sheetTarget}` : 'xl/worksheets/sheet2.xml';
+
+              const sheetXml = await zip.file(sheetPath)?.async('text');
+              const rdrichXml = await zip.file('xl/richData/rdrichvalue.xml')?.async('text');
+              const richRelXml = await zip.file('xl/richData/richValueRel.xml')?.async('text');
+              const richRelRelsXml = await zip.file('xl/richData/_rels/richValueRel.xml.rels')?.async('text');
+
+              if (sheetXml && rdrichXml && richRelXml && richRelRelsXml) {
+                const sDoc = parser.parseFromString(sheetXml, 'application/xml');
+                const rvDoc = parser.parseFromString(rdrichXml, 'application/xml');
+                const rRelDoc = parser.parseFromString(richRelXml, 'application/xml');
+                const rRelsDoc = parser.parseFromString(richRelRelsXml, 'application/xml');
+
+                const rIdToMedia = {};
+                Array.from(rRelsDoc.querySelectorAll('Relationship')).forEach(r => {
+                  const target = r.getAttribute('Target') || '';
+                  rIdToMedia[r.getAttribute('Id')] = 'xl/' + target.replace(/^\.\.\//, '');
+                });
+
+                const relList = Array.from(rRelDoc.querySelectorAll('rel')).map(el => el.getAttribute('r:id'));
+                const rvList = Array.from(rvDoc.querySelectorAll('rv')).map(rv => {
+                  const v = rv.querySelector('v');
+                  return v ? parseInt(v.textContent, 10) : -1;
+                });
+
+                Array.from(sDoc.querySelectorAll('c[vm]')).forEach(c => {
+                  const vmIdx = parseInt(c.getAttribute('vm'), 10) - 1;
+                  const relIdx = rvList[vmIdx];
+                  const rIdImg = relList[relIdx];
+                  const mediaFile = rIdToMedia[rIdImg];
+                  if (mediaFile && zip.file(mediaFile)) {
+                    targetMediaList.push(mediaFile);
+                  }
+                });
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('Fallback to xl/media/', e);
+        }
+
+        const finalPaths = targetMediaList.length > 0 ? [...new Set(targetMediaList)] : mediaPaths;
+        if (finalPaths.length === 0) {
+          showToast(currentLang === 'en' ? 'No photos found in file' : 'No se encontraron fotos dentro del archivo');
+          return;
+        }
+
+        const blobs = [];
+        for (const p of finalPaths) {
+          const blob = await zip.file(p).async('blob');
+          blobs.push(blob);
+        }
+
+        cachedBoutinelaUrls.forEach(u => URL.revokeObjectURL(u));
+        await saveBoutinelaBlobsToDB(blobs);
+        cachedBoutinelaUrls = blobs.map(b => URL.createObjectURL(b));
+        updateBoutinelaCacheUI();
+        showToast(currentLang === 'en' ? `✔ ${blobs.length} Boutinela photos cached` : `✔ ${blobs.length} fotos de Boutinela guardadas`);
+
+        closeModal('bodypicsModal');
+        if (document.getElementById('assistantModal').classList.contains('open')) {
+          presetBodypicMode = 'boutinela';
+          updatePresetBodypicUI();
+        } else {
+          launchBoutinelaCarouselNow();
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(currentLang === 'en' ? 'Error reading .xlsx file' : 'Error leyendo el archivo .xlsx');
+      }
+    }
+
+    function launchBoutinelaCarouselNow() {
+      if (cachedBoutinelaUrls.length === 0) return;
+      bodypicMode = 'boutinela';
+      carouselPhotos = shuffleArray(cachedBoutinelaUrls);
+      carouselIndex = 0;
+      openBodypicSidebar();
+      renderCurrentCarouselPhoto();
+      startCarouselTimer();
+    }
+
+    async function triggerBoutinelasRandom() {
+      const urls = await loadBoutinelaUrlsFromDB();
+      if (urls.length > 0) {
+        closeModal('bodypicsModal');
+        launchBoutinelaCarouselNow();
+        showToast(currentLang === 'en' ? `Random Boutinelas active (${urls.length} photos)` : `Boutinelas Random activado (${urls.length} fotos)`);
+      } else {
+        showToast(currentLang === 'en' ? 'Download .xlsx (step 1) & load it here (step 2)' : 'Descarga el .xlsx (paso 1) y cárgalo aquí (paso 2)');
+      }
+    }
+
+    function handleLocalPhotos(event) {
+      const files = Array.from(event.target.files).filter(f => f.type.startsWith('image/'));
+      event.target.value = '';
+      if (files.length === 0) return;
+
+      const blobUrls = shuffleArray(files.map(f => URL.createObjectURL(f)));
+
+      if (document.getElementById('assistantModal').classList.contains('open')) {
+        presetBodypicMode = 'local';
+        presetLocalPhotos = blobUrls;
+        updatePresetBodypicUI();
+        return;
+      }
+
+      bodypicMode = 'local';
+      carouselPhotos = blobUrls;
+      carouselIndex = 0;
+      openBodypicSidebar();
+      renderCurrentCarouselPhoto();
+      startCarouselTimer();
+      showToast(currentLang === 'en' ? `${blobUrls.length} local bodypics loaded` : `${blobUrls.length} bodypics locales cargadas`);
+    }
+
+    // ================= LEFT 1/4 CAROUSEL CONTROLS =================
+    function openBodypicSidebar() {
+      const sb = document.getElementById('bodypicSidebar');
+      sb.classList.add('active');
+      sb.classList.remove('minimized');
+      document.getElementById('toolbarBodypicsBtn').classList.add('btn-active');
+    }
+
+    function toggleMinimizeSidebar() {
+      document.getElementById('bodypicSidebar').classList.toggle('minimized');
+    }
+
+    function closeBodypicSidebar() {
+      const sb = document.getElementById('bodypicSidebar');
+      sb.classList.remove('active', 'minimized');
+      bodypicMode = 'none';
+      carouselPhotos = [];
+      clearInterval(carouselSlideTimer);
+      document.getElementById('toolbarBodypicsBtn').classList.remove('btn-active');
+    }
+
+    function renderCurrentCarouselPhoto() {
+      if (carouselPhotos.length === 0) return;
+      const url = carouselPhotos[carouselIndex];
+      const mainImg = document.getElementById('carouselMainImg');
+      const bgBlur = document.getElementById('carouselBgBlur');
+
+      mainImg.style.opacity = 0.25;
+      mainImg.src = url;
+      bgBlur.src = url;
+      requestAnimationFrame(() => {
+        mainImg.style.opacity = 1;
+      });
+
+      const tag = bodypicMode === 'boutinela' ? 'BOUTINELA' : 'PC';
+      document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${tag}`;
+    }
+
+    function nextCarouselPhoto() {
+      if (carouselPhotos.length === 0) return;
+      carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
+      renderCurrentCarouselPhoto();
+      if (carouselPlaying) startCarouselTimer();
+    }
+
+    function prevCarouselPhoto() {
+      if (carouselPhotos.length === 0) return;
+      carouselIndex = (carouselIndex - 1 + carouselPhotos.length) % carouselPhotos.length;
+      renderCurrentCarouselPhoto();
+      if (carouselPlaying) startCarouselTimer();
+    }
+
+    function startCarouselTimer() {
+      clearInterval(carouselSlideTimer);
+      if (!carouselPlaying || carouselPhotos.length < 2) return;
+      carouselSlideTimer = setInterval(() => {
+        if (!panicActive) {
+          carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
+          renderCurrentCarouselPhoto();
+        }
+      }, carouselSlideSec * 1000);
+    }
+
+    function toggleCarouselPlay() {
+      carouselPlaying = !carouselPlaying;
+      const btn = document.getElementById('carouselPlayBtn');
+      btn.innerText = carouselPlaying ? '⏸' : '▶';
+      btn.classList.toggle('active', carouselPlaying);
+      if (carouselPlaying) startCarouselTimer();
+      else clearInterval(carouselSlideTimer);
+    }
+
+    function cycleCarouselSpeed() {
+      const speeds = [3, 5, 8, 12];
+      const idx = speeds.indexOf(carouselSlideSec);
+      carouselSlideSec = speeds[(idx + 1) % speeds.length];
+      document.getElementById('carouselSpeedBtn').innerText = carouselSlideSec + 's';
+      if (carouselPlaying) startCarouselTimer();
+    }
+
+    function openBodypicsModal() {
+      updateBoutinelaCacheUI();
+      document.getElementById('bodypicsModal').classList.add('open');
+    }
+
+    // ================= SESSION ASSISTANT LAUNCHER =================
+    function openAssistantModal(tab = 'new') {
+      refreshAssistantBadges();
+      renderSavedSessions();
+      renderHistory();
+      switchAssistantTab(tab);
+      if (tab === 'new') goToJourneyStep(1);
+      document.getElementById('assistantModal').classList.add('open');
+    }
+
+    function switchAssistantTab(tab) {
+      activeAssistantTab = tab;
+      document.getElementById('tabNew').style.display = tab === 'new' ? 'flex' : 'none';
+      document.getElementById('tabSaved').style.display = tab === 'saved' ? 'flex' : 'none';
+      document.getElementById('tabHistory').style.display = tab === 'history' ? 'flex' : 'none';
+      document.getElementById('assistantFooterNew').style.display = tab === 'new' ? 'flex' : 'none';
+      document.getElementById('journeyStepper').style.display = tab === 'new' ? 'grid' : 'none';
+
+      document.getElementById('tabBtnNew').classList.toggle('active', tab === 'new');
+      document.getElementById('tabBtnSaved').classList.toggle('active', tab === 'saved');
+      document.getElementById('tabBtnHistory').classList.toggle('active', tab === 'history');
+      updateCompanionSpeech();
+    }
+
+    function selectDuration(mins) {
+      targetMinutes = mins;
+      document.getElementById('customMinutesInput').value = '';
+      document.querySelectorAll('.dur-card').forEach(p => {
+        p.classList.toggle('active', parseInt(p.dataset.min) === mins);
+      });
+      document.getElementById('selectedDurationLabel').innerText = mins === 0 ? t('freeLabel') : `${mins} min`;
+      updateSummaryTicket();
+    }
+
+    function selectCustomDuration(val) {
+      const n = parseInt(val);
+      if (n && n > 0) {
+        targetMinutes = n;
+        document.querySelectorAll('.dur-card').forEach(p => p.classList.remove('active'));
+        document.getElementById('selectedDurationLabel').innerText = `${n} min`;
+        updateSummaryTicket();
+      }
+    }
+
+    async function selectPresetBoutinela() {
+      const urls = await loadBoutinelaUrlsFromDB();
+      if (urls.length === 0) {
+        openBodypicsModal();
+        showToast(currentLang === 'en' ? 'Import the Boutinelas .xlsx first (1-time setup)' : 'Primero importa el .xlsx de Boutinelas (1 sola vez)');
+        return;
+      }
+      presetBodypicMode = 'boutinela';
+      presetLocalPhotos = [];
+      updatePresetBodypicUI();
+    }
+
+    function clearPresetBodypic() {
+      presetBodypicMode = 'none';
+      presetLocalPhotos = [];
+      updatePresetBodypicUI();
+    }
+
+    function updatePresetBodypicUI() {
+      const status = document.getElementById('presetBodypicStatus');
+      document.getElementById('bpCardNone')?.classList.toggle('active', presetBodypicMode === 'none');
+      document.getElementById('bpCardBoutinela')?.classList.toggle('active', presetBodypicMode === 'boutinela');
+      document.getElementById('bpCardLocal')?.classList.toggle('active', presetBodypicMode === 'local');
+
+      if (presetBodypicMode === 'boutinela') {
+        status.innerText = t('bpActiveSheet')(cachedBoutinelaUrls.length);
+        status.style.color = '#ff85c2';
+      } else if (presetBodypicMode === 'local') {
+        status.innerText = t('bpActiveLocal')(presetLocalPhotos.length);
+        status.style.color = '#6ee7b7';
+      } else {
+        status.innerText = t('bpDisabled');
+        status.style.color = 'var(--text-secondary)';
+      }
+      updateSummaryTicket();
+    }
+
+    function updateSlotMeter() {
+      const raw = document.getElementById('assistantLinksInput').value;
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const count = lines.length;
+
+      document.getElementById('detectedLinksCount').innerText = t('linksDetected')(count);
+
+      document.querySelectorAll('.slot-cell').forEach(cell => {
+        const slot = parseInt(cell.dataset.slot);
+        cell.classList.toggle('filled', count >= slot);
+      });
+
+      document.getElementById('ms4').classList.toggle('reached', count >= 4);
+      document.getElementById('ms6').classList.toggle('reached', count >= 6);
+      document.getElementById('ms9').classList.toggle('reached', count >= 9);
+      updateSummaryTicket();
+    }
+
+    async function launchNewSession() {
+      const raw = document.getElementById('assistantLinksInput').value;
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const convertedUrls = lines.map(smartConvertUrl);
+
+      const presetName = document.getElementById('presetSaveName').value.trim();
+      if (presetName && (convertedUrls.length > 0 || presetBodypicMode !== 'none')) {
+        const sessions = JSON.parse(localStorage.getItem('gc_sessions') || '{}');
+        sessions[presetName] = {
+          urls: convertedUrls,
+          duration: targetMinutes,
+          bodypicMode: presetBodypicMode === 'boutinela' ? 'boutinela' : 'none',
+          updatedAt: new Date().toLocaleDateString()
+        };
+        localStorage.setItem('gc_sessions', JSON.stringify(sessions));
+        document.getElementById('presetSaveName').value = '';
+        showToast(currentLang === 'en' ? `Preset "${presetName}" saved` : `Preset "${presetName}" guardado`);
+      }
+
+      if (convertedUrls.length > 0) {
+        clearAll(false);
+        convertedUrls.forEach(u => createVideoCard(u, false));
+        autoSaveUrls();
+      }
+
+      resetSessionTracking(targetMinutes);
+      closeModal('assistantModal');
+
+      if (presetBodypicMode === 'boutinela') {
+        await triggerBoutinelasRandom();
+      } else if (presetBodypicMode === 'local' && presetLocalPhotos.length > 0) {
+        bodypicMode = 'local';
+        carouselPhotos = presetLocalPhotos;
+        carouselIndex = 0;
+        openBodypicSidebar();
+        renderCurrentCarouselPhoto();
+        startCarouselTimer();
+      }
+    }
+
+    function resumeLastAutosave() {
+      const last = JSON.parse(localStorage.getItem('gc_autosave') || '[]');
+      if (last.length === 0) return;
+      clearAll(false);
+      last.forEach(u => createVideoCard(u, false));
+      resetSessionTracking(targetMinutes);
+      closeModal('assistantModal');
+    }
+
+    // ================= SESSION TIMER, EXTEND, EDGING, CLIMAX & CELEBRATION =================
+    function formatSeconds(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return h > 0 ? `${String(h).padStart(2, '0')}:${m}:${s}` : `${m}:${s}`;
+    }
+
+    function updateSessionBadgesUI() {
+      const badge = document.getElementById('edgeCountDisplay');
+      const climaxStr = climaxLogs.length > 0
+        ? (currentLang === 'en' ? ` • CLIMAX: ${climaxLogs.length}` : ` • CLÍMAX: ${climaxLogs.length}`)
+        : '';
+      badge.innerText = `EDGES: ${edgeLogs.length}${climaxStr}`;
+    }
+
+    function extendSession(extraMinutes) {
+      if (targetMinutes === 0) {
+        const currentMins = Math.floor(elapsedSeconds / 60);
+        targetMinutes = currentMins + extraMinutes;
+      } else {
+        targetMinutes += extraMinutes;
+      }
+      targetReachedNotified = false;
+      if (!sessionRunning) sessionRunning = true;
+
+      document.getElementById('targetDisplay').innerText = `${targetMinutes}:00`;
+      const targetSec = targetMinutes * 60;
+      const pct = Math.min(100, Math.round((elapsedSeconds / targetSec) * 100));
+      const exactPct = Math.min(100, (elapsedSeconds / targetSec) * 100);
+      document.getElementById('sessionProgressFill').style.width = exactPct + '%';
+      document.getElementById('progressPctBadge').innerText = pct + '%';
+
+      showToast(t('toastExtended')(extraMinutes, targetMinutes));
+    }
+
+    function resetSessionTracking(mins) {
+      targetMinutes = mins;
+      elapsedSeconds = 0;
+      edgeLogs = [];
+      climaxLogs = [];
+      targetReachedNotified = false;
+      sessionRunning = true;
+      sessionPaused = false;
+
+      document.getElementById('pauseTimerBtn').innerText = '⏸';
+      document.getElementById('liveDot').classList.remove('paused');
+      document.getElementById('elapsedDisplay').innerText = '00:00';
+      document.getElementById('targetDisplay').innerText = mins === 0 ? t('freeShort') : `${mins}:00`;
+      updateSessionBadgesUI();
+      document.getElementById('progressPctBadge').innerText = mins === 0 ? '∞' : '0%';
+      document.getElementById('sessionProgressFill').style.width = '0%';
+    }
+
+    function toggleSessionPause() {
+      if (!sessionRunning) sessionRunning = true;
+      sessionPaused = !sessionPaused;
+      document.getElementById('pauseTimerBtn').innerText = sessionPaused ? '▶' : '⏸';
+      document.getElementById('liveDot').classList.toggle('paused', sessionPaused);
+    }
+
+    function startSessionClock() {
+      setInterval(() => {
+        if (!sessionRunning || sessionPaused || panicActive) return;
+        elapsedSeconds++;
+        document.getElementById('elapsedDisplay').innerText = formatSeconds(elapsedSeconds);
+
+        if (targetMinutes > 0) {
+          const targetSec = targetMinutes * 60;
+          const pct = Math.min(100, Math.round((elapsedSeconds / targetSec) * 100));
+          const exactPct = Math.min(100, (elapsedSeconds / targetSec) * 100);
+          document.getElementById('sessionProgressFill').style.width = exactPct + '%';
+          document.getElementById('progressPctBadge').innerText = pct + '%';
+
+          if (elapsedSeconds >= targetSec && !targetReachedNotified) {
+            targetReachedNotified = true;
+            showToast(t('toastGoalReached')(targetMinutes));
+          }
+        }
+      }, 1000);
+    }
+
+    function registerEdge() {
+      if (!sessionRunning) sessionRunning = true;
+      const timeStr = formatSeconds(elapsedSeconds);
+      edgeLogs.push({ count: edgeLogs.length + 1, timeStr });
+      updateSessionBadgesUI();
+      const badge = document.getElementById('edgeCountDisplay');
+      badge.classList.add('bump');
+      setTimeout(() => badge.classList.remove('bump'), 220);
+      showToast(t('toastEdge')(edgeLogs.length, timeStr));
+    }
+
+    function registerClimax() {
+      if (!sessionRunning) sessionRunning = true;
+      const timeStr = formatSeconds(elapsedSeconds);
+      climaxLogs.push({ count: climaxLogs.length + 1, timeStr });
+      updateSessionBadgesUI();
+      const badge = document.getElementById('edgeCountDisplay');
+      badge.classList.add('bump');
+      setTimeout(() => badge.classList.remove('bump'), 220);
+      showToast(t('toastClimax')(climaxLogs.length, timeStr));
+    }
+
+    function showCurrentStatsToast() {
+      if (edgeLogs.length === 0 && climaxLogs.length === 0) {
+        showToast(currentLang === 'en' ? 'No edges or climaxes logged yet' : 'Aún no registras edges ni clímax en esta sesión');
+        return;
+      }
+      const parts = [];
+      if (edgeLogs.length > 0) parts.push('Edges: ' + edgeLogs.map(e => `#${e.count} (${e.timeStr})`).join(', '));
+      if (climaxLogs.length > 0) parts.push('Clímax: ' + climaxLogs.map(c => `#${c.count} (${c.timeStr})`).join(', '));
+      showToast(parts.join(' | '));
+    }
+
+    function finishAndSaveSession() {
+      if (elapsedSeconds === 0 && edgeLogs.length === 0 && climaxLogs.length === 0) {
+        showToast(t('toastEmptySession'));
+        return;
+      }
+
+      const durationStr = formatSeconds(elapsedSeconds);
+      const secSaved = elapsedSeconds;
+      const screenCount = grid.querySelectorAll('.video-card').length;
+      const nowDate = new Date().toLocaleString();
+      const targetStr = targetMinutes === 0 ? t('freeShort') : `${targetMinutes}m`;
+      const edgesCount = edgeLogs.length;
+      const climaxesCount = climaxLogs.length;
+      const edgeTimesList = edgeLogs.map(e => e.timeStr);
+
+      const history = JSON.parse(localStorage.getItem('gc_history') || '[]');
+      history.unshift({
+        date: nowDate,
+        duration: durationStr,
+        seconds: secSaved,
+        target: targetStr,
+        edges: edgesCount,
+        edgeTimes: edgeTimesList,
+        climaxes: climaxesCount,
+        climaxTimes: climaxLogs.map(c => c.timeStr),
+        screens: screenCount
+      });
+
+      localStorage.setItem('gc_history', JSON.stringify(history.slice(0, 100)));
+      refreshAssistantBadges();
+      renderHistory();
+
+      openSessionCelebrationModal({
+        durationStr,
+        targetStr,
+        edgesCount,
+        edgeTimesList,
+        climaxesCount,
+        screenCount,
+        nowDate
+      });
+
+      resetSessionTracking(targetMinutes);
+      sessionRunning = false;
+    }
+
+    function openSessionCelebrationModal(stats) {
+      const char = COMPANIONS[Math.floor(Math.random() * COMPANIONS.length)];
+      document.getElementById('celebCharImg').src = char.url;
+      document.getElementById('celebCharName').innerText = char.name;
+
+      const speechEl = document.getElementById('celebSpeechText');
+      const receiptEl = document.getElementById('celebReceiptDetails');
+
+      if (currentLang === 'en') {
+        speechEl.innerHTML = `<strong>Amazing job, ${userName}!</strong> You lasted <strong>${stats.durationStr}</strong> and survived <strong>${stats.edgesCount} edge${stats.edgesCount === 1 ? '' : 's'}</strong> across ${stats.screenCount} screen${stats.screenCount === 1 ? '' : 's'}. I saved your full session log so you can track your endurance!`;
+        receiptEl.innerHTML = `
+          <div>• Date: ${stats.nowDate}</div>
+          <div>• Duration: ${stats.durationStr} (Target: ${stats.targetStr})</div>
+          <div>• Edges: ${stats.edgesCount} ${stats.edgeTimesList.length ? '(' + stats.edgeTimesList.join(', ') + ')' : ''}</div>
+          <div>• Climaxes: ${stats.climaxesCount} • Active Screens: ${stats.screenCount} CAM</div>
+        `;
+      } else {
+        speechEl.innerHTML = `<strong>¡Brutal sesión, ${userName}!</strong> Aguantaste <strong>${stats.durationStr}</strong> y resististe <strong>${stats.edgesCount} edge${stats.edgesCount === 1 ? '' : 's'}</strong> con ${stats.screenCount} pantalla${stats.screenCount === 1 ? '' : 's'} activa${stats.screenCount === 1 ? '' : 's'}. Ya dejé toda tu sesión guardada en tu historial.`;
+        receiptEl.innerHTML = `
+          <div>• Fecha: ${stats.nowDate}</div>
+          <div>• Duración total: ${stats.durationStr} (Meta: ${stats.targetStr})</div>
+          <div>• Edges: ${stats.edgesCount} ${stats.edgeTimesList.length ? '(' + stats.edgeTimesList.join(', ') + ')' : ''}</div>
+          <div>• Clímax: ${stats.climaxesCount} • Pantallas: ${stats.screenCount} CAM</div>
+        `;
+      }
+
+      document.getElementById('sessionCompleteModal').classList.add('open');
+    }
+
+    // ================= SAVED SESSIONS & HISTORY =================
+    function refreshAssistantBadges() {
+      const sessions = JSON.parse(localStorage.getItem('gc_sessions') || '{}');
+      const history = JSON.parse(localStorage.getItem('gc_history') || '[]');
+      document.getElementById('savedCountTab').innerText = Object.keys(sessions).length;
+      document.getElementById('historyCountTab').innerText = history.length;
+    }
+
+    function renderSavedSessions() {
+      const container = document.getElementById('savedSessionsContainer');
+      const query = (document.getElementById('searchSessionInput').value || '').toLowerCase();
+      const sessions = JSON.parse(localStorage.getItem('gc_sessions') || '{}');
+      const keys = Object.keys(sessions).filter(k => k.toLowerCase().includes(query));
+
+      container.innerHTML = keys.length === 0
+        ? `<p style="color:var(--text-muted); font-size:12px;">${t('noSavedSessions')}</p>`
+        : '';
+
+      keys.forEach(name => {
+        const entry = sessions[name];
+        const urls = Array.isArray(entry) ? entry : (entry.urls || []);
+        const dur = Array.isArray(entry) ? 30 : (entry.duration ?? 30);
+        const bpMode = !Array.isArray(entry) && entry.bodypicMode === 'boutinela';
+
+        const row = document.createElement('div');
+        row.className = 'session-row';
+        row.innerHTML = `
+          <div>
+            <div class="session-title">${name} ${bpMode ? '<span style="color:#ff85c2; font-size:11px;">[+ Boutinelas]</span>' : ''}</div>
+            <div class="session-sub">${urls.length} CAM • Meta: ${dur === 0 ? t('freeShort') : dur + ' min'}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-accent">${t('btnLoadStart')}</button>
+            <button class="btn btn-danger">✕</button>
+          </div>
+        `;
+        const btns = row.querySelectorAll('button');
+        btns[0].onclick = async () => {
+          clearAll(false);
+          urls.forEach(u => createVideoCard(u, false));
+          autoSaveUrls();
+          resetSessionTracking(dur);
+          closeModal('assistantModal');
+          if (bpMode) await triggerBoutinelasRandom();
+        };
+        btns[1].onclick = () => {
+          delete sessions[name];
+          localStorage.setItem('gc_sessions', JSON.stringify(sessions));
+          refreshAssistantBadges();
+          renderSavedSessions();
+        };
+        container.appendChild(row);
+      });
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      const history = JSON.parse(localStorage.getItem('gc_history') || '[]');
+
+      document.getElementById('kpiTotalSessions').innerText = history.length;
+      const totalEdges = history.reduce((acc, h) => acc + (h.edges || 0), 0);
+      const totalSec = history.reduce((acc, h) => acc + (h.seconds || 0), 0);
+      document.getElementById('kpiTotalEdges').innerText = totalEdges;
+      document.getElementById('kpiTotalMinutes').innerText = Math.round(totalSec / 60) + 'm';
+
+      container.innerHTML = history.length === 0
+        ? `<p style="color:var(--text-muted); font-size:12px;">${t('noHistory')}</p>`
+        : '';
+
+      history.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'session-row';
+        const edgesDetail = item.edgeTimes && item.edgeTimes.length > 0
+          ? ` (${item.edgeTimes.join(', ')})`
+          : '';
+        const climaxesCount = typeof item.climaxes === 'number' ? item.climaxes : 1;
+        row.innerHTML = `
+          <div>
+            <div class="session-title">${item.duration} • Edges: ${item.edges}${edgesDetail} • Clímax: ${climaxesCount}</div>
+            <div class="session-sub">${item.date} • Meta: ${item.target} • ${item.screens} CAM</div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('gc_history');
+      refreshAssistantBadges();
+      renderHistory();
+    }
+
+    // ================= SMART URL CONVERTER =================
+    function smartConvertUrl(raw) {
+      let url = raw.trim();
+
+      const iframeMatch = url.match(/src=["']([^"']+)["']/i);
+      if (iframeMatch && iframeMatch[1]) url = iframeMatch[1];
+
+      const epMatch = url.match(/eporner\.com\/(?:video-|hd-porn\/)([a-zA-Z0-9]+)/i);
+      if (epMatch) return `https://www.eporner.com/embed/${epMatch[1]}/`;
+
+      const sbMatch = url.match(/spankbang\.com\/([a-zA-Z0-9]+)\/(?:video|play|embed)/i);
+      if (sbMatch) return `https://spankbang.com/${sbMatch[1]}/embed/`;
+
+      const phMatch = url.match(/pornhub\.com\/view_video\.php\?viewkey=([a-zA-Z0-9]+)/i);
+      if (phMatch) return `https://www.pornhub.com/embed/${phMatch[1]}`;
+
+      const xvMatch = url.match(/xvideos\.com\/video\.?([a-zA-Z0-9]+)/i);
+      if (xvMatch) return `https://www.xvideos.com/embedframe/${xvMatch[1]}`;
+
+      const rgMatch = url.match(/redgifs\.com\/watch\/([a-zA-Z0-9]+)/i);
+      if (rgMatch) return `https://www.redgifs.com/ifr/${rgMatch[1]}`;
+
+      const xhMatch = url.match(/xhamster\.com\/videos\/[^/?#]+-([a-zA-Z0-9]+)(?:[?#]|$)/i);
+      if (xhMatch) return `https://xhamster.com/embed/${xhMatch[1]}`;
+
+      if (url.includes('youtube.com/watch') || url.includes('youtu.be/')) {
+        const ytId = url.includes('v=') ? url.split('v=')[1].split('&')[0] : url.split('youtu.be/')[1].split('?')[0];
+        return `https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}`;
+      }
+
+      return url;
+    }
+
+    function getHostname(url) {
+      try {
+        if (url.startsWith('blob:')) return 'PC LOCAL';
+        return new URL(url).hostname.replace(/^www\./, '').toUpperCase();
+      } catch {
+        return 'WEB';
+      }
+    }
+
+    // ================= VIDEO STAGE & CARDS =================
+    urlInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addFromInput();
+    });
+
+    function addFromInput() {
+      const urls = parseRawVideoInputs(urlInput.value);
+      if (urls.length === 0) return;
+      urls.forEach(u => createVideoCard(u, false));
+      autoSaveUrls();
+      urlInput.value = '';
+      if (!sessionRunning) sessionRunning = true;
+    }
+
+    function handleLocalVideos(event) {
+      const files = Array.from(event.target.files);
+      files.forEach(file => {
+        if (file.type.startsWith('video/')) {
+          createVideoCard(URL.createObjectURL(file), false);
+        }
+      });
+      if (files.length > 0 && !sessionRunning) sessionRunning = true;
+      event.target.value = '';
+    }
+
+    grid.addEventListener('dragover', (e) => {
+      if (e.dataTransfer.types.includes('Files')) {
+        e.preventDefault();
+        grid.classList.add('drag-file-active');
+      }
+    });
+    grid.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget === null) grid.classList.remove('drag-file-active');
+    });
+    grid.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        e.preventDefault();
+        grid.classList.remove('drag-file-active');
+        Array.from(e.dataTransfer.files).forEach(file => {
+          if (file.type.startsWith('video/')) {
+            createVideoCard(URL.createObjectURL(file), false);
+          }
+        });
+        if (!sessionRunning) sessionRunning = true;
+      }
+    });
+
+    function updateScreenCounter() {
+      const cards = grid.querySelectorAll('.video-card');
+      document.getElementById('screenCountBadge').innerText = `${cards.length} CAM`;
+      cards.forEach((c, i) => {
+        const pill = c.querySelector('.card-status-pill');
+        if (pill) pill.innerText = `#${i + 1} • ${getHostname(c.dataset.url)}`;
+      });
+    }
+
+    function createVideoCard(url, saveToStorage = true) {
+      emptyMsg.style.display = 'none';
+      const isDirectVideo = url.includes('.m3u8') || url.startsWith('blob:') || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url);
+
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      card.dataset.url = url;
+      card.draggable = true;
+
+      card.addEventListener('dragstart', (e) => {
+        draggedCard = card;
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragover', (e) => {
+        if (draggedCard && draggedCard !== card) {
+          e.preventDefault();
+          card.classList.add('drag-over-card');
+        }
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over-card'));
+      card.addEventListener('drop', (e) => {
+        card.classList.remove('drag-over-card');
+        if (draggedCard && draggedCard !== card) {
+          e.preventDefault();
+          e.stopPropagation();
+          const allCards = Array.from(grid.querySelectorAll('.video-card'));
+          if (allCards.indexOf(draggedCard) < allCards.indexOf(card)) card.after(draggedCard);
+          else card.before(draggedCard);
+          updateScreenCounter();
+          autoSaveUrls();
+        }
+        draggedCard = null;
+      });
+
+      const statusPill = document.createElement('div');
+      statusPill.className = 'card-status-pill';
+      statusPill.innerText = getHostname(url);
+      card.appendChild(statusPill);
+
+      const hudTop = document.createElement('div');
+      hudTop.className = 'card-hud-top';
+
+      const topLeft = document.createElement('div');
+      topLeft.className = 'hud-cluster';
+
+      const dragBtn = document.createElement('div');
+      dragBtn.className = 'hud-btn hud-drag-handle';
+      dragBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>`;
+
+      const focusBtn = document.createElement('button');
+      focusBtn.className = 'hud-btn';
+      focusBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Focus`;
+      focusBtn.onclick = () => toggleFocusCard(card);
+
+      topLeft.append(dragBtn, focusBtn);
+
+      const topRight = document.createElement('div');
+      topRight.className = 'hud-cluster';
+
+      const mirrorBtn = document.createElement('button');
+      mirrorBtn.className = 'hud-btn';
+      mirrorBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`;
+      mirrorBtn.onclick = () => {
+        const media = card.querySelector('video, iframe');
+        if (media) media.classList.toggle('mirrored');
+        mirrorBtn.classList.toggle('active');
+      };
+
+      const maxBtn = document.createElement('button');
+      maxBtn.className = 'hud-btn';
+      maxBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>`;
+      maxBtn.onclick = () => card.classList.toggle('fullscreen-card');
+
+      const reloadBtn = document.createElement('button');
+      reloadBtn.className = 'hud-btn';
+      reloadBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`;
+      reloadBtn.onclick = () => {
+        const m = card.querySelector('video, iframe');
+        if (m) m.src = m.src;
+      };
+
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'hud-btn';
+      closeBtn.innerText = '✕';
+      closeBtn.onclick = () => {
+        card.remove();
+        updateAutoGrid();
+        updateScreenCounter();
+        autoSaveUrls();
+        if (grid.querySelectorAll('.video-card').length === 0) emptyMsg.style.display = 'flex';
+      };
+
+      topRight.append(mirrorBtn, maxBtn, reloadBtn, closeBtn);
+      hudTop.append(topLeft, topRight);
+      card.appendChild(hudTop);
+
+      if (isDirectVideo) {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.autoplay = true;
+        video.loop = true;
+
+        if (url.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
+          const hls = new Hls();
+          hls.loadSource(url);
+          hls.attachMedia(video);
+        } else {
+          video.src = url;
+        }
+        card.appendChild(video);
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = url;
+        iframe.allow = "autoplay; fullscreen; encrypted-media";
+        iframe.setAttribute('allowfullscreen', 'true');
+        card.appendChild(iframe);
+      }
+
+      grid.appendChild(card);
+      updateAutoGrid();
+      updateScreenCounter();
+      if (saveToStorage) autoSaveUrls();
+    }
+
+    function toggleFocusCard(card) {
+      const wasFocused = card.classList.contains('focused');
+      document.querySelectorAll('.video-card').forEach(c => c.classList.remove('focused'));
+      if (!wasFocused) {
+        card.classList.add('focused');
+        const currentLayout = document.getElementById('layoutSelect').value;
+        if (currentLayout !== 'grid-focus' && currentLayout !== 'grid-cinema') {
+          document.getElementById('layoutSelect').value = 'grid-focus';
+          grid.className = 'stage-container grid-focus';
+        }
+      } else {
+        document.getElementById('layoutSelect').value = 'auto';
+        updateAutoGrid();
+      }
+    }
+
+    function updateAutoGrid() {
+      const layout = document.getElementById('layoutSelect').value;
+      if (layout !== 'auto') return;
+      const count = grid.querySelectorAll('.video-card').length;
+      grid.className = 'stage-container';
+      if (count <= 1) grid.classList.add('grid-1');
+      else if (count <= 4) grid.classList.add('grid-2');
+      else if (count <= 9) grid.classList.add('grid-3');
+      else grid.classList.add('grid-4');
+    }
+
+    function changeLayout() {
+      const layout = document.getElementById('layoutSelect').value;
+      if (layout === 'auto') {
+        updateAutoGrid();
+      } else {
+        grid.className = 'stage-container ' + layout;
+        if ((layout === 'grid-focus' || layout === 'grid-cinema') && !grid.querySelector('.focused')) {
+          const first = grid.querySelector('.video-card');
+          if (first) first.classList.add('focused');
+        }
+      }
+    }
+
+    function clearAll(removeStorage = true) {
+      grid.querySelectorAll('.video-card').forEach(c => c.remove());
+      emptyMsg.style.display = 'flex';
+      updateScreenCounter();
+      if (removeStorage) localStorage.removeItem('gc_autosave');
+    }
+
+    function getActiveRemoteUrls() {
+      return Array.from(grid.querySelectorAll('.video-card'))
+        .map(c => c.dataset.url)
+        .filter(u => u && !u.startsWith('blob:'));
+    }
+
+    function autoSaveUrls() {
+      localStorage.setItem('gc_autosave', JSON.stringify(getActiveRemoteUrls()));
+    }
+
+    // ================= AUTO-FOCUS & 4-EDGE BPM PULSE =================
+    function toggleAutoFocus() {
+      const btn = document.getElementById('autoFocusBtn');
+      if (autoFocusTimer) {
+        clearInterval(autoFocusTimer);
+        autoFocusTimer = null;
+        btn.innerText = 'Off';
+        btn.classList.remove('btn-active');
+      } else {
+        const sec = Math.max(4, parseInt(document.getElementById('autoFocusSec').value) || 15);
+        btn.innerText = 'On';
+        btn.classList.add('btn-active');
+        let idx = 0;
+        autoFocusTimer = setInterval(() => {
+          const cards = Array.from(grid.querySelectorAll('.video-card'));
+          if (cards.length < 2) return;
+          idx = (idx + 1) % cards.length;
+          cards.forEach(c => c.classList.remove('focused'));
+          cards[idx].classList.add('focused');
+          if (document.getElementById('layoutSelect').value === 'auto') {
+            document.getElementById('layoutSelect').value = 'grid-focus';
+            grid.className = 'stage-container grid-focus';
+          }
+        }, sec * 1000);
+      }
+    }
+
+    function toggleBpmPulse() {
+      bpmActive = !bpmActive;
+      const btn = document.getElementById('bpmBtn');
+      btn.innerText = bpmActive ? 'On' : 'Off';
+      btn.classList.toggle('btn-active', bpmActive);
+      document.body.classList.toggle('bpm-active', bpmActive);
+      updateBpmRate();
+    }
+
+    function updateBpmRate() {
+      const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput').value) || 110));
+      document.documentElement.style.setProperty('--bpm-duration', (60 / bpm).toFixed(3) + 's');
+    }
+
+    // ================= DUAL PHRASES & OVERLAYS (MAIN + CAROUSEL) =================
+    function startMainMessageLoop() {
+      if (mainMsgInterval) clearInterval(mainMsgInterval);
+      showMainMessage();
+      mainMsgInterval = setInterval(() => {
+        mainMsgIndex = (mainMsgIndex + 1) % mainMessages.length;
+        showMainMessage();
+      }, mainMsgSpeed * 1000);
+    }
+
+    function showMainMessage() {
+      if (!mainMessages.length) return;
+      const text = mainMessages[mainMsgIndex];
+      const ticker = document.getElementById('rotatingMessage');
+      const overlayText = document.getElementById('centerOverlayText');
+
+      ticker.style.opacity = 0;
+      setTimeout(() => {
+        ticker.innerText = text;
+        ticker.style.opacity = 1;
+      }, 240);
+
+      if (mainOverlayEnabled) {
+        overlayText.style.opacity = 0;
+        overlayText.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          overlayText.innerText = text;
+          overlayText.style.opacity = 0.9;
+          overlayText.style.transform = 'scale(1)';
+        }, 260);
+      }
+    }
+
+    function toggleMainOverlay() {
+      mainOverlayEnabled = !mainOverlayEnabled;
+      const overlay = document.getElementById('centerOverlay');
+      const btn = document.getElementById('mainOverlayBtn');
+      const label = document.getElementById('mainOverlayLabel');
+
+      overlay.style.display = mainOverlayEnabled ? 'flex' : 'none';
+      btn.classList.toggle('btn-active', mainOverlayEnabled);
+      label.innerText = mainOverlayEnabled ? 'Overlay: On' : 'Overlay: Off';
+      if (mainOverlayEnabled) showMainMessage();
+    }
+
+    function startCarouselMessageLoop() {
+      if (carouselMsgInterval) clearInterval(carouselMsgInterval);
+      showCarouselMessage();
+      carouselMsgInterval = setInterval(() => {
+        carouselMsgIndex = (carouselMsgIndex + 1) % carouselMessages.length;
+        showCarouselMessage();
+      }, carouselMsgSpeed * 1000);
+    }
+
+    function showCarouselMessage() {
+      if (!carouselMessages.length) return;
+      const text = carouselMessages[carouselMsgIndex];
+      const el = document.getElementById('carouselOverlayText');
+      if (!carouselOverlayEnabled) {
+        el.innerText = text;
+        return;
+      }
+      el.style.opacity = 0;
+      el.style.transform = 'translateY(4px)';
+      setTimeout(() => {
+        el.innerText = text;
+        el.style.opacity = 0.95;
+        el.style.transform = 'translateY(0)';
+      }, 220);
+    }
+
+    function toggleCarouselOverlay() {
+      carouselOverlayEnabled = !carouselOverlayEnabled;
+      const box = document.getElementById('carouselOverlayBox');
+      const btn = document.getElementById('carouselOverlayBtn');
+      box.classList.toggle('active', carouselOverlayEnabled);
+      btn.classList.toggle('active', carouselOverlayEnabled);
+      btn.innerText = carouselOverlayEnabled ? 'Txt: On' : 'Txt: Off';
+      if (carouselOverlayEnabled) showCarouselMessage();
+    }
+
+    function openMsgModal(target = 'main') {
+      editingMsgTarget = target;
+      if (target === 'carousel') {
+        document.getElementById('msgModalTitle').innerText = currentLang === 'en' ? 'Bodypics Carousel Phrases' : 'Frases del Carrusel de Bodypics';
+        document.getElementById('messagesInput').value = carouselMessages.join('\n');
+        document.getElementById('msgSpeedInput').value = carouselMsgSpeed;
+      } else {
+        document.getElementById('msgModalTitle').innerText = currentLang === 'en' ? 'Main Ticker & Overlay Phrases' : 'Frases Principales & Overlay';
+        document.getElementById('messagesInput').value = mainMessages.join('\n');
+        document.getElementById('msgSpeedInput').value = mainMsgSpeed;
+      }
+      document.getElementById('msgModal').classList.add('open');
+    }
+
+    function saveMessages() {
+      const raw = document.getElementById('messagesInput').value;
+      const list = raw.split('\n').map(m => m.trim()).filter(Boolean);
+      const speed = Math.max(1, Math.min(60, parseInt(document.getElementById('msgSpeedInput').value) || 5));
+      if (list.length > 0) {
+        if (editingMsgTarget === 'carousel') {
+          carouselMessages = list;
+          carouselMsgSpeed = speed;
+          localStorage.setItem('gc_carousel_messages', JSON.stringify(list));
+          localStorage.setItem('gc_carousel_msg_speed', speed);
+          carouselMsgIndex = 0;
+          startCarouselMessageLoop();
+        } else {
+          mainMessages = list;
+          mainMsgSpeed = speed;
+          localStorage.setItem('gc_messages', JSON.stringify(list));
+          localStorage.setItem('gc_msg_speed', speed);
+          mainMsgIndex = 0;
+          startMainMessageLoop();
+        }
+        showToast(currentLang === 'en' ? 'Phrases updated' : 'Frases actualizadas');
+      }
+      closeModal('msgModal');
+    }
+
+    // ================= JSON BACKUP =================
+    function exportBackupJson() {
+      const backup = {
+        version: 9,
+        lang: currentLang,
+        userName,
+        title: localStorage.getItem('gc_title') || 'GOONCAVE',
+        mainMessages,
+        mainMsgSpeed,
+        carouselMessages,
+        carouselMsgSpeed,
+        sessions: JSON.parse(localStorage.getItem('gc_sessions') || '{}'),
+        history: JSON.parse(localStorage.getItem('gc_history') || '[]')
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `gooncave_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast(currentLang === 'en' ? 'JSON backup exported' : 'Respaldo JSON exportado');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.userName) {
+            userName = data.userName;
+            localStorage.setItem('gc_username', userName);
+            applyUserNameUI();
+          }
+          if (data.title) {
+            localStorage.setItem('gc_title', data.title);
+            document.getElementById('brandTitle').innerText = data.title;
+          }
+          if (Array.isArray(data.mainMessages)) {
+            mainMessages = data.mainMessages;
+            localStorage.setItem('gc_messages', JSON.stringify(mainMessages));
+          }
+          if (Array.isArray(data.carouselMessages)) {
+            carouselMessages = data.carouselMessages;
+            localStorage.setItem('gc_carousel_messages', JSON.stringify(carouselMessages));
+          }
+          if (data.sessions) localStorage.setItem('gc_sessions', JSON.stringify(data.sessions));
+          if (data.history) localStorage.setItem('gc_history', JSON.stringify(data.history));
+
+          startMainMessageLoop();
+          startCarouselMessageLoop();
+          refreshAssistantBadges();
+          renderSavedSessions();
+          renderHistory();
+          showToast(currentLang === 'en' ? 'Backup restored' : 'Respaldo restaurado');
+        } catch {
+          showToast(currentLang === 'en' ? 'Invalid JSON file' : 'Archivo JSON inválido');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // ================= MODALS, SHORTCUTS & PANIC =================
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const openModals = document.querySelectorAll('.modal-backdrop.open');
+        if (openModals.length > 0 && !panicActive) {
+          openModals.forEach(m => m.classList.remove('open'));
+          return;
+        }
+        togglePanic();
+        return;
+      }
+
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'h') toggleFullUI();
+      else if (key === 'e') registerEdge();
+      else if (key === 'arrowright') nextCarouselPhoto();
+      else if (key === 'arrowleft') prevCarouselPhoto();
+      else if (key === 'f') {
+        const fs = document.querySelector('.video-card.fullscreen-card');
+        if (fs) fs.classList.remove('fullscreen-card');
+      }
+    });
+
+    function toggleFullUI() {
+      uiHidden = !uiHidden;
+      document.getElementById('topHeader').style.display = uiHidden ? 'none' : 'flex';
+      document.getElementById('topToolbar').style.display = uiHidden ? 'none' : 'flex';
+      document.getElementById('sessionBar').style.display = uiHidden ? 'none' : 'flex';
+      document.getElementById('unhidePullTab').style.display = uiHidden ? 'flex' : 'none';
+      if (uiHidden) document.getElementById('fxFloatingPanel').classList.remove('open');
+    }
+
+    function togglePanic() {
+      panicActive = !panicActive;
+      const panicScreen = document.getElementById('panicScreen');
+      const favicon = document.getElementById('dynamicFavicon');
+
+      if (panicActive) {
+        document.querySelectorAll('video').forEach(v => { v.pause(); v.muted = true; });
+        document.querySelectorAll('iframe').forEach(ifr => {
+          if (ifr.src && ifr.src !== 'about:blank') ifr.src = 'about:blank';
+        });
+        if (audioCtx && fxMasterGain) {
+          fxMasterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+        document.getElementById('fxFloatingPanel').classList.remove('open');
+
+        panicScreen.classList.add('active');
+        document.title = currentLang === 'en' ? "Q4 Executive Report - Google Docs" : "Informe Ejecutivo Q4 - Documentos de Google";
+        favicon.href = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%231a73e8'/><path d='M8 10h16v2H8zm0 5h16v2H8zm0 5h10v2H8z' fill='white'/></svg>";
+      } else {
+        panicScreen.classList.remove('active');
+        const brand = localStorage.getItem('gc_title') || 'GOONCAVE';
+        document.title = brand + " // Session Experience";
+        favicon.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 140'%3E%3Cg stroke='%230b0b10' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='64' cy='76' rx='46' ry='52' transform='rotate(-8 64 76)' fill='%23ffffff'/%3E%3Cellipse cx='154' cy='76' rx='45' ry='50' transform='rotate(8 154 76)' fill='%23ffffff'/%3E%3Cpath d='M36 68 A24 24 0 0 0 84 68 Z' fill='%231877d2'/%3E%3Ccircle cx='60' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='53' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M128 68 A24 24 0 0 0 176 68 Z' fill='%231877d2'/%3E%3Ccircle cx='152' cy='68' r='10' fill='%23081226' stroke='none'/%3E%3Ccircle cx='145' cy='73' r='4.5' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M22 86 L36 81 L40 90 L50 85' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M84 118 L82 104 L91 98 L87 88' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M132 116 L136 102 L127 96 L133 86' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M194 86 L180 82 L177 92 L166 87' fill='none' stroke='%23e11d48' stroke-width='3.5'/%3E%3Cpath d='M20 66 Q64 62 109 68 C104 34 82 22 60 24 C36 26 22 44 20 66 Z' fill='%23f4b592'/%3E%3Cpath d='M110 68 Q154 62 198 66 C196 44 182 26 158 24 C136 22 115 34 110 68 Z' fill='%23f4b592'/%3E%3Cpath d='M8 54 Q52 46 86 16 L102 26 Q62 56 8 54 Z' fill='%230b0b10' stroke='none'/%3E%3Cpath d='M210 54 Q166 46 132 18 L116 28 Q156 56 210 54 Z' fill='%230b0b10' stroke='none'/%3E%3C/g%3E%3C/svg%3E";
+
+        document.querySelectorAll('.video-card').forEach(c => {
+          const ifr = c.querySelector('iframe');
+          if (ifr) ifr.src = c.dataset.url;
+          const v = c.querySelector('video');
+          if (v) v.muted = false;
+        });
+
+        if (audioCtx && fxMasterGain && currentFxMode !== 'off') {
+          fxMasterGain.gain.setTargetAtTime(fxVolume, audioCtx.currentTime, 0.2);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

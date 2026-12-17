@@ -2,8 +2,56 @@ const BODYPICS_SHEET_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vShTtTtDpMYbnYYQqieVlkaxa9dQzMT2s0ipyfHvc4R-7ZLQxdYU6dKhMmn-W2PKogMDG2P4W9tVciG/pub?output=csv';
 
 let sheetCategories = {}; // { "Categoria": ["url1", "url2", ...] }
-let activeSheetCategory = 'ALL';
-let localPreviewFiles = []; // [{ url, name }]
+let cachedBoutinelaUrls = []; // Lista plana de todas las URLs online
+
+// Estado en vivo independiente para cada galería lateral
+const galleryState = {
+  left: {
+    mode: 'none', // 'none' | 'sheet' | 'local'
+    category: 'ALL',
+    photos: [],
+    index: 0,
+    playing: true,
+    speedSec: 5,
+    timer: null
+  },
+  right: {
+    mode: 'none',
+    category: 'ALL',
+    photos: [],
+    index: 0,
+    playing: true,
+    speedSec: 5,
+    timer: null
+  }
+};
+
+// Estado de configuración en el Asistente (Paso 3)
+const wizardBpState = {
+  left: {
+    mode: 'none', // 'none' | 'sheet' | 'local'
+    category: 'ALL',
+    localFiles: [] // [{ url, name }]
+  },
+  right: {
+    mode: 'none',
+    category: 'ALL',
+    localFiles: []
+  }
+};
+
+// Estado del modal de Bodypics
+let modalTargetSide = 'left';
+let modalSheetCategory = 'ALL';
+let modalLocalFiles = []; // [{ url, name }]
+
+function bpSideCap(side) {
+  return side === 'right' ? 'Right' : 'Left';
+}
+
+function bpIsEn() {
+  return typeof currentLang !== 'undefined' && currentLang === 'en';
+}
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -43,7 +91,6 @@ function parseCSV(text) {
   return rows;
 }
 
-// Textos bilingües exclusivos del modal de Bodypics
 function bpText(key, a, b) {
   const es = {
     syncing: 'Sincronizando base de datos...',
@@ -51,14 +98,22 @@ function bpText(key, a, b) {
     err: `<span style="color:#fca5a5;">Error al conectar con Google Sheets. Verifica que siga publicado.</span>`,
     allCat: 'TODAS',
     photosCount: (n) => `${n} foto${n === 1 ? '' : 's'}`,
-    loadedToast: (n, name) => `Cargadas ${n} fotos (${name})`,
+    loadedToast: (n, name, side) => `${side === 'right' ? 'BP Der' : 'BP Izq'}: ${n} fotos (${name})`,
     noUrls: 'No se encontraron URLs de imágenes en tu Google Sheet',
     loadingProg: (l, t, p) => `Cargando ${l} / ${t} (${p}%)`,
-    useLocalBtn: (n) => `▶ Usar estas ${n} fotos en el carrusel`,
+    useLocalBtn: (n, side) => `▶ Usar estas ${n} fotos en ${side === 'right' ? 'BP Der' : 'BP Izq'}`,
     onlyImg: 'Arrastra solo archivos de imagen (.jpg, .png, .webp, .gif)',
-    localLoaded: (n) => `${n} bodypics locales cargadas`,
+    localLoaded: (n, side) => `${side === 'right' ? 'BP Der' : 'BP Izq'}: ${n} fotos locales cargadas`,
+    localWizAdded: (n, side) => `${side === 'right' ? 'BP Der' : 'BP Izq'}: +${n} foto${n === 1 ? '' : 's'} local${n === 1 ? '' : 'es'}`,
     removeTitle: 'Quitar',
-    online: 'Online'
+    online: 'Online',
+    modalLeft: 'Carrusel de Bodypics • Izquierda',
+    modalRight: 'Carrusel de Bodypics • Derecha',
+    sideLeftShort: 'IZQ',
+    sideRightShort: 'DER',
+    wizNone: 'Sin configurar (usa una categoría o sube fotos de tu PC)',
+    wizSheet: (cat, n) => `Categoría online: ${cat} (${n} fotos)`,
+    wizLocal: (n) => `Fotos locales de tu PC (${n} cargadas)`
   };
   const en = {
     syncing: 'Syncing database...',
@@ -66,46 +121,93 @@ function bpText(key, a, b) {
     err: `<span style="color:#fca5a5;">Error connecting to Google Sheets. Check publish settings.</span>`,
     allCat: 'ALL',
     photosCount: (n) => `${n} photo${n === 1 ? '' : 's'}`,
-    loadedToast: (n, name) => `Loaded ${n} photos (${name})`,
+    loadedToast: (n, name, side) => `${side === 'right' ? 'BP Right' : 'BP Left'}: ${n} photos (${name})`,
     noUrls: 'No image URLs found in your Google Sheet',
     loadingProg: (l, t, p) => `Loading ${l} / ${t} (${p}%)`,
-    useLocalBtn: (n) => `▶ Use these ${n} photos in carousel`,
+    useLocalBtn: (n, side) => `▶ Use these ${n} photos on ${side === 'right' ? 'BP Right' : 'BP Left'}`,
     onlyImg: 'Drop image files only (.jpg, .png, .webp, .gif)',
-    localLoaded: (n) => `${n} local bodypics loaded`,
+    localLoaded: (n, side) => `${side === 'right' ? 'BP Right' : 'BP Left'}: ${n} local photos loaded`,
+    localWizAdded: (n, side) => `${side === 'right' ? 'BP Right' : 'BP Left'}: +${n} local photo${n === 1 ? '' : 's'}`,
     removeTitle: 'Remove',
-    online: 'Online'
+    online: 'Online',
+    modalLeft: 'Bodypics Carousel • Left',
+    modalRight: 'Bodypics Carousel • Right',
+    sideLeftShort: 'LEFT',
+    sideRightShort: 'RIGHT',
+    wizNone: 'Not configured (pick a category or drop PC photos)',
+    wizSheet: (cat, n) => `Online category: ${cat} (${n} photos)`,
+    wizLocal: (n) => `Local PC photos (${n} loaded)`
   };
-  const dict = currentLang === 'en' ? en : es;
+  const dict = bpIsEn() ? en : es;
   const val = dict[key];
-  return typeof val === 'function' ? val(a, b) : (val || key);
+  return typeof val === 'function' ? val(a, b, arguments[3]) : (val || key);
 }
 
+function getSheetUrlsForCategory(catName) {
+  if (!catName || catName === 'ALL') return Object.values(sheetCategories).flat();
+  return sheetCategories[catName] || [];
+}
+
+function isUrlInUse(url) {
+  if (galleryState.left.photos.includes(url)) return true;
+  if (galleryState.right.photos.includes(url)) return true;
+  if (wizardBpState.left.localFiles.some(f => f.url === url)) return true;
+  if (wizardBpState.right.localFiles.some(f => f.url === url)) return true;
+  if (modalLocalFiles.some(f => f.url === url)) return true;
+  return false;
+}
+
+function safeRevokeObjectUrl(url) {
+  if (url && url.startsWith('blob:') && !isUrlInUse(url)) {
+    try { URL.revokeObjectURL(url); } catch (e) {}
+  }
+}
+
+// --- IDIOMA Y UI DEL MODAL ---
 function applyBodypicsModalLanguage() {
-  const isEn = currentLang === 'en';
-  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+  const isEn = bpIsEn();
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.innerText = text;
+  };
   setText('bpOnlineTitle', isEn ? '🔥 Online Database (Google Sheet)' : '🔥 Base de Datos Online (Google Sheet)');
   setText('bpRefreshBtn', isEn ? '↻ Refresh' : '↻ Actualizar');
   setText('bpLocalTitle', isEn ? '📁 Photos from my Computer' : '📁 Fotos desde mi Computador');
   setText('bpDropTitle', isEn ? 'Drag & drop photos here or click to browse' : 'Arrastra tus fotos aquí o haz clic para buscar');
   setText('bpDropSub', isEn ? 'Supports JPG, PNG, WEBP, GIF (multiple files)' : 'Soporta JPG, PNG, WEBP, GIF (múltiples archivos)');
+  setText('bpTargetLeftBtn', bpText('sideLeftShort'));
+  setText('bpTargetRightBtn', bpText('sideRightShort'));
+  setText('bpModalTitleText', modalTargetSide === 'right' ? bpText('modalRight') : bpText('modalLeft'));
+
   const launchBtn = document.getElementById('launchLocalPhotosBtn');
-  if (launchBtn && localPreviewFiles.length > 0) {
-    launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
+  if (launchBtn && modalLocalFiles.length > 0) {
+    launchBtn.innerText = bpText('useLocalBtn', modalLocalFiles.length, modalTargetSide);
   }
+  updateBoutinelaCacheUI();
+  updateWizardBodypicUI('left');
+  updateWizardBodypicUI('right');
 }
 
+function updateBoutinelaCacheUI() {
+  const count = cachedBoutinelaUrls.length;
+  const badge = document.getElementById('boutinelaCacheBadge');
+  if (badge) badge.innerText = count > 0 ? bpText('photosCount', count) : bpText('online');
+}
+
+// --- CARGA DESDE GOOGLE SHEETS ---
 async function fetchBodypicsFromSheet(forceRefresh = false) {
   applyBodypicsModalLanguage();
   const statusEl = document.getElementById('sheetDbStatus');
   if (!forceRefresh && Object.keys(sheetCategories).length > 0) {
-    renderSheetCategoryChips();
+    renderAllCategoryPickers();
     return sheetCategories;
   }
 
   if (statusEl) statusEl.innerText = bpText('syncing');
 
   try {
-    const url = BODYPICS_SHEET_CSV_URL + '&t=' + Date.now();
+    const sep = BODYPICS_SHEET_CSV_URL.includes('?') ? '&' : '?';
+    const url = BODYPICS_SHEET_CSV_URL + sep + 't=' + Date.now();
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const csvText = await res.text();
@@ -131,8 +233,10 @@ async function fetchBodypicsFromSheet(forceRefresh = false) {
 
     sheetCategories = categories;
     cachedBoutinelaUrls = Object.values(categories).flat();
-    renderSheetCategoryChips();
+    renderAllCategoryPickers();
     updateBoutinelaCacheUI();
+    updateWizardBodypicUI('left');
+    updateWizardBodypicUI('right');
 
     if (statusEl) statusEl.innerHTML = bpText('ready', totalCount, Object.keys(categories).length);
     return categories;
@@ -143,91 +247,254 @@ async function fetchBodypicsFromSheet(forceRefresh = false) {
   }
 }
 
-function renderSheetCategoryChips() {
-  const container = document.getElementById('sheetCategoryChips');
-  if (!container) return;
-  const catNames = Object.keys(sheetCategories);
-  if (catNames.length === 0) {
-    container.innerHTML = '';
-    return;
-  }
-
-  const total = cachedBoutinelaUrls.length;
-  const allThumb = cachedBoutinelaUrls[0] || '';
-
-  let html = `
-    <div class="bp-cat-card ${activeSheetCategory === 'ALL' ? 'active' : ''}" onclick="selectSheetCategory('ALL')">
-      <img src="${allThumb}" alt="ALL" loading="lazy" onerror="this.style.opacity=0.15">
-      <div class="bp-cat-card-overlay">
-        <div class="bp-cat-card-name">${bpText('allCat')}</div>
-        <div class="bp-cat-card-count">${bpText('photosCount', total)}</div>
-      </div>
-    </div>
-  `;
-
-  catNames.forEach(name => {
-    const urls = sheetCategories[name];
-    const thumb = urls[0] || '';
-    const safeName = name.replace(/'/g, "\\'");
-    html += `
-      <div class="bp-cat-card ${activeSheetCategory === name ? 'active' : ''}" onclick="selectSheetCategory('${safeName}')">
-        <img src="${thumb}" alt="${name}" loading="lazy" onerror="this.style.opacity=0.15">
-        <div class="bp-cat-card-overlay">
-          <div class="bp-cat-card-name">${name}</div>
-          <div class="bp-cat-card-count">${bpText('photosCount', urls.length)}</div>
-        </div>
-      </div>
-    `;
-  });
-
-  container.innerHTML = html;
-}
-
-function selectSheetCategory(catName) {
-  activeSheetCategory = catName;
-  renderSheetCategoryChips();
-  const urls = catName === 'ALL' ? Object.values(sheetCategories).flat() : (sheetCategories[catName] || []);
-  if (urls.length > 0) {
-    bodypicMode = 'boutinela';
-    carouselPhotos = shuffleArray(urls);
-    carouselIndex = 0;
-    openBodypicSidebar();
-    renderCurrentCarouselPhoto();
-    startCarouselTimer();
-    const label = catName === 'ALL' ? bpText('allCat') : catName;
-    showToast(bpText('loadedToast', urls.length, label));
-  }
-}
-
-function updateBoutinelaCacheUI() {
-  const count = cachedBoutinelaUrls.length;
-  const badge = document.getElementById('boutinelaCacheBadge');
-  if (badge) badge.innerText = count > 0 ? bpText('photosCount', count) : bpText('online');
-}
-
 async function loadBoutinelaUrlsFromDB() {
   await fetchBodypicsFromSheet(false);
   return cachedBoutinelaUrls;
 }
 
-async function triggerBoutinelasRandom() {
-  await fetchBodypicsFromSheet(true);
-  if (cachedBoutinelaUrls.length === 0) {
-    showToast(bpText('noUrls'));
-    return;
-  }
-  selectSheetCategory(activeSheetCategory);
-  closeModal('bodypicsModal');
+// Renderizado seguro (sin problemas con comillas en nombres de categoría)
+function renderCategoryCards(container, activeCat, onSelect) {
+  if (!container) return;
+  container.innerHTML = '';
+  const catNames = Object.keys(sheetCategories);
+  if (catNames.length === 0) return;
+
+  const makeCard = (catKey, label, count, thumbUrl) => {
+    const card = document.createElement('div');
+    card.className = 'bp-cat-card' + (activeCat === catKey ? ' active' : '');
+    card.addEventListener('click', () => onSelect(catKey));
+
+    const img = document.createElement('img');
+    img.src = thumbUrl || '';
+    img.alt = label;
+    img.loading = 'lazy';
+    img.onerror = () => { img.style.opacity = '0.15'; };
+
+    const overlay = document.createElement('div');
+    overlay.className = 'bp-cat-card-overlay';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'bp-cat-card-name';
+    nameEl.textContent = label;
+
+    const countEl = document.createElement('div');
+    countEl.className = 'bp-cat-card-count';
+    countEl.textContent = bpText('photosCount', count);
+
+    overlay.append(nameEl, countEl);
+    card.append(img, overlay);
+    return card;
+  };
+
+  container.appendChild(
+    makeCard('ALL', bpText('allCat'), cachedBoutinelaUrls.length, cachedBoutinelaUrls[0] || '')
+  );
+
+  catNames.forEach(name => {
+    const urls = sheetCategories[name];
+    container.appendChild(makeCard(name, name, urls.length, urls[0] || ''));
+  });
 }
 
-// --- DRAG & DROP + MINIATURAS LOCALES ---
-function handleLocalPhotos(event) {
+function renderSheetCategoryChips() {
+  const container = document.getElementById('sheetCategoryChips');
+  renderCategoryCards(container, modalSheetCategory, (catKey) => {
+    modalSheetCategory = catKey;
+    renderSheetCategoryChips();
+    triggerSheetCategoryOnSide(modalTargetSide, catKey, false);
+  });
+}
+
+function renderWizardCategoryChips(side) {
+  const container = document.getElementById(`wizBpCats${bpSideCap(side)}`);
+  const st = wizardBpState[side];
+  const activeKey = st.mode === 'sheet' ? st.category : '__NONE__';
+  renderCategoryCards(container, activeKey, (catKey) => {
+    selectWizardBpCategory(side, catKey);
+  });
+}
+
+function renderAllCategoryPickers() {
+  renderSheetCategoryChips();
+  renderWizardCategoryChips('left');
+  renderWizardCategoryChips('right');
+}
+
+// --- CONTROL DEL ASISTENTE (PASO 3: IZQ Y DER) ---
+function selectWizardBpCategory(side, catName) {
+  const st = wizardBpState[side];
+  st.mode = 'sheet';
+  st.category = catName;
+  renderWizardCategoryChips(side);
+  updateWizardBodypicUI(side);
+  if (typeof updateSummaryTicket === 'function') updateSummaryTicket();
+}
+
+function clearWizardBodypic(side) {
+  const st = wizardBpState[side];
+  const oldFiles = st.localFiles.splice(0, st.localFiles.length);
+  st.mode = 'none';
+  st.category = 'ALL';
+  oldFiles.forEach(f => safeRevokeObjectUrl(f.url));
+  renderWizardLocalThumbs(side);
+  renderWizardCategoryChips(side);
+  updateWizardBodypicUI(side);
+  if (typeof updateSummaryTicket === 'function') updateSummaryTicket();
+}
+
+function handleSideLocalPhotos(event, side) {
   const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('image/'));
   event.target.value = '';
-  processLocalPhotoFiles(files);
+  processWizardLocalPhotos(side, files);
 }
 
-function processLocalPhotoFiles(files) {
+function processWizardLocalPhotos(side, files) {
+  if (!files || files.length === 0) return;
+  const st = wizardBpState[side];
+  files.forEach(file => {
+    st.localFiles.push({ url: URL.createObjectURL(file), name: file.name });
+  });
+  st.mode = 'local';
+  renderWizardLocalThumbs(side);
+  renderWizardCategoryChips(side);
+  updateWizardBodypicUI(side);
+  if (typeof updateSummaryTicket === 'function') updateSummaryTicket();
+  if (typeof showToast === 'function') showToast(bpText('localWizAdded', files.length, side));
+}
+
+function renderWizardLocalThumbs(side) {
+  const gridEl = document.getElementById(`wizBpThumbs${bpSideCap(side)}`);
+  if (!gridEl) return;
+  gridEl.innerHTML = '';
+  wizardBpState[side].localFiles.forEach((item, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'bp-thumb-item';
+
+    const img = document.createElement('img');
+    img.src = item.url;
+    img.alt = item.name;
+    img.title = item.name;
+
+    const del = document.createElement('button');
+    del.className = 'bp-thumb-del';
+    del.type = 'button';
+    del.title = bpText('removeTitle');
+    del.textContent = '✕';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeWizardLocalThumb(side, idx);
+    });
+
+    wrap.append(img, del);
+    gridEl.appendChild(wrap);
+  });
+}
+
+function removeWizardLocalThumb(side, idx) {
+  const st = wizardBpState[side];
+  const removed = st.localFiles.splice(idx, 1)[0];
+  if (removed) safeRevokeObjectUrl(removed.url);
+  if (st.localFiles.length === 0 && st.mode === 'local') st.mode = 'none';
+  renderWizardLocalThumbs(side);
+  updateWizardBodypicUI(side);
+  if (typeof updateSummaryTicket === 'function') updateSummaryTicket();
+}
+
+function updateWizardBodypicUI(side) {
+  const statusEl = document.getElementById(`wizBpStatus${bpSideCap(side)}`);
+  if (!statusEl) return;
+  const st = wizardBpState[side];
+  if (st.mode === 'sheet') {
+    const catLabel = st.category === 'ALL' ? bpText('allCat') : st.category;
+    const count = getSheetUrlsForCategory(st.category).length;
+    statusEl.innerText = bpText('wizSheet', catLabel, count);
+    statusEl.style.color = '#9eff8d';
+  } else if (st.mode === 'local' && st.localFiles.length > 0) {
+    statusEl.innerText = bpText('wizLocal', st.localFiles.length);
+    statusEl.style.color = '#6ee7b7';
+  } else {
+    statusEl.innerText = bpText('wizNone');
+    statusEl.style.color = 'var(--text-secondary)';
+  }
+}
+
+function getWizardBpSummaryLabel(side) {
+  const st = wizardBpState[side];
+  if (st.mode === 'sheet') return st.category === 'ALL' ? bpText('allCat') : st.category;
+  if (st.mode === 'local' && st.localFiles.length > 0) return `PC (${st.localFiles.length})`;
+  return bpIsEn() ? 'Empty' : 'Vacía';
+}
+
+function bindImageDropzone(el, onFiles) {
+  if (!el || el.dataset.bpBound) return;
+  el.dataset.bpBound = '1';
+
+  ['dragenter', 'dragover'].forEach(evt => {
+    el.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    el.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('dragover');
+    });
+  });
+  el.addEventListener('drop', (e) => {
+    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    if (files.length > 0) onFiles(files);
+    else if (typeof showToast === 'function') showToast(bpText('onlyImg'));
+  });
+}
+
+function setupWizardBodypicDropzones() {
+  bindImageDropzone(document.getElementById('wizBpDropLeft'), (files) => processWizardLocalPhotos('left', files));
+  bindImageDropzone(document.getElementById('wizBpDropRight'), (files) => processWizardLocalPhotos('right', files));
+}
+
+function setupBodypicDropzone() {
+  bindImageDropzone(document.getElementById('bpDropzone'), (files) => processModalLocalPhotos(files));
+}
+
+// --- MODAL DE BODYPICS (IZQ / DER) ---
+function openBodypicsModal(side = 'left') {
+  modalTargetSide = side === 'right' ? 'right' : 'left';
+  const modal = document.getElementById('bodypicsModal');
+  if (modal) modal.classList.add('open');
+  switchBodypicsModalSide(modalTargetSide);
+  setupBodypicDropzone();
+  fetchBodypicsFromSheet(false);
+}
+
+function switchBodypicsModalSide(side) {
+  modalTargetSide = side === 'right' ? 'right' : 'left';
+  document.getElementById('bpTargetLeftBtn')?.classList.toggle('active', modalTargetSide === 'left');
+  document.getElementById('bpTargetRightBtn')?.classList.toggle('active', modalTargetSide === 'right');
+
+  const titleEl = document.getElementById('bpModalTitleText');
+  if (titleEl) titleEl.innerText = modalTargetSide === 'right' ? bpText('modalRight') : bpText('modalLeft');
+
+  modalSheetCategory = galleryState[modalTargetSide].mode === 'sheet'
+    ? galleryState[modalTargetSide].category
+    : 'ALL';
+
+  const launchBtn = document.getElementById('launchLocalPhotosBtn');
+  if (launchBtn && modalLocalFiles.length > 0) {
+    launchBtn.innerText = bpText('useLocalBtn', modalLocalFiles.length, modalTargetSide);
+  }
+  renderSheetCategoryChips();
+}
+
+function handleModalLocalPhotos(event) {
+  const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('image/'));
+  event.target.value = '';
+  processModalLocalPhotos(files);
+}
+
+function processModalLocalPhotos(files) {
   if (!files || files.length === 0) return;
   const progressWrap = document.getElementById('localUploadProgress');
   const progressFill = document.getElementById('localUploadFill');
@@ -238,179 +505,310 @@ function processLocalPhotoFiles(files) {
 
   files.forEach(file => {
     const url = URL.createObjectURL(file);
-    localPreviewFiles.push({ url, name: file.name });
+    modalLocalFiles.push({ url, name: file.name });
     loaded++;
     const pct = Math.round((loaded / files.length) * 100);
     if (progressFill) progressFill.style.width = pct + '%';
     if (progressText) progressText.innerText = bpText('loadingProg', loaded, files.length, pct);
   });
 
-  renderLocalThumbnails();
+  renderModalLocalThumbnails();
   const launchBtn = document.getElementById('launchLocalPhotosBtn');
   if (launchBtn) {
     launchBtn.style.display = 'inline-flex';
-    launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
+    launchBtn.innerText = bpText('useLocalBtn', modalLocalFiles.length, modalTargetSide);
   }
 }
 
-function renderLocalThumbnails() {
-  const grid = document.getElementById('localThumbsGrid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  localPreviewFiles.forEach((item, idx) => {
+function renderModalLocalThumbnails() {
+  const gridEl = document.getElementById('localThumbsGrid');
+  if (!gridEl) return;
+  gridEl.innerHTML = '';
+  modalLocalFiles.forEach((item, idx) => {
     const wrap = document.createElement('div');
     wrap.className = 'bp-thumb-item';
-    wrap.innerHTML = `
-      <img src="${item.url}" alt="${item.name}" title="${item.name}">
-      <button class="bp-thumb-del" onclick="removeLocalThumb(${idx})" title="${bpText('removeTitle')}">✕</button>
-    `;
-    grid.appendChild(wrap);
+
+    const img = document.createElement('img');
+    img.src = item.url;
+    img.alt = item.name;
+    img.title = item.name;
+
+    const del = document.createElement('button');
+    del.className = 'bp-thumb-del';
+    del.type = 'button';
+    del.title = bpText('removeTitle');
+    del.textContent = '✕';
+    del.addEventListener('click', () => removeModalLocalThumb(idx));
+
+    wrap.append(img, del);
+    gridEl.appendChild(wrap);
   });
 }
 
-function removeLocalThumb(idx) {
-  const removed = localPreviewFiles.splice(idx, 1)[0];
-  if (removed) URL.revokeObjectURL(removed.url);
-  renderLocalThumbnails();
+function removeModalLocalThumb(idx) {
+  const removed = modalLocalFiles.splice(idx, 1)[0];
+  if (removed) safeRevokeObjectUrl(removed.url);
+  renderModalLocalThumbnails();
   const launchBtn = document.getElementById('launchLocalPhotosBtn');
   if (launchBtn) {
-    if (localPreviewFiles.length === 0) launchBtn.style.display = 'none';
-    else launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
+    if (modalLocalFiles.length === 0) launchBtn.style.display = 'none';
+    else launchBtn.innerText = bpText('useLocalBtn', modalLocalFiles.length, modalTargetSide);
   }
 }
 
-function launchLocalPreviewPhotos() {
-  if (localPreviewFiles.length === 0) return;
-  const blobUrls = shuffleArray(localPreviewFiles.map(f => f.url));
-  if (document.getElementById('assistantModal').classList.contains('open')) {
-    presetBodypicMode = 'local';
-    presetLocalPhotos = blobUrls;
-    updatePresetBodypicUI();
-    closeModal('bodypicsModal');
+function launchLocalPreviewPhotosForModalSide() {
+  if (modalLocalFiles.length === 0) return;
+  const blobUrls = shuffleArray(modalLocalFiles.map(f => f.url));
+  applyGallerySide(modalTargetSide, {
+    mode: 'local',
+    category: 'PC',
+    photos: blobUrls
+  });
+  if (typeof closeModal === 'function') closeModal('bodypicsModal');
+  if (typeof showToast === 'function') showToast(bpText('localLoaded', blobUrls.length, modalTargetSide));
+}
+
+async function triggerSheetForModalSide() {
+  await fetchBodypicsFromSheet(true);
+  if (cachedBoutinelaUrls.length === 0) {
+    if (typeof showToast === 'function') showToast(bpText('noUrls'));
     return;
   }
-  bodypicMode = 'local';
-  carouselPhotos = blobUrls;
-  carouselIndex = 0;
-  openBodypicSidebar();
-  renderCurrentCarouselPhoto();
-  startCarouselTimer();
-  closeModal('bodypicsModal');
-  showToast(bpText('localLoaded', blobUrls.length));
+  triggerSheetCategoryOnSide(modalTargetSide, modalSheetCategory, false);
+  if (typeof closeModal === 'function') closeModal('bodypicsModal');
 }
 
-function setupBodypicDropzone() {
-  const zone = document.getElementById('bpDropzone');
-  if (!zone || zone.dataset.bound) return;
-  zone.dataset.bound = '1';
-
-  ['dragenter', 'dragover'].forEach(evt => {
-    zone.addEventListener(evt, (e) => {
-      e.preventDefault(); e.stopPropagation(); zone.classList.add('dragover');
-    });
+function triggerSheetCategoryOnSide(side, catName = 'ALL', silent = false) {
+  const urls = getSheetUrlsForCategory(catName);
+  if (urls.length === 0) {
+    if (!silent && typeof showToast === 'function') showToast(bpText('noUrls'));
+    return false;
+  }
+  applyGallerySide(side, {
+    mode: 'sheet',
+    category: catName,
+    photos: shuffleArray(urls)
   });
-  ['dragleave', 'drop'].forEach(evt => {
-    zone.addEventListener(evt, (e) => {
-      e.preventDefault(); e.stopPropagation(); zone.classList.remove('dragover');
-    });
-  });
-  zone.addEventListener('drop', (e) => {
-    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
-    if (files.length > 0) processLocalPhotoFiles(files);
-    else showToast(bpText('onlyImg'));
-  });
+  if (!silent && typeof showToast === 'function') {
+    const label = catName === 'ALL' ? bpText('allCat') : catName;
+    showToast(bpText('loadedToast', urls.length, label, side));
+  }
+  return true;
 }
 
-// --- CARRUSEL CON PRECARGA Y LIMPIEZA DE FOTOS ROTAS ---
-function openBodypicSidebar() {
-  const sb = document.getElementById('bodypicSidebar');
-  sb.classList.add('active'); sb.classList.remove('minimized');
-  document.getElementById('toolbarBodypicsBtn').classList.add('btn-active');
-}
-function toggleMinimizeSidebar() {
-  document.getElementById('bodypicSidebar').classList.toggle('minimized');
-}
-function closeBodypicSidebar() {
-  document.getElementById('bodypicSidebar').classList.remove('active', 'minimized');
-  bodypicMode = 'none'; carouselPhotos = []; clearInterval(carouselSlideTimer);
-  document.getElementById('toolbarBodypicsBtn').classList.remove('btn-active');
+// --- APLICAR CONFIGURACIÓN AL INICIAR SESIÓN ---
+async function applyWizardBodypicsToLive(hasLeft, hasRight) {
+  const applyOne = async (side, needed) => {
+    if (!needed) {
+      closeBodypicSidebar(side);
+      return;
+    }
+    const w = wizardBpState[side];
+    if (w.mode === 'sheet') {
+      if (Object.keys(sheetCategories).length === 0) await fetchBodypicsFromSheet(false);
+      const ok = triggerSheetCategoryOnSide(side, w.category, true);
+      if (!ok) openBodypicSidebar(side);
+    } else if (w.mode === 'local' && w.localFiles.length > 0) {
+      applyGallerySide(side, {
+        mode: 'local',
+        category: 'PC',
+        photos: shuffleArray(w.localFiles.map(f => f.url))
+      });
+    } else {
+      // Mantiene el panel visible en la grilla elegida para añadir fotos con "+ Fotos"
+      openBodypicSidebar(side);
+      resetCarouselDisplay(side);
+    }
+  };
+
+  await applyOne('left', hasLeft);
+  await applyOne('right', hasRight);
 }
 
-function renderCurrentCarouselPhoto(direction = 1) {
-  if (carouselPhotos.length === 0) return;
-  carouselIndex = (carouselIndex + carouselPhotos.length) % carouselPhotos.length;
-  const url = carouselPhotos[carouselIndex];
+// --- SIDEBARS Y CARRUSELES INDEPENDIENTES ---
+function applyGallerySide(side, { mode, category, photos }) {
+  const st = galleryState[side];
+  st.mode = mode;
+  st.category = category || 'ALL';
+  st.photos = photos || [];
+  st.index = 0;
+  openBodypicSidebar(side);
+  renderCurrentCarouselPhoto(side, 1);
+  startCarouselTimer(side);
+}
 
-  const mainImg = document.getElementById('carouselMainImg');
-  const bgImg = document.getElementById('carouselBgBlur');
+function isSidebarActive(side) {
+  const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
+  return !!(sb && sb.classList.contains('active'));
+}
 
-  // Precargamos en segundo plano para evitar pantallazos negros
+function syncDualSidebarLayout() {
+  const leftActive = isSidebarActive('left');
+  const rightActive = isSidebarActive('right');
+  const ws = document.getElementById('workspaceRow');
+  if (ws) ws.classList.toggle('dual-bp', leftActive && rightActive);
+
+  document.getElementById('toolbarBodypicsLeftBtn')?.classList.toggle('btn-bp-active', leftActive);
+  document.getElementById('toolbarBodypicsRightBtn')?.classList.toggle('btn-bp-active', rightActive);
+}
+
+function openBodypicSidebar(side) {
+  const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
+  if (!sb) return;
+  sb.classList.add('active');
+  sb.classList.remove('minimized');
+  syncDualSidebarLayout();
+}
+
+function toggleMinimizeSidebar(side) {
+  const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
+  if (sb) sb.classList.toggle('minimized');
+}
+
+function closeBodypicSidebar(side) {
+  const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
+  if (sb) sb.classList.remove('active', 'minimized');
+  const st = galleryState[side];
+  clearInterval(st.timer);
+  st.timer = null;
+  st.mode = 'none';
+  st.photos = [];
+  st.index = 0;
+  resetCarouselDisplay(side);
+  syncDualSidebarLayout();
+}
+
+function resetCarouselDisplay(side) {
+  const cap = bpSideCap(side);
+  const mainImg = document.getElementById(`carouselMainImg${cap}`);
+  const bgImg = document.getElementById(`carouselBgBlur${cap}`);
+  const badge = document.getElementById(`carouselCounterBadge${cap}`);
+  if (mainImg) { mainImg.removeAttribute('src'); mainImg.style.opacity = '0'; }
+  if (bgImg) { bgImg.removeAttribute('src'); bgImg.style.opacity = '0'; }
+  if (badge) badge.innerText = '0 / 0';
+}
+
+function renderCurrentCarouselPhoto(side, direction = 1) {
+  const st = galleryState[side];
+  const cap = bpSideCap(side);
+  if (!st || st.photos.length === 0) {
+    resetCarouselDisplay(side);
+    return;
+  }
+
+  st.index = (st.index + st.photos.length) % st.photos.length;
+  const url = st.photos[st.index];
+  const mainImg = document.getElementById(`carouselMainImg${cap}`);
+  const bgImg = document.getElementById(`carouselBgBlur${cap}`);
+  const badge = document.getElementById(`carouselCounterBadge${cap}`);
+
   const preloader = new Image();
   preloader.onload = () => {
-    // Si la foto ya cambió mientras cargaba, ignorar
-    if (carouselPhotos[carouselIndex] !== url) return;
-    mainImg.src = url;
-    bgImg.src = url;
-    mainImg.style.opacity = 1;
-    const label = bodypicMode === 'boutinela'
-      ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase())
+    if (st.photos[st.index] !== url) return;
+    if (mainImg) { mainImg.src = url; mainImg.style.opacity = '1'; }
+    if (bgImg) { bgImg.src = url; bgImg.style.opacity = '1'; }
+    const label = st.mode === 'sheet'
+      ? (st.category === 'ALL' ? 'SHEET' : st.category.toUpperCase())
       : 'PC';
-    document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${label}`;
+    if (badge) badge.innerText = `${st.index + 1}/${st.photos.length} • ${label}`;
   };
   preloader.onerror = () => {
-    // Eliminamos la URL rota del carrusel para que nunca bloquee el botón de retroceder
-    const badIdx = carouselPhotos.indexOf(url);
-    if (badIdx !== -1) carouselPhotos.splice(badIdx, 1);
-    if (carouselPhotos.length === 0) return;
-    if (direction === -1) {
-      carouselIndex = (carouselIndex - 1 + carouselPhotos.length) % carouselPhotos.length;
-    } else if (carouselIndex >= carouselPhotos.length) {
-      carouselIndex = 0;
+    const badIdx = st.photos.indexOf(url);
+    if (badIdx !== -1) st.photos.splice(badIdx, 1);
+    if (st.photos.length === 0) {
+      resetCarouselDisplay(side);
+      return;
     }
-    renderCurrentCarouselPhoto(direction);
+    if (direction === -1) {
+      st.index = (st.index - 1 + st.photos.length) % st.photos.length;
+    } else if (st.index >= st.photos.length) {
+      st.index = 0;
+    }
+    renderCurrentCarouselPhoto(side, direction);
   };
   preloader.src = url;
 }
 
-function nextCarouselPhoto() {
-  if (!carouselPhotos.length) return;
-  carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
-  renderCurrentCarouselPhoto(1);
-  if (carouselPlaying) startCarouselTimer();
+function nextCarouselPhoto(side) {
+  if (!side) {
+    if (isSidebarActive('left')) nextCarouselPhoto('left');
+    if (isSidebarActive('right')) nextCarouselPhoto('right');
+    return;
+  }
+  const st = galleryState[side];
+  if (!st || !st.photos.length) return;
+  st.index = (st.index + 1) % st.photos.length;
+  renderCurrentCarouselPhoto(side, 1);
+  if (st.playing) startCarouselTimer(side);
 }
-function prevCarouselPhoto() {
-  if (!carouselPhotos.length) return;
-  carouselIndex = (carouselIndex - 1 + carouselPhotos.length) % carouselPhotos.length;
-  renderCurrentCarouselPhoto(-1);
-  if (carouselPlaying) startCarouselTimer();
+
+function prevCarouselPhoto(side) {
+  if (!side) {
+    if (isSidebarActive('left')) prevCarouselPhoto('left');
+    if (isSidebarActive('right')) prevCarouselPhoto('right');
+    return;
+  }
+  const st = galleryState[side];
+  if (!st || !st.photos.length) return;
+  st.index = (st.index - 1 + st.photos.length) % st.photos.length;
+  renderCurrentCarouselPhoto(side, -1);
+  if (st.playing) startCarouselTimer(side);
 }
-function startCarouselTimer() {
-  clearInterval(carouselSlideTimer);
-  if (!carouselPlaying || carouselPhotos.length < 2) return;
-  carouselSlideTimer = setInterval(() => {
-    if (!panicActive) {
-      carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
-      renderCurrentCarouselPhoto(1);
+
+function startCarouselTimer(side) {
+  const st = galleryState[side];
+  clearInterval(st.timer);
+  st.timer = null;
+  if (!st.playing || st.photos.length < 2) return;
+  st.timer = setInterval(() => {
+    if (typeof panicActive === 'undefined' || !panicActive) {
+      st.index = (st.index + 1) % st.photos.length;
+      renderCurrentCarouselPhoto(side, 1);
     }
-  }, carouselSlideSec * 1000);
+  }, st.speedSec * 1000);
 }
-function toggleCarouselPlay() {
-  carouselPlaying = !carouselPlaying;
-  const btn = document.getElementById('carouselPlayBtn');
-  btn.innerText = carouselPlaying ? '⏸' : '▶';
-  btn.classList.toggle('active', carouselPlaying);
-  if (carouselPlaying) startCarouselTimer();
-  else clearInterval(carouselSlideTimer);
+
+function toggleCarouselPlay(side) {
+  const st = galleryState[side];
+  st.playing = !st.playing;
+  const btn = document.getElementById(`carouselPlayBtn${bpSideCap(side)}`);
+  if (btn) {
+    btn.innerText = st.playing ? '⏸' : '▶';
+    btn.classList.toggle('active', st.playing);
+  }
+  if (st.playing) startCarouselTimer(side);
+  else {
+    clearInterval(st.timer);
+    st.timer = null;
+  }
 }
-function cycleCarouselSpeed() {
+
+function cycleCarouselSpeed(side) {
+  const st = galleryState[side];
   const speeds = [3, 5, 8, 12];
-  carouselSlideSec = speeds[(speeds.indexOf(carouselSlideSec) + 1) % speeds.length];
-  document.getElementById('carouselSpeedBtn').innerText = carouselSlideSec + 's';
-  if (carouselPlaying) startCarouselTimer();
+  st.speedSec = speeds[(speeds.indexOf(st.speedSec) + 1) % speeds.length];
+  const btn = document.getElementById(`carouselSpeedBtn${bpSideCap(side)}`);
+  if (btn) btn.innerText = st.speedSec + 's';
+  if (st.playing) startCarouselTimer(side);
 }
-function openBodypicsModal() {
-  document.getElementById('bodypicsModal').classList.add('open');
-  applyBodypicsModalLanguage();
-  setupBodypicDropzone();
-  fetchBodypicsFromSheet(false);
+
+// --- EXPORTACIÓN DE ESTADO PARA GUARDAR PRESETS ---
+function getLiveBodypicPresetConfig(side) {
+  const st = galleryState[side];
+  if (!isSidebarActive(side)) return { active: false, mode: 'none', category: 'ALL' };
+  return {
+    active: true,
+    mode: st.mode === 'sheet' ? 'sheet' : 'none',
+    category: st.category || 'ALL'
+  };
+}
+
+function getWizardBodypicPresetConfig(side, gridIncludesSide) {
+  if (!gridIncludesSide) return { active: false, mode: 'none', category: 'ALL' };
+  const w = wizardBpState[side];
+  return {
+    active: true,
+    mode: w.mode === 'sheet' ? 'sheet' : 'none',
+    category: w.category || 'ALL'
+  };
 }

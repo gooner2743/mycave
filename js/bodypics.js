@@ -14,7 +14,6 @@ function shuffleArray(arr) {
   return copy;
 }
 
-// Parser CSV compatible con comillas y saltos de línea
 function parseCSV(text) {
   const rows = [];
   let row = [];
@@ -44,11 +43,66 @@ function parseCSV(text) {
   return rows;
 }
 
-async function fetchBodypicsFromSheet(forceRefresh = false) {
-  const statusEl = document.getElementById('sheetDbStatus');
-  if (!forceRefresh && Object.keys(sheetCategories).length > 0) return sheetCategories;
+// Textos bilingües exclusivos del modal de Bodypics
+function bpText(key, a, b) {
+  const es = {
+    syncing: 'Sincronizando base de datos...',
+    ready: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} fotos en ${c} categorías listas</span>`,
+    err: `<span style="color:#fca5a5;">Error al conectar con Google Sheets. Verifica que siga publicado.</span>`,
+    allCat: 'TODAS',
+    photosCount: (n) => `${n} foto${n === 1 ? '' : 's'}`,
+    loadedToast: (n, name) => `Cargadas ${n} fotos (${name})`,
+    noUrls: 'No se encontraron URLs de imágenes en tu Google Sheet',
+    loadingProg: (l, t, p) => `Cargando ${l} / ${t} (${p}%)`,
+    useLocalBtn: (n) => `▶ Usar estas ${n} fotos en el carrusel`,
+    onlyImg: 'Arrastra solo archivos de imagen (.jpg, .png, .webp, .gif)',
+    localLoaded: (n) => `${n} bodypics locales cargadas`,
+    removeTitle: 'Quitar',
+    online: 'Online'
+  };
+  const en = {
+    syncing: 'Syncing database...',
+    ready: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} photos across ${c} categories ready</span>`,
+    err: `<span style="color:#fca5a5;">Error connecting to Google Sheets. Check publish settings.</span>`,
+    allCat: 'ALL',
+    photosCount: (n) => `${n} photo${n === 1 ? '' : 's'}`,
+    loadedToast: (n, name) => `Loaded ${n} photos (${name})`,
+    noUrls: 'No image URLs found in your Google Sheet',
+    loadingProg: (l, t, p) => `Loading ${l} / ${t} (${p}%)`,
+    useLocalBtn: (n) => `▶ Use these ${n} photos in carousel`,
+    onlyImg: 'Drop image files only (.jpg, .png, .webp, .gif)',
+    localLoaded: (n) => `${n} local bodypics loaded`,
+    removeTitle: 'Remove',
+    online: 'Online'
+  };
+  const dict = currentLang === 'en' ? en : es;
+  const val = dict[key];
+  return typeof val === 'function' ? val(a, b) : (val || key);
+}
 
-  if (statusEl) statusEl.innerText = currentLang === 'en' ? 'Syncing database...' : 'Sincronizando base de datos...';
+function applyBodypicsModalLanguage() {
+  const isEn = currentLang === 'en';
+  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+  setText('bpOnlineTitle', isEn ? '🔥 Online Database (Google Sheet)' : '🔥 Base de Datos Online (Google Sheet)');
+  setText('bpRefreshBtn', isEn ? '↻ Refresh' : '↻ Actualizar');
+  setText('bpLocalTitle', isEn ? '📁 Photos from my Computer' : '📁 Fotos desde mi Computador');
+  setText('bpDropTitle', isEn ? 'Drag & drop photos here or click to browse' : 'Arrastra tus fotos aquí o haz clic para buscar');
+  setText('bpDropSub', isEn ? 'Supports JPG, PNG, WEBP, GIF (multiple files)' : 'Soporta JPG, PNG, WEBP, GIF (múltiples archivos)');
+  const launchBtn = document.getElementById('launchLocalPhotosBtn');
+  if (launchBtn && localPreviewFiles.length > 0) {
+    launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
+  }
+}
+
+async function fetchBodypicsFromSheet(forceRefresh = false) {
+  applyBodypicsModalLanguage();
+  const statusEl = document.getElementById('sheetDbStatus');
+  if (!forceRefresh && Object.keys(sheetCategories).length > 0) {
+    renderSheetCategoryChips();
+    return sheetCategories;
+  }
+
+  if (statusEl) statusEl.innerText = bpText('syncing');
 
   try {
     const url = BODYPICS_SHEET_CSV_URL + '&t=' + Date.now();
@@ -80,15 +134,11 @@ async function fetchBodypicsFromSheet(forceRefresh = false) {
     renderSheetCategoryChips();
     updateBoutinelaCacheUI();
 
-    if (statusEl) {
-      statusEl.innerHTML = `<span style="color:#6ee7b7; font-weight:700;">✔ ${totalCount} fotos en ${Object.keys(categories).length} categorías listas</span>`;
-    }
+    if (statusEl) statusEl.innerHTML = bpText('ready', totalCount, Object.keys(categories).length);
     return categories;
   } catch (err) {
     console.error('Error cargando Sheet CSV:', err);
-    if (statusEl) {
-      statusEl.innerHTML = `<span style="color:#fca5a5;">Error al conectar con Google Sheets. Verifica que siga publicado como web.</span>`;
-    }
+    if (statusEl) statusEl.innerHTML = bpText('err');
     return {};
   }
 }
@@ -101,12 +151,35 @@ function renderSheetCategoryChips() {
     container.innerHTML = '';
     return;
   }
+
   const total = cachedBoutinelaUrls.length;
-  let html = `<button class="bp-cat-chip ${activeSheetCategory === 'ALL' ? 'active' : ''}" onclick="selectSheetCategory('ALL')">Todas (${total})</button>`;
+  const allThumb = cachedBoutinelaUrls[0] || '';
+
+  let html = `
+    <div class="bp-cat-card ${activeSheetCategory === 'ALL' ? 'active' : ''}" onclick="selectSheetCategory('ALL')">
+      <img src="${allThumb}" alt="ALL" loading="lazy" onerror="this.style.opacity=0.15">
+      <div class="bp-cat-card-overlay">
+        <div class="bp-cat-card-name">${bpText('allCat')}</div>
+        <div class="bp-cat-card-count">${bpText('photosCount', total)}</div>
+      </div>
+    </div>
+  `;
+
   catNames.forEach(name => {
+    const urls = sheetCategories[name];
+    const thumb = urls[0] || '';
     const safeName = name.replace(/'/g, "\\'");
-    html += `<button class="bp-cat-chip ${activeSheetCategory === name ? 'active' : ''}" onclick="selectSheetCategory('${safeName}')">${name} (${sheetCategories[name].length})</button>`;
+    html += `
+      <div class="bp-cat-card ${activeSheetCategory === name ? 'active' : ''}" onclick="selectSheetCategory('${safeName}')">
+        <img src="${thumb}" alt="${name}" loading="lazy" onerror="this.style.opacity=0.15">
+        <div class="bp-cat-card-overlay">
+          <div class="bp-cat-card-name">${name}</div>
+          <div class="bp-cat-card-count">${bpText('photosCount', urls.length)}</div>
+        </div>
+      </div>
+    `;
   });
+
   container.innerHTML = html;
 }
 
@@ -121,14 +194,15 @@ function selectSheetCategory(catName) {
     openBodypicSidebar();
     renderCurrentCarouselPhoto();
     startCarouselTimer();
-    showToast(`Cargadas ${urls.length} fotos (${catName === 'ALL' ? 'Todas' : catName})`);
+    const label = catName === 'ALL' ? bpText('allCat') : catName;
+    showToast(bpText('loadedToast', urls.length, label));
   }
 }
 
 function updateBoutinelaCacheUI() {
   const count = cachedBoutinelaUrls.length;
   const badge = document.getElementById('boutinelaCacheBadge');
-  if (badge) badge.innerText = count > 0 ? `${count} fotos` : 'Online';
+  if (badge) badge.innerText = count > 0 ? bpText('photosCount', count) : bpText('online');
 }
 
 async function loadBoutinelaUrlsFromDB() {
@@ -139,7 +213,7 @@ async function loadBoutinelaUrlsFromDB() {
 async function triggerBoutinelasRandom() {
   await fetchBodypicsFromSheet(true);
   if (cachedBoutinelaUrls.length === 0) {
-    showToast('No se encontraron URLs de imágenes en tu Google Sheet');
+    showToast(bpText('noUrls'));
     return;
   }
   selectSheetCategory(activeSheetCategory);
@@ -168,14 +242,14 @@ function processLocalPhotoFiles(files) {
     loaded++;
     const pct = Math.round((loaded / files.length) * 100);
     if (progressFill) progressFill.style.width = pct + '%';
-    if (progressText) progressText.innerText = `Cargando ${loaded} / ${files.length} (${pct}%)`;
+    if (progressText) progressText.innerText = bpText('loadingProg', loaded, files.length, pct);
   });
 
   renderLocalThumbnails();
   const launchBtn = document.getElementById('launchLocalPhotosBtn');
   if (launchBtn) {
     launchBtn.style.display = 'inline-flex';
-    launchBtn.innerText = `▶ Usar estas ${localPreviewFiles.length} fotos en el carrusel`;
+    launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
   }
 }
 
@@ -188,7 +262,7 @@ function renderLocalThumbnails() {
     wrap.className = 'bp-thumb-item';
     wrap.innerHTML = `
       <img src="${item.url}" alt="${item.name}" title="${item.name}">
-      <button class="bp-thumb-del" onclick="removeLocalThumb(${idx})" title="Quitar">✕</button>
+      <button class="bp-thumb-del" onclick="removeLocalThumb(${idx})" title="${bpText('removeTitle')}">✕</button>
     `;
     grid.appendChild(wrap);
   });
@@ -201,7 +275,7 @@ function removeLocalThumb(idx) {
   const launchBtn = document.getElementById('launchLocalPhotosBtn');
   if (launchBtn) {
     if (localPreviewFiles.length === 0) launchBtn.style.display = 'none';
-    else launchBtn.innerText = `▶ Usar estas ${localPreviewFiles.length} fotos en el carrusel`;
+    else launchBtn.innerText = bpText('useLocalBtn', localPreviewFiles.length);
   }
 }
 
@@ -222,7 +296,7 @@ function launchLocalPreviewPhotos() {
   renderCurrentCarouselPhoto();
   startCarouselTimer();
   closeModal('bodypicsModal');
-  showToast(`${blobUrls.length} bodypics locales cargadas`);
+  showToast(bpText('localLoaded', blobUrls.length));
 }
 
 function setupBodypicDropzone() {
@@ -232,30 +306,25 @@ function setupBodypicDropzone() {
 
   ['dragenter', 'dragover'].forEach(evt => {
     zone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      zone.classList.add('dragover');
+      e.preventDefault(); e.stopPropagation(); zone.classList.add('dragover');
     });
   });
   ['dragleave', 'drop'].forEach(evt => {
     zone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      zone.classList.remove('dragover');
+      e.preventDefault(); e.stopPropagation(); zone.classList.remove('dragover');
     });
   });
   zone.addEventListener('drop', (e) => {
     const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
     if (files.length > 0) processLocalPhotoFiles(files);
-    else showToast('Arrastra solo archivos de imagen (.jpg, .png, .webp, .gif)');
+    else showToast(bpText('onlyImg'));
   });
 }
 
-// --- CARRUSEL ---
+// --- CARRUSEL CON PRECARGA Y LIMPIEZA DE FOTOS ROTAS ---
 function openBodypicSidebar() {
   const sb = document.getElementById('bodypicSidebar');
-  sb.classList.add('active');
-  sb.classList.remove('minimized');
+  sb.classList.add('active'); sb.classList.remove('minimized');
   document.getElementById('toolbarBodypicsBtn').classList.add('btn-active');
 }
 function toggleMinimizeSidebar() {
@@ -263,41 +332,56 @@ function toggleMinimizeSidebar() {
 }
 function closeBodypicSidebar() {
   document.getElementById('bodypicSidebar').classList.remove('active', 'minimized');
-  bodypicMode = 'none';
-  carouselPhotos = [];
-  clearInterval(carouselSlideTimer);
+  bodypicMode = 'none'; carouselPhotos = []; clearInterval(carouselSlideTimer);
   document.getElementById('toolbarBodypicsBtn').classList.remove('btn-active');
 }
-function renderCurrentCarouselPhoto() {
+
+function renderCurrentCarouselPhoto(direction = 1) {
   if (carouselPhotos.length === 0) return;
+  carouselIndex = (carouselIndex + carouselPhotos.length) % carouselPhotos.length;
   const url = carouselPhotos[carouselIndex];
+
   const mainImg = document.getElementById('carouselMainImg');
-  mainImg.onerror = () => {
-    // Si una URL bloquea hotlinking (ej: lookaside.instagram), salta a la siguiente
-    if (carouselPhotos.length > 1) {
-      carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
-      renderCurrentCarouselPhoto();
-    }
+  const bgImg = document.getElementById('carouselBgBlur');
+
+  // Precargamos en segundo plano para evitar pantallazos negros
+  const preloader = new Image();
+  preloader.onload = () => {
+    // Si la foto ya cambió mientras cargaba, ignorar
+    if (carouselPhotos[carouselIndex] !== url) return;
+    mainImg.src = url;
+    bgImg.src = url;
+    mainImg.style.opacity = 1;
+    const label = bodypicMode === 'boutinela'
+      ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase())
+      : 'PC';
+    document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${label}`;
   };
-  mainImg.style.opacity = 0.25;
-  mainImg.src = url;
-  document.getElementById('carouselBgBlur').src = url;
-  requestAnimationFrame(() => { mainImg.style.opacity = 1; });
-  const label = bodypicMode === 'boutinela'
-    ? (activeSheetCategory === 'ALL' ? 'SHEET' : activeSheetCategory.toUpperCase())
-    : 'PC';
-  document.getElementById('carouselCounterBadge').innerText = `${carouselIndex + 1}/${carouselPhotos.length} • ${label}`;
+  preloader.onerror = () => {
+    // Eliminamos la URL rota del carrusel para que nunca bloquee el botón de retroceder
+    const badIdx = carouselPhotos.indexOf(url);
+    if (badIdx !== -1) carouselPhotos.splice(badIdx, 1);
+    if (carouselPhotos.length === 0) return;
+    if (direction === -1) {
+      carouselIndex = (carouselIndex - 1 + carouselPhotos.length) % carouselPhotos.length;
+    } else if (carouselIndex >= carouselPhotos.length) {
+      carouselIndex = 0;
+    }
+    renderCurrentCarouselPhoto(direction);
+  };
+  preloader.src = url;
 }
+
 function nextCarouselPhoto() {
   if (!carouselPhotos.length) return;
   carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
-  renderCurrentCarouselPhoto();
+  renderCurrentCarouselPhoto(1);
   if (carouselPlaying) startCarouselTimer();
 }
 function prevCarouselPhoto() {
   if (!carouselPhotos.length) return;
   carouselIndex = (carouselIndex - 1 + carouselPhotos.length) % carouselPhotos.length;
-  renderCurrentCarouselPhoto();
+  renderCurrentCarouselPhoto(-1);
   if (carouselPlaying) startCarouselTimer();
 }
 function startCarouselTimer() {
@@ -306,7 +390,7 @@ function startCarouselTimer() {
   carouselSlideTimer = setInterval(() => {
     if (!panicActive) {
       carouselIndex = (carouselIndex + 1) % carouselPhotos.length;
-      renderCurrentCarouselPhoto();
+      renderCurrentCarouselPhoto(1);
     }
   }, carouselSlideSec * 1000);
 }
@@ -326,6 +410,7 @@ function cycleCarouselSpeed() {
 }
 function openBodypicsModal() {
   document.getElementById('bodypicsModal').classList.add('open');
+  applyBodypicsModalLanguage();
   setupBodypicDropzone();
   fetchBodypicsFromSheet(false);
 }

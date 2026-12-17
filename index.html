@@ -518,7 +518,7 @@
 
   <!-- MODAL: BODYPICS -->
   <div class="modal-backdrop" id="bodypicsModal">
-    <div class="modal-panel" style="max-width:520px;">
+    <div class="modal-panel" style="max-width:620px;">
       <div class="modal-header">
         <h3 data-t="bpModalTitle">Carrusel de Bodypics (1/4 Izquierdo)</h3>
         <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
@@ -527,23 +527,23 @@
         <!-- SECCIÓN 1: GOOGLE SHEET EN VIVO -->
         <div class="setup-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="color:#fff; font-weight:700;">🔥 Base de Datos Online (Google Sheet)</span>
-            <button class="btn" style="height:24px; font-size:10.5px;" onclick="fetchBodypicsFromSheet(true)">↻ Actualizar</button>
+            <span id="bpOnlineTitle" style="color:#fff; font-weight:700;">🔥 Base de Datos Online (Google Sheet)</span>
+            <button id="bpRefreshBtn" class="btn" style="height:24px; font-size:10.5px;" onclick="fetchBodypicsFromSheet(true)">↻ Actualizar</button>
           </div>
           <div id="sheetDbStatus" style="font-size:11.5px; color:var(--text-secondary);">Conectando con tu hoja...</div>
           <div id="sheetCategoryChips" class="bp-cat-chips"></div>
-          <button class="btn btn-accent" style="height:34px; font-size:12.5px; margin-top:4px;" onclick="triggerBoutinelasRandom()">
-            ▶ Iniciar Carrusel (<span id="boutinelaCacheBadge">Online</span>)
+          <button class="btn btn-accent" style="height:36px; font-size:12.5px; margin-top:6px;" onclick="triggerBoutinelasRandom()">
+            ▶ <span data-t="btnBoutinelaStart">Iniciar Carrusel</span> (<span id="boutinelaCacheBadge">Online</span>)
           </button>
         </div>
 
         <!-- SECCIÓN 2: DRAG & DROP LOCAL + MINIATURAS -->
         <div class="setup-box" style="border-style:solid; border-color:var(--border-subtle);">
-          <div style="color:#fff; font-weight:700;">📁 Fotos desde mi Computador</div>
+          <div id="bpLocalTitle" style="color:#fff; font-weight:700;">📁 Fotos desde mi Computador</div>
           <div class="bp-dropzone" id="bpDropzone" onclick="document.getElementById('localPhotosInput').click()">
             <div class="bp-dropzone-icon">🖼️</div>
-            <div class="bp-dropzone-title">Arrastra tus fotos aquí o haz clic para buscar</div>
-            <div class="bp-dropzone-sub">Soporta JPG, PNG, WEBP, GIF (múltiples archivos)</div>
+            <div id="bpDropTitle" class="bp-dropzone-title">Arrastra tus fotos aquí o haz clic para buscar</div>
+            <div id="bpDropSub" class="bp-dropzone-sub">Soporta JPG, PNG, WEBP, GIF (múltiples archivos)</div>
           </div>
           <div class="bp-progress-wrap" id="localUploadProgress">
             <div class="bp-progress-bar"><div class="bp-progress-fill" id="localUploadFill"></div></div>

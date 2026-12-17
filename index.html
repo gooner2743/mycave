@@ -89,14 +89,19 @@
       <span data-t="fxTitle">SYNTH AMBIENTAL</span>
     </div>
     <select id="fxPresetSelect" class="fx-select" onchange="changeFxSound(this.value)">
-      <option value="off" data-t="fxOptOff">Silenciado</option>
-      <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
-      <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
-      <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
-      <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
-      <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
-      <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
-    </select>
+          <option value="off" data-t="fxOptOff">Silenciado</option>
+          <option value="drone55" data-t="fxOptDrone">Dark Sub-Drone (55Hz)</option>
+          <option value="theta" data-t="fxOptTheta">Pulso Theta Binaural (6Hz)</option>
+          <option value="hypno432" data-t="fxOptHypno">Hypno Pad Profundo (432Hz)</option>
+          <option value="abyss42" data-t="fxOptAbyss">Abyssal Bass Pulse (42Hz)</option>
+          <option value="gamma40" data-t="fxOptGamma">Gamma Trance Binaural (40Hz)</option>
+          <option value="velvet98" data-t="fxOptVelvet">Velvet Sub-Choir (98Hz)</option>
+          <option value="delta25" data-t="fxOptDelta">Delta Deep Drift (2.5Hz)</option>
+          <option value="heartbeat" data-t="fxOptHeartbeat">Neon Heartbeat Drone</option>
+          <option value="brown" data-t="fxOptBrown">Lluvia Profunda (Brown Noise)</option>
+          <option value="pink" data-t="fxOptPink">Cascada Suave (Pink Noise)</option>
+          <option value="white" data-t="fxOptWhite">Estática Suave (White Noise)</option>
+        </select>
     <div style="display:flex; align-items:center; gap:8px;">
       <input type="range" id="fxVolumeSlider" class="fx-slider" min="0" max="100" value="45" oninput="updateFxVolume(this.value)">
       <span id="fxVolPct" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); min-width:32px;">45%</span>

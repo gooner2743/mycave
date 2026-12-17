@@ -518,28 +518,41 @@
 
   <!-- MODAL: BODYPICS -->
   <div class="modal-backdrop" id="bodypicsModal">
-    <div class="modal-panel" style="max-width:480px;">
+    <div class="modal-panel" style="max-width:520px;">
       <div class="modal-header">
         <h3 data-t="bpModalTitle">Carrusel de Bodypics (1/4 Izquierdo)</h3>
         <button class="btn btn-icon-only" onclick="closeModal('bodypicsModal')">✕</button>
       </div>
       <div class="modal-body">
-        <p class="helper-hint" data-t="bpModalDesc">Abre un carrusel vertical a la izquierda de tus videos con fondo difuminado, flechas, pausa y frases en la base de cada foto.</p>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button class="btn btn-accent" style="height:40px; font-size:13px;" onclick="triggerBoutinelasRandom()">
-            🔥 <span data-t="btnBoutinelaStart">Boutinelas Random</span> (<span id="boutinelaCacheBadge">0</span>)
-          </button>
-          <button class="btn" style="height:40px; font-size:13px;" onclick="closeModal('bodypicsModal'); document.getElementById('localPhotosInput').click();">
-            📁 <span data-t="btnSelectPcPhotos">Seleccionar fotos desde mi computador</span>
+        <!-- SECCIÓN 1: GOOGLE SHEET EN VIVO -->
+        <div class="setup-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="color:#fff; font-weight:700;">🔥 Base de Datos Online (Google Sheet)</span>
+            <button class="btn" style="height:24px; font-size:10.5px;" onclick="fetchBodypicsFromSheet(true)">↻ Actualizar</button>
+          </div>
+          <div id="sheetDbStatus" style="font-size:11.5px; color:var(--text-secondary);">Conectando con tu hoja...</div>
+          <div id="sheetCategoryChips" class="bp-cat-chips"></div>
+          <button class="btn btn-accent" style="height:34px; font-size:12.5px; margin-top:4px;" onclick="triggerBoutinelasRandom()">
+            ▶ Iniciar Carrusel (<span id="boutinelaCacheBadge">Online</span>)
           </button>
         </div>
-        <div class="setup-box" id="boutinelaSetupBox">
-          <div style="color:#fff; font-weight:700;" data-t="bpCacheTitle">Base de datos de Boutinelas (1 sola vez)</div>
-          <div id="boutinelaCacheStatus"></div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
-            <a class="btn" href="https://docs.google.com/spreadsheets/d/1h8oOZAfCzsZn5GRiDl-W7yN4R5lXcn-C41826bydXjg/export?format=xlsx" target="_blank" rel="noopener noreferrer" data-t="btnStep1Xlsx">1. Descargar .xlsx ↗</a>
-            <button class="btn btn-accent" onclick="document.getElementById('boutinelaXlsxInput').click()" data-t="btnStep2Xlsx">2. Cargar .xlsx aquí</button>
+
+        <!-- SECCIÓN 2: DRAG & DROP LOCAL + MINIATURAS -->
+        <div class="setup-box" style="border-style:solid; border-color:var(--border-subtle);">
+          <div style="color:#fff; font-weight:700;">📁 Fotos desde mi Computador</div>
+          <div class="bp-dropzone" id="bpDropzone" onclick="document.getElementById('localPhotosInput').click()">
+            <div class="bp-dropzone-icon">🖼️</div>
+            <div class="bp-dropzone-title">Arrastra tus fotos aquí o haz clic para buscar</div>
+            <div class="bp-dropzone-sub">Soporta JPG, PNG, WEBP, GIF (múltiples archivos)</div>
           </div>
+          <div class="bp-progress-wrap" id="localUploadProgress">
+            <div class="bp-progress-bar"><div class="bp-progress-fill" id="localUploadFill"></div></div>
+            <div class="bp-progress-text" id="localUploadText">0%</div>
+          </div>
+          <div class="bp-thumbs-grid" id="localThumbsGrid"></div>
+          <button class="btn btn-success" id="launchLocalPhotosBtn" style="display:none; height:34px; margin-top:6px;" onclick="launchLocalPreviewPhotos()">
+            ▶ Usar estas fotos en el carrusel
+          </button>
         </div>
       </div>
       <div class="modal-footer">

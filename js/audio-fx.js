@@ -3,7 +3,7 @@ let fxMasterGain = null;
 let fxCompressor = null;
 let fxActiveNodes = [];
 let currentFxMode = 'off';
-let fxVolume = 0.55;
+let fxVolume = 0.45;
 
 function initAudioContext() {
   if (!audioCtx) {
@@ -69,7 +69,7 @@ function createNoiseBuffer(type) {
 }
 
 function getTargetMasterGain() {
-  // Curva perceptiva con boost para que 100% sea realmente fuerte y 50% ya suene lleno
+  // Curva perceptiva con boost para que 100% sea realmente fuerte y 45–50% ya suene lleno
   return Math.pow(fxVolume, 1.15) * 1.6;
 }
 
@@ -82,15 +82,15 @@ function changeFxSound(mode) {
       fxMasterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
       setTimeout(stopCurrentFxNodes, 220);
     }
-    panel.classList.remove('playing');
-    btn.classList.remove('btn-active');
+    if (panel) panel.classList.remove('playing');
+    if (btn) btn.classList.remove('btn-active');
     return;
   }
 
   initAudioContext();
   stopCurrentFxNodes();
-  panel.classList.add('playing');
-  btn.classList.add('btn-active');
+  if (panel) panel.classList.add('playing');
+  if (btn) btn.classList.add('btn-active');
 
   const now = audioCtx.currentTime;
   fxMasterGain.gain.cancelScheduledValues(now);
@@ -293,12 +293,14 @@ function changeFxSound(mode) {
 
 function updateFxVolume(val) {
   fxVolume = Math.max(0, Math.min(1, parseInt(val, 10) / 100));
-  document.getElementById('fxVolPct').innerText = `${val}%`;
-  if (audioCtx && fxMasterGain && currentFxMode !== 'off' && !panicActive) {
+  const pct = document.getElementById('fxVolPct');
+  if (pct) pct.innerText = `${val}%`;
+  if (audioCtx && fxMasterGain && currentFxMode !== 'off' && (typeof panicActive === 'undefined' || !panicActive)) {
     fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), audioCtx.currentTime, 0.05);
   }
 }
 
 function toggleFxDrawer() {
-  document.getElementById('fxFloatingPanel').classList.toggle('open');
+  const panel = document.getElementById('fxFloatingPanel');
+  if (panel) panel.classList.toggle('open');
 }

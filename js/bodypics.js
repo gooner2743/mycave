@@ -274,7 +274,8 @@ async function fetchBodypicsFromSheet(forceRefresh = false) {
   try {
     const sep = BODYPICS_SHEET_CSV_URL.includes('?') ? '&' : '?';
     const url = BODYPICS_SHEET_CSV_URL + sep + 't=' + Date.now();
-    const res = await fetch(url);
+    // No bloquear el asistente indefinidamente si la hoja no responde.
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const csvText = await res.text();
     const rows = parseCSV(csvText);

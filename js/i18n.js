@@ -7,7 +7,7 @@ const COMPANIONS = [
 
 const COMPANION_DIALOGUES = {
   es: {
-    step1: (u) => `¡Hola ${u}! Empecemos diseñando tu sesión: elige cuánto tiempo quieres aguantar hoy y si activamos el pulso BPM en los bordes.`,
+    step1: (u) => `¡Hola ${u}! Empecemos diseñando tu sesión: elige cuánto tiempo quieres aguantar hoy y si quieres activar el metrónomo con sonido y pulso visual.`,
     step2: (u) => `¡Hora de armar la pantalla, ${u}! Pasa el cursor por los wireframes (rosado = videos, verde = bodypics) y mira la vista previa en la laptop.`,
     step3: (u) => `¡La mejor parte! Pega los links o carga videos de tu PC para los recuadros que elegiste, y configura cada galería de bodypics por separado.`,
     step4: (u) => `Personaliza los captions de la pantalla general y de cada galería lateral. Puedes usar las frases por defecto o escribir las tuyas.`,
@@ -16,7 +16,7 @@ const COMPANION_DIALOGUES = {
     history: (u) => `¡Mira tu progreso, ${u}! Aquí queda guardado cada minuto, cada edge y cada sesión que has completado.`
   },
   en: {
-    step1: (u) => `Hey ${u}! Let's design your session: pick how long you want to last today and whether to enable the edge BPM pulse.`,
+    step1: (u) => `Hey ${u}! Let's design your session: pick how long you want to last today and whether to enable the metronome with sound and flashing edges.`,
     step2: (u) => `Time to pick your layout, ${u}! Hover over each wireframe (pink = videos, green = bodypics) and check the live preview on the laptop.`,
     step3: (u) => `The fun part! Paste links or drop local PC videos for your selected grid, and set up each bodypics gallery independently.`,
     step4: (u) => `Customize captions for the main stage and each side gallery. Keep the defaults or write your own custom lines.`,
@@ -92,7 +92,10 @@ const I18N = {
     dur90Tag: 'Modo Extremo',
     pillFree: 'Sin Límite (Libre)',
     exactMinutes: 'Minutos personalizados:',
-    pulseSetupLabel: 'Pulso visual BPM:',
+    pulseSetupLabel: 'Metrónomo BPM',
+    backHome: '← Volver a home',
+    beatLevel: 'Volumen del metrónomo',
+    beatMute: 'Silenciar metrónomo',
     s2Heading: 'Paso 2: Elige tu Grilla Visual',
     s2Desc: 'Pasa el cursor o haz clic en cada diseño. Los recuadros rosados son videos y los verdes son galerías de bodypics.',
     legendVideos: 'Videos',
@@ -244,7 +247,10 @@ const I18N = {
     dur90Tag: 'Extreme Mode',
     pillFree: 'Unlimited (Free)',
     exactMinutes: 'Custom minutes:',
-    pulseSetupLabel: 'Visual BPM pulse:',
+    pulseSetupLabel: 'BPM metronome',
+    backHome: '← Back to home',
+    beatLevel: 'Metronome volume',
+    beatMute: 'Mute metronome',
     s2Heading: 'Step 2: Choose Your Visual Grid',
     s2Desc: 'Hover or click each layout. Fluorescent pink boxes are videos and green boxes are bodypics galleries.',
     legendVideos: 'Videos',

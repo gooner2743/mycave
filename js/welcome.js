@@ -43,16 +43,16 @@
       en: 'START GOONING SESSION'
     },
     ageNotice: {
-      es: 'Acceso exclusivo para mayores de 18 años.',
-      en: '18+ adults only.'
+      es: 'UNA APP DISEÑADA PARA ADOLESCENTES, JÓVENES Y ADULTOS ADICTOS AL PORNO',
+      en: 'AN APP DESIGN FOR TEENS, YOUNGS AND ADULTS ADDICT TO PORN.'
     },
     privacyNotice: {
-      es: 'Solo compartes lo que publicas. Abacus cuenta navegadores.',
-      en: 'Only what you publish is shared. Abacus counts browsers.'
+      es: 'Llena tu mente de porno y morbosea las fotos que quieras. Sí, fotos de conocidas son bienvenidas (todo queda en tu dispositivo nada más)',
+      en: 'Full your brain with porn and jerk off with anypicture that u want. Yes, even IRL pics. All keep inside your device, it's safe.'
     },
     visitorLabel: {
-      es: 'navegadores únicos estimados',
-      en: 'estimated unique browsers'
+      es: 'usuarios están utilizando esta app diariamente',
+      en: 'users are using this app every day'
     },
     btnBack: {
       es: '← Inicio',

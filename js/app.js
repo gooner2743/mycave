@@ -6,6 +6,12 @@ let currentLang = 'es';
 let panicActive = false;
 let uiHidden = false;
 let activeCompanionIdx = 0;
+let globalAudioMuted = false;
+
+let isAppInitializing = true;
+let isLaunchingSession = false;
+let autosaveTimer = null;
+let companionSwapTimer = null;
 
 let userProfile = {
   name: 'Gooner',
@@ -26,8 +32,9 @@ let captionsState = createDefaultCaptionsState('es');
 // Borrador usado dentro del paso 4 del asistente
 let wizCaptionsDraft = cloneCaptionsState(captionsState);
 
-// Timers de rotación por zona
+// Timers de rotación y fade por zona
 const captionTimers = { main: null, left: null, right: null };
+const captionFadeTimers = { mainTicker: null, mainOverlay: null, left: null, right: null };
 const captionIndices = { main: 0, left: 0, right: 0 };
 
 // Target actual del modal rápido de frases
@@ -36,12 +43,113 @@ let msgModalTarget = 'main';
 // Videos pausados al activar modo pánico
 let pausedByPanicVideos = [];
 
+// --- AUTOGUARDADO EN VIVO ---
+function buildCurrentConfigSnapshot() {
+  const presetNum = (typeof activeGridPreset !== 'undefined' && activeGridPreset)
+    ? activeGridPreset
+    : wizardGridPreset;
+  const p = typeof getGridPreset === 'function'
+    ? getGridPreset(presetNum)
+    : { num: presetNum, value: `preset-${presetNum}`, hasLeft: false, hasRight: false };
+
+  const layoutVal = typeof currentLayoutValue !== 'undefined' ? currentLayoutValue : p.value;
+  const baseVal = typeof baseGridValue !== 'undefined' ? baseGridValue : p.value;
+  const bpmVal = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
+  const afSec = Math.max(4, Math.min(120, parseInt(document.getElementById('autoFocusSec')?.value || 15, 10) || 15));
+  const afOn = typeof isAutoFocusActive === 'function' ? isAutoFocusActive() : false;
+
+  const readBp = (side, hasSide) => {
+    if (typeof getLiveBodypicPresetConfig === 'function') return getLiveBodypicPresetConfig(side, hasSide);
+    if (typeof getWizardBodypicPresetConfig === 'function') return getWizardBodypicPresetConfig(side, hasSide);
+    return { active: !!hasSide, mode: 'none', category: 'ALL' };
+  };
+
+  return {
+    durationMin: wizardDurationMin,
+    gridPreset: p.num,
+    layout: layoutVal,
+    baseGrid: baseVal,
+    autoFocus: afOn,
+    autoFocusSec: afSec,
+    bpmActive: document.body.classList.contains('bpm-active'),
+    bpmValue: bpmVal,
+    urls: typeof getSerializableVideoUrls === 'function' ? getSerializableVideoUrls() : [],
+    bodypics: {
+      left: readBp('left', p.hasLeft),
+      right: readBp('right', p.hasRight)
+    },
+    captions: getCurrentCaptionsState()
+  };
+}
+
+function commitAutosaveSnapshot(snapshot) {
+  if (typeof saveAutosaveSnapshot === 'function') {
+    saveAutosaveSnapshot(snapshot || buildCurrentConfigSnapshot());
+    if (typeof refreshResumeLastButton === 'function') refreshResumeLastButton();
+  }
+}
+
+function scheduleAutosave(delay = 450) {
+  if (isAppInitializing || isLaunchingSession || panicActive) return;
+  if (typeof saveAutosaveSnapshot !== 'function') return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    autosaveTimer = null;
+    commitAutosaveSnapshot();
+  }, delay);
+}
+
+function flushAutosaveIfPending() {
+  if (!autosaveTimer) return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
+  if (!isAppInitializing && !isLaunchingSession) {
+    commitAutosaveSnapshot();
+  }
+}
+
+// --- SILENCIO GLOBAL UNIFICADO ---
+function setGlobalMute(muted) {
+  globalAudioMuted = !!muted;
+  if (typeof setFxMuted === 'function') setFxMuted(globalAudioMuted);
+  if (typeof setAllVideosMuted === 'function') setAllVideosMuted(globalAudioMuted);
+
+  const btn = document.getElementById('globalMuteBtn');
+  if (btn) {
+    btn.classList.toggle('btn-active', globalAudioMuted);
+    btn.setAttribute('aria-pressed', globalAudioMuted ? 'true' : 'false');
+    btn.title = currentLang === 'en'
+      ? (globalAudioMuted ? 'Unmute audio (M)' : 'Mute audio (M)')
+      : (globalAudioMuted ? 'Activar audio (M)' : 'Silenciar audio (M)');
+  }
+}
+
+function toggleGlobalMute() {
+  setGlobalMute(!globalAudioMuted);
+  showToast(
+    globalAudioMuted
+      ? (currentLang === 'en' ? 'Audio muted (synth & local videos)' : 'Audio silenciado (synth y videos locales)')
+      : (currentLang === 'en' ? 'Audio restored' : 'Audio restaurado')
+  );
+  return globalAudioMuted;
+}
+
 // --- UTILIDADES BASE ---
 function getDefaultsForZone(zone, lang = currentLang) {
   const safeLang = lang === 'en' ? 'en' : 'es';
-  if (zone === 'left') return [...defaultLeftMessagesByLang[safeLang]];
-  if (zone === 'right') return [...defaultRightMessagesByLang[safeLang]];
-  return [...defaultMainMessagesByLang[safeLang]];
+  if (zone === 'left') {
+    return typeof defaultLeftMessagesByLang !== 'undefined' && Array.isArray(defaultLeftMessagesByLang[safeLang])
+      ? [...defaultLeftMessagesByLang[safeLang]]
+      : [];
+  }
+  if (zone === 'right') {
+    return typeof defaultRightMessagesByLang !== 'undefined' && Array.isArray(defaultRightMessagesByLang[safeLang])
+      ? [...defaultRightMessagesByLang[safeLang]]
+      : [];
+  }
+  return typeof defaultMainMessagesByLang !== 'undefined' && Array.isArray(defaultMainMessagesByLang[safeLang])
+    ? [...defaultMainMessagesByLang[safeLang]]
+    : [];
 }
 
 function createDefaultCaptionsState(lang = 'es') {
@@ -113,6 +221,7 @@ function applyCaptionsState(newState) {
   saveCaptionsToStorage();
   updateOverlayButtonsUI();
   startAllCaptionRotators();
+  scheduleAutosave();
 }
 
 function saveCaptionsToStorage() {
@@ -235,6 +344,10 @@ function loadLanguage() {
 }
 
 function setLanguage(lang) {
+  if (currentJourneyStep === 4 && document.getElementById('assistantModal')?.classList.contains('open')) {
+    captureStep4Draft();
+  }
+
   currentLang = lang === 'en' ? 'en' : 'es';
   try {
     localStorage.setItem(STORAGE_LANG_KEY, currentLang);
@@ -295,7 +408,7 @@ function applyLanguage() {
   syncStep4UI();
   updateSummaryTicket();
   updateCompanionUI();
-  updateSessionBarUI();
+  if (typeof updateSessionBarUI === 'function') updateSessionBarUI();
   if (typeof applyBodypicsModalLanguage === 'function') applyBodypicsModalLanguage();
   if (typeof renderSavedSessions === 'function') renderSavedSessions();
   if (typeof renderHistory === 'function') renderHistory();
@@ -308,7 +421,7 @@ function openAssistantModal(tab = 'new') {
     wizCaptionsDraft = cloneCaptionsState(captionsState);
     syncStep4UI();
     updateSummaryTicket();
-    refreshResumeLastButton();
+    if (typeof refreshResumeLastButton === 'function') refreshResumeLastButton();
   }
   switchAssistantTab(tab);
   document.getElementById('assistantModal')?.classList.add('open');
@@ -344,6 +457,7 @@ function updateCompanionUI() {
   const dialogues = (typeof COMPANION_DIALOGUES !== 'undefined' && COMPANION_DIALOGUES[currentLang])
     ? COMPANION_DIALOGUES[currentLang]
     : null;
+  const hasCompanions = typeof COMPANIONS !== 'undefined' && Array.isArray(COMPANIONS) && COMPANIONS.length > 0;
 
   let text = '';
   let stepTag = '';
@@ -351,30 +465,30 @@ function updateCompanionUI() {
   if (currentAssistantTab === 'saved') {
     stepTag = currentLang === 'en' ? 'SAVED' : 'GUARDADAS';
     text = dialogues?.saved ? dialogues.saved(userName) : '';
-    activeCompanionIdx = 1 % COMPANIONS.length;
+    activeCompanionIdx = hasCompanions ? (1 % COMPANIONS.length) : 0;
   } else if (currentAssistantTab === 'history') {
     stepTag = 'STATS';
     text = dialogues?.history ? dialogues.history(userName) : '';
-    activeCompanionIdx = 2 % COMPANIONS.length;
+    activeCompanionIdx = hasCompanions ? (2 % COMPANIONS.length) : 0;
   } else {
     stepTag = currentLang === 'en' ? `STEP ${currentJourneyStep}/5` : `PASO ${currentJourneyStep}/5`;
     const key = `step${currentJourneyStep}`;
     text = (dialogues && typeof dialogues[key] === 'function') ? dialogues[key](userName) : '';
-    activeCompanionIdx = (currentJourneyStep - 1) % COMPANIONS.length;
+    activeCompanionIdx = hasCompanions ? ((currentJourneyStep - 1) % COMPANIONS.length) : 0;
   }
 
-  const comp = (typeof COMPANIONS !== 'undefined' && COMPANIONS.length > 0)
-    ? COMPANIONS[activeCompanionIdx]
-    : null;
-
+  const comp = hasCompanions ? COMPANIONS[activeCompanionIdx] : null;
   if (comp) {
     const imgEl = document.getElementById('companionAvatarImg');
     const nameEl = document.getElementById('companionNameLabel');
     if (nameEl) nameEl.innerText = comp.name;
     if (imgEl && imgEl.getAttribute('src') !== comp.url) {
+      clearTimeout(companionSwapTimer);
       imgEl.style.opacity = '0';
-      setTimeout(() => {
-        imgEl.src = comp.url;
+      const targetUrl = comp.url;
+      companionSwapTimer = setTimeout(() => {
+        companionSwapTimer = null;
+        imgEl.src = targetUrl;
         imgEl.style.opacity = '1';
       }, 120);
     }
@@ -457,7 +571,10 @@ function selectCustomDuration(val) {
   const parsed = parseInt(val, 10);
   if (Number.isNaN(parsed) || parsed < 1) return;
   wizardDurationMin = Math.min(600, parsed);
-  document.querySelectorAll('.dur-card').forEach(card => card.classList.remove('active'));
+  document.querySelectorAll('.dur-card').forEach(card => {
+    const cm = parseInt(card.getAttribute('data-min'), 10);
+    card.classList.toggle('active', cm === wizardDurationMin);
+  });
   const lbl = document.getElementById('selectedDurationLabel');
   if (lbl) lbl.innerText = `${wizardDurationMin} min`;
   updateSummaryTicket();
@@ -684,7 +801,10 @@ function updateSlotMeter() {
 }
 
 function handleWizardLocalVideos(event) {
-  const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('video/'));
+  const filterFn = typeof isVideoFile === 'function'
+    ? isVideoFile
+    : (f => f && f.type && f.type.startsWith('video/'));
+  const files = Array.from(event.target.files || []).filter(filterFn);
   event.target.value = '';
   addWizardLocalVideoFiles(files);
 }
@@ -707,7 +827,12 @@ function addWizardLocalVideoFiles(files) {
 function removeWizardLocalVideo(idx) {
   const removed = wizardLocalVideos.splice(idx, 1)[0];
   if (removed && removed.url && removed.url.startsWith('blob:')) {
-    try { URL.revokeObjectURL(removed.url); } catch (e) {}
+    const stillUsed = typeof isBlobUrlStillInUse === 'function'
+      ? isBlobUrlStillInUse(removed.url)
+      : false;
+    if (!stillUsed) {
+      try { URL.revokeObjectURL(removed.url); } catch (e) {}
+    }
   }
   renderWizardLocalVideoChips();
   updateSlotMeter();
@@ -763,7 +888,10 @@ function setupWizardVideoDropzone() {
     });
   });
   dz.addEventListener('drop', (e) => {
-    const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('video/'));
+    const filterFn = typeof isVideoFile === 'function'
+      ? isVideoFile
+      : (f => f && f.type && f.type.startsWith('video/'));
+    const files = Array.from(e.dataTransfer?.files || []).filter(filterFn);
     if (files.length > 0) addWizardLocalVideoFiles(files);
     else showToast(currentLang === 'en' ? 'Drop video files only (.mp4, .webm, .mov)' : 'Arrastra solo archivos de video (.mp4, .webm, .mov)');
   });
@@ -871,14 +999,15 @@ function updateSummaryTicket() {
     if (!p.hasLeft && !p.hasRight) {
       bpEl.innerText = appT('bpDisabled');
     } else {
+      // Compatibilidad mientras se corrige el nombre en bodypics.js
+      const getBpLabel = typeof getWizardBodypicSummaryLabel === 'function'
+        ? getWizardBodypicSummaryLabel
+        : (typeof getWizardBpSummaryLabel === 'function' ? getWizardBpSummaryLabel : null);
+
       const parts = [];
-      if (p.hasLeft && typeof getWizardBodypicSummaryLabel === 'function') {
-        parts.push(`${isEn ? 'L' : 'Izq'}: ${getWizardBodypicSummaryLabel('left')}`);
-      }
-      if (p.hasRight && typeof getWizardBodypicSummaryLabel === 'function') {
-        parts.push(`${isEn ? 'R' : 'Der'}: ${getWizardBodypicSummaryLabel('right')}`);
-      }
-      bpEl.innerText = parts.join(' | ');
+      if (p.hasLeft && getBpLabel) parts.push(`${isEn ? 'L' : 'Izq'}: ${getBpLabel('left')}`);
+      if (p.hasRight && getBpLabel) parts.push(`${isEn ? 'R' : 'Der'}: ${getBpLabel('right')}`);
+      bpEl.innerText = parts.length > 0 ? parts.join(' | ') : '—';
     }
   }
 
@@ -894,78 +1023,98 @@ function updateSummaryTicket() {
 }
 
 async function launchNewSession() {
-  captureStep4Draft();
-  const p = getGridPreset(wizardGridPreset);
-  const urlList = getWizardUrlList();
+  if (isLaunchingSession) return;
+  isLaunchingSession = true;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
 
-  // 1. Limpiar escenario y cargar videos (links + locales)
-  clearAll();
-  urlList.forEach(u => addScreen(u));
+  try {
+    captureStep4Draft();
+    const p = getGridPreset(wizardGridPreset);
+    const urlList = getWizardUrlList();
 
-  const localSnapshot = [...wizardLocalVideos];
-  wizardLocalVideos = [];
-  localSnapshot.forEach(item => {
-    addScreen(item.url, 'video', { isLocal: true, label: item.name, raw: item.url });
-  });
-  renderWizardLocalVideoChips();
+    // 1. Limpiar escenario y cargar videos (links + locales)
+    if (typeof clearAll === 'function') clearAll();
+    if (typeof addScreen === 'function') {
+      urlList.forEach(u => addScreen(u));
+    }
 
-  // 2. Cerrar asistente
-  closeModal('assistantModal');
+    const localSnapshot = [...wizardLocalVideos];
+    wizardLocalVideos = [];
+    if (typeof addScreen === 'function') {
+      localSnapshot.forEach(item => {
+        addScreen(item.url, 'video', { isLocal: true, label: item.name, raw: item.url });
+      });
+    }
+    renderWizardLocalVideoChips();
 
-  // 3. Aplicar layout base del preset
-  applyLayoutByValue(p.value, false);
+    // 2. Cerrar asistente
+    closeModal('assistantModal');
 
-  // 4. Cargar galerías laterales (izq / der)
-  if (typeof applyWizardBodypicsToLive === 'function') {
-    await applyWizardBodypicsToLive(p.hasLeft, p.hasRight);
+    // 3. Aplicar layout base del preset
+    if (typeof applyLayoutByValue === 'function') {
+      applyLayoutByValue(p.value, false);
+    }
+
+    // 4. Cargar galerías laterales (izq / der) sin bloquear el lanzamiento si Sheets falla
+    if (typeof applyWizardBodypicsToLive === 'function') {
+      try {
+        await applyWizardBodypicsToLive(p.hasLeft, p.hasRight);
+      } catch (err) {
+        console.error('Error al cargar bodypics:', err);
+        showToast(currentLang === 'en' ? 'Could not load side galleries' : 'No se pudieron cargar las galerías laterales');
+      }
+    }
+
+    // 5. Aplicar captions independientes del paso 4
+    applyCaptionsState(wizCaptionsDraft);
+
+    // 6. BPM y Auto-Focus
+    const bpmVal = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
+    setBpmState(wizardBpmActive, bpmVal);
+
+    const afSec = Math.max(4, Math.min(120, parseInt(document.getElementById('autoFocusSec')?.value || 15, 10) || 15));
+    if (wizardAutoFocusActive && typeof enableAutoFocus === 'function') enableAutoFocus(afSec);
+    else if (typeof disableAutoFocus === 'function') disableAutoFocus();
+
+    // 7. Construir datos para guardar preset / autosave
+    const configSnapshot = {
+      durationMin: wizardDurationMin,
+      gridPreset: p.num,
+      layout: wizardAutoFocusActive ? 'grid-focus' : p.value,
+      baseGrid: p.value,
+      autoFocus: wizardAutoFocusActive,
+      autoFocusSec: afSec,
+      bpmActive: wizardBpmActive,
+      bpmValue: bpmVal,
+      urls: urlList,
+      bodypics: {
+        left: typeof getWizardBodypicPresetConfig === 'function'
+          ? getWizardBodypicPresetConfig('left', p.hasLeft)
+          : { active: p.hasLeft, mode: 'none', category: 'ALL' },
+        right: typeof getWizardBodypicPresetConfig === 'function'
+          ? getWizardBodypicPresetConfig('right', p.hasRight)
+          : { active: p.hasRight, mode: 'none', category: 'ALL' }
+      },
+      captions: getCurrentCaptionsState()
+    };
+
+    commitAutosaveSnapshot(configSnapshot);
+
+    const nameInput = document.getElementById('presetSaveName');
+    const presetName = (nameInput?.value || '').trim();
+    if (presetName && typeof saveSessionPreset === 'function') {
+      saveSessionPreset(presetName, configSnapshot);
+      if (nameInput) nameInput.value = '';
+      showToast(currentLang === 'en' ? `Preset saved: ${presetName}` : `Sesión guardada: ${presetName}`);
+    }
+
+    // 8. Arrancar reloj de sesión
+    if (typeof startSessionTimer === 'function') startSessionTimer(wizardDurationMin);
+    updateSlotMeter();
+  } finally {
+    isLaunchingSession = false;
   }
-
-  // 5. Aplicar captions independientes del paso 4
-  applyCaptionsState(wizCaptionsDraft);
-
-  // 6. BPM y Auto-Focus
-  const bpmVal = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
-  setBpmState(wizardBpmActive, bpmVal);
-
-  const afSec = Math.max(4, Math.min(120, parseInt(document.getElementById('autoFocusSec')?.value || 15, 10) || 15));
-  if (wizardAutoFocusActive) enableAutoFocus(afSec);
-  else disableAutoFocus();
-
-  // 7. Construir datos para guardar preset / autosave
-  const configSnapshot = {
-    durationMin: wizardDurationMin,
-    gridPreset: p.num,
-    layout: wizardAutoFocusActive ? 'grid-focus' : p.value,
-    baseGrid: p.value,
-    autoFocus: wizardAutoFocusActive,
-    autoFocusSec: afSec,
-    bpmActive: wizardBpmActive,
-    bpmValue: bpmVal,
-    urls: urlList,
-    bodypics: {
-      left: typeof getWizardBodypicPresetConfig === 'function'
-        ? getWizardBodypicPresetConfig('left', p.hasLeft)
-        : { active: p.hasLeft, mode: 'none', category: 'ALL' },
-      right: typeof getWizardBodypicPresetConfig === 'function'
-        ? getWizardBodypicPresetConfig('right', p.hasRight)
-        : { active: p.hasRight, mode: 'none', category: 'ALL' }
-    },
-    captions: getCurrentCaptionsState()
-  };
-
-  saveAutosaveSnapshot(configSnapshot);
-
-  const nameInput = document.getElementById('presetSaveName');
-  const presetName = (nameInput?.value || '').trim();
-  if (presetName) {
-    saveSessionPreset(presetName, configSnapshot);
-    if (nameInput) nameInput.value = '';
-    showToast(currentLang === 'en' ? `Preset saved: ${presetName}` : `Sesión guardada: ${presetName}`);
-  }
-
-  // 8. Arrancar reloj de sesión
-  startSessionTimer(wizardDurationMin);
-  updateSlotMeter();
 }
 
 // --- OVERLAYS & ROTACIÓN INDEPENDIENTE DE CAPTIONS ---
@@ -997,6 +1146,7 @@ function toggleMainOverlay() {
   saveCaptionsToStorage();
   updateOverlayButtonsUI();
   renderCaptionStep('main');
+  scheduleAutosave();
 }
 
 function toggleCarouselOverlay(side) {
@@ -1005,6 +1155,7 @@ function toggleCarouselOverlay(side) {
   saveCaptionsToStorage();
   updateOverlayButtonsUI();
   renderCaptionStep(s);
+  scheduleAutosave();
 }
 
 function renderCaptionStep(zone) {
@@ -1018,17 +1169,21 @@ function renderCaptionStep(zone) {
   if (zone === 'main') {
     const tickerEl = document.getElementById('rotatingMessage');
     if (tickerEl) {
+      clearTimeout(captionFadeTimers.mainTicker);
       tickerEl.style.opacity = '0';
-      setTimeout(() => {
+      captionFadeTimers.mainTicker = setTimeout(() => {
+        captionFadeTimers.mainTicker = null;
         tickerEl.textContent = phrase;
         tickerEl.style.opacity = '1';
       }, 180);
     }
     const overlayEl = document.getElementById('centerOverlayText');
     if (overlayEl) {
+      clearTimeout(captionFadeTimers.mainOverlay);
       overlayEl.style.opacity = '0';
       overlayEl.style.transform = 'scale(0.95)';
-      setTimeout(() => {
+      captionFadeTimers.mainOverlay = setTimeout(() => {
+        captionFadeTimers.mainOverlay = null;
         overlayEl.textContent = phrase;
         if (captionsState.main.overlay) {
           overlayEl.style.opacity = '0.94';
@@ -1040,9 +1195,11 @@ function renderCaptionStep(zone) {
     const cap = zone === 'right' ? 'Right' : 'Left';
     const textEl = document.getElementById(`carouselOverlayText${cap}`);
     if (textEl) {
+      clearTimeout(captionFadeTimers[zone]);
       textEl.style.opacity = '0';
       textEl.style.transform = 'translateY(5px)';
-      setTimeout(() => {
+      captionFadeTimers[zone] = setTimeout(() => {
+        captionFadeTimers[zone] = null;
         textEl.textContent = phrase;
         textEl.style.opacity = '0.96';
         textEl.style.transform = 'translateY(0)';
@@ -1112,6 +1269,7 @@ function saveMessages() {
 
   saveCaptionsToStorage();
   startCaptionRotator(msgModalTarget);
+  scheduleAutosave();
   closeModal('msgModal');
   showToast(currentLang === 'en' ? 'Captions updated' : 'Frases actualizadas');
 }
@@ -1132,6 +1290,7 @@ function setBpmState(active, bpmVal) {
     btn.classList.toggle('btn-active', !!active);
   }
   updateWizardBpmButton();
+  scheduleAutosave();
 }
 
 function toggleBpmPulse() {
@@ -1143,6 +1302,7 @@ function updateBpmRate() {
   const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
   document.documentElement.style.setProperty('--bpm-duration', `${(60 / bpm).toFixed(3)}s`);
   updateWizardBpmButton();
+  scheduleAutosave();
 }
 
 // --- UI HIDE / FULLSCREEN / PANIC ---
@@ -1181,7 +1341,9 @@ function togglePanic() {
   if (panicActive) {
     // 1. Silenciar synth ambiental
     if (typeof audioCtx !== 'undefined' && audioCtx && typeof fxMasterGain !== 'undefined' && fxMasterGain) {
-      fxMasterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+      const now = audioCtx.currentTime;
+      fxMasterGain.gain.cancelScheduledValues(now);
+      fxMasterGain.gain.setTargetAtTime(0, now, 0.03);
     }
     // 2. Pausar videos locales / directos
     pausedByPanicVideos = [];
@@ -1193,20 +1355,22 @@ function togglePanic() {
     });
     // 3. Vaciar temporalmente iframes para cortar cualquier audio al instante
     document.querySelectorAll('#grid iframe').forEach(f => {
-      if (f.src && f.src !== 'about:blank') {
+      if (!f.dataset.panicSrc && f.src && f.src !== 'about:blank') {
         f.dataset.panicSrc = f.src;
         f.src = 'about:blank';
       }
     });
   } else {
-    // 1. Restaurar volumen real del synth usando getTargetMasterGain()
-    if (
+    // 1. Restaurar volumen real del synth respetando global mute
+    if (typeof syncFxGain === 'function') {
+      syncFxGain(0.08);
+    } else if (
       typeof audioCtx !== 'undefined' && audioCtx &&
       typeof fxMasterGain !== 'undefined' && fxMasterGain &&
       typeof currentFxMode !== 'undefined' && currentFxMode !== 'off' &&
       typeof getTargetMasterGain === 'function'
     ) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), audioCtx.currentTime, 0.08);
     }
     // 2. Reanudar videos que estaban sonando
@@ -1238,7 +1402,7 @@ function setupGlobalEvents() {
     urlInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        addFromInput();
+        if (typeof addFromInput === 'function') addFromInput();
       }
     });
   }
@@ -1258,12 +1422,17 @@ function setupGlobalEvents() {
       return;
     }
     if (panicActive || isTypingElement(document.activeElement)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
     if (e.key === 'h' || e.key === 'H') {
       e.preventDefault();
       toggleFullUI();
     } else if (e.key === 'e' || e.key === 'E') {
       e.preventDefault();
       if (typeof registerEdge === 'function') registerEdge();
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      toggleGlobalMute();
     }
   });
 
@@ -1271,6 +1440,7 @@ function setupGlobalEvents() {
   document.addEventListener('paste', (e) => {
     if (panicActive || isTypingElement(document.activeElement)) return;
     if (document.querySelector('.modal-backdrop.open')) return;
+    if (typeof addScreen !== 'function') return;
     const text = e.clipboardData?.getData('text') || '';
     if (!text) return;
     const urls = typeof extractUrlsFromText === 'function' ? extractUrlsFromText(text) : [];
@@ -1282,6 +1452,9 @@ function setupGlobalEvents() {
       if (added > 0) showToast(appT('toastPasteAdded'));
     }
   });
+
+  // Guardar cambios pendientes antes de cerrar o recargar
+  window.addEventListener('beforeunload', flushAutosaveIfPending);
 }
 
 // --- INICIALIZACIÓN ---
@@ -1307,7 +1480,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof renderSavedSessions === 'function') renderSavedSessions();
   if (typeof renderHistory === 'function') renderHistory();
   if (typeof fetchBodypicsFromSheet === 'function') fetchBodypicsFromSheet(false);
+  if (typeof updateSessionBarUI === 'function') updateSessionBarUI();
 
-  updateSessionBarUI();
   updateCompanionUI();
+  isAppInitializing = false;
 });

@@ -85,7 +85,7 @@
     // --- DIAPOSITIVA 1 (SOLO TEXTO GRANDE) ---
     {
       layout: 'hero-text',
-      imageUrl: '', // Sin imagen en la primera diapositiva
+      imageUrl: 'imagenes/imagen_2026-12-18_140039693.png', // Sin imagen en la primera diapositiva
       badge: { es: '', en: '' },
       title: {
         es: 'TU CUEVA DE GOONING PERSONAL',

@@ -73,6 +73,7 @@ function buildCurrentConfigSnapshot() {
     autoFocusSec: afSec,
     bpmActive: document.body.classList.contains('bpm-active'),
     bpmValue: bpmVal,
+    ...beatSettings(),
     urls: typeof getSerializableVideoUrls === 'function' ? getSerializableVideoUrls() : [],
     bodypics: {
       left: readBp('left', p.hasLeft),
@@ -90,7 +91,7 @@ function commitAutosaveSnapshot(snapshot) {
 }
 
 function scheduleAutosave(delay = 450) {
-  if (isAppInitializing || isLaunchingSession || panicActive) return;
+  if (!document.body.classList.contains('session-ready') || isAppInitializing || isLaunchingSession || panicActive) return;
   if (typeof saveAutosaveSnapshot !== 'function') return;
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
@@ -111,6 +112,7 @@ function flushAutosaveIfPending() {
 // --- SILENCIO GLOBAL UNIFICADO ---
 function setGlobalMute(muted) {
   globalAudioMuted = !!muted;
+  syncBeatOutput();
   if (typeof setFxMuted === 'function') setFxMuted(globalAudioMuted);
   if (typeof setAllVideosMuted === 'function') setAllVideosMuted(globalAudioMuted);
 
@@ -398,6 +400,8 @@ function applyLanguage() {
   if (greetPrefix) greetPrefix.textContent = appT('greetingPrefix');
 
   applyProfileUI();
+  setSessionGrid(activeGridPreset);
+  syncBeatOutput();
   updateOverlayButtonsUI();
   updateWizardBpmButton();
   updateWizardAutoFocusButton();
@@ -417,6 +421,9 @@ function applyLanguage() {
 
 // --- CONTROL DEL ASISTENTE Y ACOMPAÑANTE ---
 function openAssistantModal(tab = 'new') {
+  if (document.body.classList.contains('session-ready')) {
+    document.getElementById('wizardRate').value = document.getElementById('bpmInput').value;
+  }
   if (tab === 'new') {
     wizCaptionsDraft = cloneCaptionsState(captionsState);
     syncStep4UI();
@@ -506,6 +513,8 @@ function goToJourneyStep(step) {
 
   const target = Math.max(1, Math.min(5, parseInt(step, 10) || 1));
   currentJourneyStep = target;
+  document.querySelector('#assistantModal .assistant-split').scrollTop = 0;
+  document.querySelector('#assistantModal .assistant-body').scrollTop = 0;
 
   for (let i = 1; i <= 5; i++) {
     const pill = document.getElementById(`jPill${i}`);
@@ -583,8 +592,7 @@ function selectCustomDuration(val) {
 function updateWizardBpmButton() {
   const btn = document.getElementById('wizardBpmBtn');
   if (!btn) return;
-  const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
-  btn.innerText = wizardBpmActive ? `On (${bpm} BPM)` : `Off (${bpm} BPM)`;
+  btn.innerText = wizardBpmActive ? 'On' : 'Off';
   btn.classList.toggle('btn-active', wizardBpmActive);
 }
 
@@ -1022,13 +1030,28 @@ function updateSummaryTicket() {
   }
 }
 
+function setLaunchBusy(busy) {
+  isLaunchingSession = busy;
+  const modal = document.getElementById('assistantModal');
+  modal.inert = busy;
+  modal.setAttribute('aria-busy', String(busy));
+}
+
+function revealSession() {
+  document.body.classList.add('session-ready');
+  closeModal('assistantModal');
+  restartBeat();
+}
+
 async function launchNewSession() {
   if (isLaunchingSession) return;
-  isLaunchingSession = true;
+  setLaunchBusy(true);
+  // Evitar que un autoguardado pendiente reemplace la nueva sesión.
   clearTimeout(autosaveTimer);
   autosaveTimer = null;
 
   try {
+    if (wizardBpmActive) prepareBeatAudio();
     captureStep4Draft();
     const p = getGridPreset(wizardGridPreset);
     const urlList = getWizardUrlList();
@@ -1048,8 +1071,8 @@ async function launchNewSession() {
     }
     renderWizardLocalVideoChips();
 
-    // 2. Cerrar asistente
-    closeModal('assistantModal');
+    // 2. Mantener el asistente visible mientras se configura el escenario.
+    setSessionGrid(p.num);
 
     // 3. Aplicar layout base del preset
     if (typeof applyLayoutByValue === 'function') {
@@ -1070,7 +1093,7 @@ async function launchNewSession() {
     applyCaptionsState(wizCaptionsDraft);
 
     // 6. BPM y Auto-Focus
-    const bpmVal = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
+    const bpmVal = normalizeBpm(document.getElementById('wizardRate').value);
     setBpmState(wizardBpmActive, bpmVal);
 
     const afSec = Math.max(4, Math.min(120, parseInt(document.getElementById('autoFocusSec')?.value || 15, 10) || 15));
@@ -1087,6 +1110,7 @@ async function launchNewSession() {
       autoFocusSec: afSec,
       bpmActive: wizardBpmActive,
       bpmValue: bpmVal,
+      ...beatSettings(),
       urls: urlList,
       bodypics: {
         left: typeof getWizardBodypicPresetConfig === 'function'
@@ -1112,8 +1136,9 @@ async function launchNewSession() {
     // 8. Arrancar reloj de sesión
     if (typeof startSessionTimer === 'function') startSessionTimer(wizardDurationMin);
     updateSlotMeter();
+    revealSession();
   } finally {
-    isLaunchingSession = false;
+    setLaunchBusy(false);
   }
 }
 
@@ -1274,13 +1299,20 @@ function saveMessages() {
   showToast(currentLang === 'en' ? 'Captions updated' : 'Frases actualizadas');
 }
 
-// --- PULSO BPM VISUAL ---
+// --- METRÓNOMO Y PULSO VISUAL ---
+function normalizeBpm(value) {
+  const n = parseInt(value, 10);
+  return Number.isFinite(n) ? Math.max(40, Math.min(200, n)) : 110;
+}
+
 function setBpmState(active, bpmVal) {
-  const bpm = Math.max(40, Math.min(200, parseInt(bpmVal || document.getElementById('bpmInput')?.value || 110, 10) || 110));
   const input = document.getElementById('bpmInput');
+  const bpm = normalizeBpm(bpmVal ?? input.value);
+  document.getElementById('wizardRate').value = bpm;
+  if (isLaunchingSession) stopBeat();
   if (input) input.value = bpm;
 
-  document.documentElement.style.setProperty('--bpm-duration', `${(60 / bpm).toFixed(3)}s`);
+  document.documentElement.style.setProperty('--bpm-duration', `${60 / bpm}s`);
   document.body.classList.toggle('bpm-active', !!active);
   wizardBpmActive = !!active;
 
@@ -1290,6 +1322,7 @@ function setBpmState(active, bpmVal) {
     btn.classList.toggle('btn-active', !!active);
   }
   updateWizardBpmButton();
+  if (!isLaunchingSession) restartBeat();
   scheduleAutosave();
 }
 
@@ -1299,10 +1332,7 @@ function toggleBpmPulse() {
 }
 
 function updateBpmRate() {
-  const bpm = Math.max(40, Math.min(200, parseInt(document.getElementById('bpmInput')?.value || 110, 10) || 110));
-  document.documentElement.style.setProperty('--bpm-duration', `${(60 / bpm).toFixed(3)}s`);
-  updateWizardBpmButton();
-  scheduleAutosave();
+  setBpmState(document.body.classList.contains('bpm-active'));
 }
 
 // --- UI HIDE / FULLSCREEN / PANIC ---
@@ -1335,6 +1365,8 @@ function toggleBrowserFullscreen() {
 
 function togglePanic() {
   panicActive = !panicActive;
+  if (panicActive) stopBeat();
+  else if (!isLaunchingSession) restartBeat();
   const screen = document.getElementById('panicScreen');
   if (screen) screen.classList.toggle('active', panicActive);
 
@@ -1421,7 +1453,7 @@ function setupGlobalEvents() {
       togglePanic();
       return;
     }
-    if (panicActive || isTypingElement(document.activeElement)) return;
+    if (!document.body.classList.contains('session-ready') || panicActive || isTypingElement(document.activeElement)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'h' || e.key === 'H') {
@@ -1438,7 +1470,7 @@ function setupGlobalEvents() {
 
   // Pegar link en cualquier parte cuando no hay un input ni modal abierto
   document.addEventListener('paste', (e) => {
-    if (panicActive || isTypingElement(document.activeElement)) return;
+    if (!document.body.classList.contains('session-ready') || panicActive || isTypingElement(document.activeElement)) return;
     if (document.querySelector('.modal-backdrop.open')) return;
     if (typeof addScreen !== 'function') return;
     const text = e.clipboardData?.getData('text') || '';

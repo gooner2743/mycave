@@ -702,10 +702,18 @@ function getAutoGridClass(count) {
   return 'cols-4';
 }
 
+function setSessionGrid(num) {
+  const preset = getGridPreset(num);
+  const option = document.getElementById('layoutSelect').options[0];
+  option.value = preset.value;
+  option.textContent = currentLang === 'en' ? preset.labelEn : preset.labelEs;
+}
+
 function changeLayout() {
   const sel = document.getElementById('layoutSelect');
   if (!sel) return;
-  applyLayoutByValue(sel.value, true);
+  if (sel.value !== 'grid-focus' && isAutoFocusActive()) disableAutoFocus();
+  applyLayoutByValue(sel.value, false);
 }
 
 function applyLayoutByValue(val, syncSidebarsForPreset = false) {

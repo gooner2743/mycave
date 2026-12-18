@@ -369,3 +369,86 @@ function toggleFxDrawer() {
   const panel = document.getElementById('fxFloatingPanel');
   if (panel) panel.classList.toggle('open');
 }
+
+// Metrónomo: canal independiente del sintetizador, reloj compartido con el pulso.
+let beatMuted = false;
+let beatBus = null;
+let beatTimer = null;
+
+function prepareBeatAudio() {
+  try { initAudioContext(); }
+  catch (error) { console.warn('Web Audio no disponible', error); }
+}
+
+function beatSettings() {
+  return { beatVolume: Number(document.getElementById('beatVolume').value), beatMuted };
+}
+
+function syncBeatOutput() {
+  const { beatVolume } = beatSettings();
+  const button = document.getElementById('beatMute');
+  button.textContent = beatMuted || !beatVolume ? '🔇' : '🔊';
+  button.setAttribute('aria-pressed', String(beatMuted));
+  button.title = appT('beatMute');
+  button.setAttribute('aria-label', button.title);
+  document.getElementById('beatVolume').setAttribute('aria-label', appT('beatLevel'));
+  if (beatBus) {
+    const silent = beatMuted || globalAudioMuted || panicActive;
+    beatBus.gain.setValueAtTime(silent ? 0 : beatVolume / 100, audioCtx.currentTime);
+  }
+}
+
+function toggleBeatMute() {
+  beatMuted = !beatMuted;
+  syncBeatOutput();
+  scheduleAutosave();
+}
+
+function setBeatVolume(value) {
+  document.getElementById('beatVolume').value = value;
+  syncBeatOutput();
+  scheduleAutosave();
+}
+
+function stopBeat() {
+  clearInterval(beatTimer);
+  beatTimer = null;
+  beatBus?.disconnect();
+  beatBus = null;
+}
+
+function restartBeat() {
+  stopBeat();
+  document.body.classList.toggle('beat-paused', sessionPaused || panicActive);
+  if (!document.body.classList.contains('bpm-active') || sessionPaused || panicActive) return;
+  prepareBeatAudio();
+  if (!audioCtx || audioCtx.state === 'closed') return;
+  beatBus = audioCtx.createGain();
+  beatBus.connect(audioCtx.destination);
+  syncBeatOutput();
+  const period = 60 / normalizeBpm(document.getElementById('bpmInput').value);
+  const origin = audioCtx.currentTime + 0.035;
+  let next = origin;
+  function schedule() {
+    const now = audioCtx.currentTime;
+    // Saltar pulsos vencidos al regresar de una pestaña suspendida.
+    if (next < now) next += Math.ceil((now - next) / period) * period;
+    if (next > now + 0.12) return;
+    const oscillator = audioCtx.createOscillator();
+    const envelope = audioCtx.createGain();
+    oscillator.frequency.setValueAtTime(840, next);
+    oscillator.frequency.exponentialRampToValueAtTime(420, next + 0.04);
+    envelope.gain.setValueAtTime(0, next);
+    envelope.gain.linearRampToValueAtTime(0.52, next + 0.002);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, next + 0.065);
+    oscillator.connect(envelope).connect(beatBus);
+    oscillator.start(next);
+    oscillator.stop(next + 0.07);
+    next += period;
+    const pulse = document.getElementById('pulseVignette').getAnimations()
+      .find(animation => animation.animationName === 'bpmFourEdges');
+    if (pulse) pulse.currentTime = (now - origin) * 1000;
+  }
+  schedule();
+  beatTimer = setInterval(schedule, 25);
+}

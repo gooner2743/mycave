@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=5">
-  <link rel="stylesheet" href="css/welcome.css?v=1">
+  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/welcome.css?v=10">
   <script>
     try {
       if (sessionStorage.getItem('gooncave_welcome_seen_tab_v1') === '1') {
@@ -152,25 +152,8 @@
     <div class="divider-v"></div>
 
     <select class="pro-select" id="layoutSelect" onchange="changeLayout()">
-      <option value="auto" data-t="optAuto">Grilla: Inteligente</option>
-      <option value="grid-focus" data-t="optFocus">Focus Dinámico (Sin vacíos)</option>
-      <optgroup label="Presets de Grilla (1–9)">
-        <option value="preset-1">Grilla 1: 4 videos (2×2)</option>
-        <option value="preset-2">Grilla 2: Izq + 4 (2×2)</option>
-        <option value="preset-3">Grilla 3: Izq + 4 (2×2) + Der</option>
-        <option value="preset-4">Grilla 4: 6 videos (3×2)</option>
-        <option value="preset-5">Grilla 5: Izq + 6 (3×2)</option>
-        <option value="preset-6">Grilla 6: Izq + 6 (2×3) + Der</option>
-        <option value="preset-7">Grilla 7: 9 videos (3×3)</option>
-        <option value="preset-8">Grilla 8: Izq + 9 (3×3)</option>
-        <option value="preset-9">Grilla 9: Izq + 9 (3×3) + Der</option>
-      </optgroup>
-      <optgroup label="Columnas fijas">
-        <option value="cols-1" data-t="optCol1">1 Columna</option>
-        <option value="cols-2" data-t="optCol2">2 Columnas</option>
-        <option value="cols-3" data-t="optCol3">3 Columnas</option>
-        <option value="cols-4" data-t="optCol4">4 Columnas</option>
-      </optgroup>
+      <option value="preset-1">Grilla 1</option>
+      <option value="grid-focus" data-t="optFocus">Focus Dinámico</option>
     </select>
 
     <div class="inline-fx">
@@ -183,7 +166,9 @@
     <div class="inline-fx">
       <span>BPM</span>
       <button class="btn" id="bpmBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleBpmPulse()">Off</button>
-      <input type="number" class="num-mini" id="bpmInput" value="110" min="40" max="200" onchange="updateBpmRate()">
+      <input type="number" class="num-mini" id="bpmInput" aria-label="BPM" value="110" min="40" max="200" onchange="updateBpmRate()">
+      <button class="hud-btn" id="beatMute" aria-pressed="false" onclick="toggleBeatMute()">🔊</button>
+      <input id="beatVolume" type="range" min="0" max="100" value="35" oninput="setBeatVolume(this.value)">
     </div>
 
     <button class="btn btn-danger btn-icon-only" onclick="clearAll()" title="Vaciar pantallas / Clear all" style="margin-left:auto;">
@@ -359,7 +344,8 @@
             <button class="lang-opt active" id="modLangEs" onclick="setLanguage('es')">🇪🇸 Español</button>
             <button class="lang-opt" id="modLangEn" onclick="setLanguage('en')">🇺🇸 English</button>
           </div>
-          <button class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
+          <button class="btn" id="assistantHome" onclick="returnToWelcomeHome()" data-t="backHome">← Volver a home</button>
+          <button id="assistantClose" class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
         </div>
       </div>
 
@@ -417,7 +403,8 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
                   <span data-t="pulseSetupLabel">Pulso visual BPM:</span>
-                  <button class="btn" id="wizardBpmBtn" onclick="toggleBpmFromWizard()">Off (110 BPM)</button>
+                  <button class="btn" id="wizardBpmBtn" onclick="toggleBpmFromWizard()">Off</button>
+                  <input class="num-mini" aria-label="BPM" id="wizardRate" type="number" min="40" max="200" value="110" onchange="this.value=normalizeBpm(this.value)">
                 </div>
               </div>
             </div>
@@ -870,8 +857,8 @@
         </p>
 
         <div class="gc-home-actions">
-          <button type="button" id="welcomeStartBtn" class="gc-cta-primary" onclick="enterAppFromWelcome()">INICIAR GOONING SESSION</button>
-          <button type="button" id="welcomeAboutBtn" class="gc-cta-secondary" onclick="openWelcomeSlides()">DE QUE SE TRATA</button>
+          <button type="button" id="welcomeAboutBtn" class="gc-cta-secondary" onclick="openWelcomeSlides()">¿DE QUÉ SE TRATA?</button>
+          <button type="button" id="welcomeStartBtn" class="gc-cta-primary" onclick="enterAppFromWelcome()">INICIAR SESIÓN DE GOONING</button>
         </div>
       </div>
 
@@ -887,8 +874,8 @@
     <div id="welcomeSlidesView" class="gc-slides-view" role="dialog" aria-modal="true" aria-labelledby="welcomeSlideTitle">
       <div class="gc-slides-head">
         <button type="button" id="welcomeBackBtn" class="gc-mini-btn" onclick="closeWelcomeSlides()">← Inicio</button>
-        <span id="welcomeSlideCounter" class="gc-slide-counter">1 / 4</span>
-        <button type="button" id="welcomeSlideSkipBtn" class="gc-mini-btn accent" onclick="enterAppFromWelcome()">INICIAR GOONING SESSION</button>
+        <span id="welcomeSlideCounter" class="gc-slide-counter">1 / 5</span>
+        <button type="button" id="welcomeSlideSkipBtn" class="gc-mini-btn accent" onclick="enterAppFromWelcome()">INICIAR SESIÓN DE GOONING</button>
       </div>
 
       <div class="gc-slides-body">
@@ -948,13 +935,12 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=5"></script>
-  <script src="js/audio-fx.js?v=6"></script>
-  <script src="js/bodypics.js?v=5"></script>
-  <script src="js/video-grid.js?v=6"></script>
-  <script src="js/session.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
-  <script src="js/welcome.js?v=1"></script>
-  <script src="js/welcome.js?v=2"></script>
+  <script src="js/i18n.js?v=10"></script>
+  <script src="js/audio-fx.js?v=10"></script>
+  <script src="js/bodypics.js?v=10"></script>
+  <script src="js/video-grid.js?v=10"></script>
+  <script src="js/session.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
+  <script src="js/welcome.js?v=10"></script>
 </body>
 </html>

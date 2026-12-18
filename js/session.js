@@ -105,6 +105,7 @@ function toggleSessionPause() {
     return;
   }
   sessionPaused = !sessionPaused;
+  restartBeat();
   const pauseBtn = document.getElementById('pauseTimerBtn');
   if (pauseBtn) pauseBtn.innerText = sessionPaused ? '▶' : '⏸';
   document.getElementById('liveDot')?.classList.toggle('paused', sessionPaused);
@@ -254,6 +255,7 @@ function finishAndSaveSession() {
   sessionTimerInterval = null;
   sessionRunning = false;
   sessionPaused = false;
+  setBpmState(false);
   sessionElapsedSec = 0;
   sessionEdges = 0;
   sessionClimax = 0;
@@ -352,6 +354,7 @@ function buildLiveSnapshot(override = {}) {
     autoFocusSec: override.autoFocusSec !== undefined
       ? override.autoFocusSec
       : Math.max(4, Math.min(120, parseInt(autoFocusSecEl ? autoFocusSecEl.value : 15, 10) || 15)),
+    ...beatSettings(),
     bpmActive: override.bpmActive !== undefined
       ? !!override.bpmActive
       : document.body.classList.contains('bpm-active'),
@@ -431,18 +434,16 @@ async function applyPresetBodypicSide(side, cfg) {
 }
 
 async function applySessionPresetData(data) {
-  if (!data) return;
-
-  const hasLaunchFlag = typeof isLaunchingSession !== 'undefined';
-  if (hasLaunchFlag) isLaunchingSession = true;
+  if (!data || isLaunchingSession) return;
+  setLaunchBusy(true);
   if (typeof autosaveTimer !== 'undefined' && autosaveTimer) {
     clearTimeout(autosaveTimer);
     autosaveTimer = null;
   }
 
   try {
-    // 1. Cerrar asistente
-    if (typeof closeModal === 'function') closeModal('assistantModal');
+    // Desbloquear audio durante el gesto antes de las operaciones asíncronas.
+    if (data.bpmActive) prepareBeatAudio();
 
     // 2. Cargar videos
     if (typeof clearAll === 'function') clearAll();
@@ -456,7 +457,8 @@ async function applySessionPresetData(data) {
       || (typeof getPresetNumFromLayout === 'function' ? getPresetNumFromLayout(data.baseGrid || data.layout) : 1)
       || 1;
     if (typeof activeGridPreset !== 'undefined') activeGridPreset = presetNum;
-    const targetBase = data.baseGrid || `preset-${presetNum}`;
+    const targetBase = getGridPreset(presetNum).value;
+    setSessionGrid(presetNum);
     if (typeof applyLayoutByValue === 'function') {
       applyLayoutByValue(targetBase, false);
     }
@@ -474,6 +476,8 @@ async function applySessionPresetData(data) {
     }
 
     // 6. BPM y Auto-Focus / Focus manual
+    beatMuted = data.beatMuted === true;
+    setBeatVolume(Number.isFinite(data.beatVolume) ? data.beatVolume : 35);
     const bpmInputEl = document.getElementById('bpmInput');
     if (bpmInputEl && data.bpmValue) bpmInputEl.value = data.bpmValue;
     if (typeof setBpmState === 'function') {
@@ -494,8 +498,9 @@ async function applySessionPresetData(data) {
     // 7. Reloj de sesión + snapshot consolidado
     startSessionTimer(data.durationMin !== undefined ? data.durationMin : 30);
     saveAutosaveSnapshot(data);
+    revealSession();
   } finally {
-    if (hasLaunchFlag) isLaunchingSession = false;
+    setLaunchBusy(false);
   }
 }
 

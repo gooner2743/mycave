@@ -34,8 +34,8 @@
       en: 'Welcome to your customizable multi-screen station. Combine video grids, side bodypics galleries, rotating captions, and ambient synth audio in one place, running straight inside your browser.'
     },
     btnAbout: {
-      es: 'DE QUE SE TRATA',
-      en: 'WHAT IS THIS ABOUT'
+      es: '¿DE QUÉ SE TRATA?',
+      en: 'WHAT IS THIS ABOUT?'
     },
     btnStart: {
       es: 'INICIAR SESIÓN DE GOONING',
@@ -809,6 +809,7 @@
     const dotsEl = document.getElementById('welcomeSlideDots');
 
     if (bodyEl) {
+      bodyEl.scrollTop = 0;
       bodyEl.classList.remove('is-hero-text', 'is-media-left', 'is-media-right');
       bodyEl.classList.add(`is-${layout}`);
       bodyEl.dataset.layout = layout;
@@ -865,6 +866,7 @@
           img.decoding = 'async';
           img.referrerPolicy = 'no-referrer';
           img.addEventListener('error', () => {
+            if (!img.isConnected) return;
             visualEl.innerHTML = '';
             visualEl.appendChild(buildSlideImagePlaceholder(welcomeSlideIdx + 1, rawImg));
           }, { once: true });
@@ -892,7 +894,8 @@
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = `gc-slide-dot${i === welcomeSlideIdx ? ' active' : ''}`;
-        dot.setAttribute('aria-label', `Slide ${i + 1}`);
+        dot.setAttribute('aria-label', `${welcomeLang === 'es' ? 'Diapositiva' : 'Slide'} ${i + 1}`);
+        dot.setAttribute('aria-current', String(i === welcomeSlideIdx));
         dot.addEventListener('click', () => {
           welcomeSlideIdx = i;
           renderWelcomeSlide();
@@ -996,12 +999,16 @@
     welcomeSlideIdx = 0;
     renderWelcomeSlide();
     root.classList.add('is-slides-open');
+    document.getElementById('welcomeHomeView').inert = true;
+    document.getElementById('welcomeBackBtn').focus();
   }
 
   function closeWelcomeSlides() {
     const root = document.getElementById('welcomeScreen');
     if (!root) return;
     root.classList.remove('is-slides-open');
+    document.getElementById('welcomeHomeView').inert = false;
+    document.getElementById('welcomeAboutBtn').focus();
   }
 
   function prevWelcomeSlide() {
@@ -1110,6 +1117,7 @@
     markWelcomeSeenThisTab();
     cleanupWelcomeListeners();
 
+    document.getElementById('welcomeHomeView').inert = false;
     document.documentElement.classList.add('gc-welcome-exiting');
 
     setTimeout(() => {
@@ -1133,6 +1141,8 @@
     const root = document.getElementById('welcomeScreen');
     if (!root) return;
 
+    if (isLaunchingSession || document.body.classList.contains('session-ready')) return;
+    try { sessionStorage.removeItem(WELCOME_STORAGE_KEY); } catch {}
     document.getElementById('assistantModal')?.classList.remove('open');
     root.classList.remove('is-slides-open');
     document.documentElement.classList.remove('gc-welcome-skip', 'gc-welcome-exiting');

@@ -63,6 +63,9 @@ function setSafeJsonStorage(key, value) {
 function startSessionTimer(durationMin = 30) {
   const parsedMin = parseInt(durationMin, 10);
   sessionTargetMin = Number.isNaN(parsedMin) ? 30 : Math.max(0, parsedMin);
+  if (typeof wizardDurationMin !== 'undefined') {
+    wizardDurationMin = sessionTargetMin;
+  }
   sessionElapsedSec = 0;
   sessionEdges = 0;
   sessionClimax = 0;
@@ -114,14 +117,23 @@ function extendSession(addMin) {
   } else {
     sessionTargetMin += delta;
   }
+  if (typeof wizardDurationMin !== 'undefined') {
+    wizardDurationMin = sessionTargetMin;
+  }
   sessionGoalNotified = false;
+
   if (!sessionRunning) {
     sessionRunning = true;
     sessionPaused = false;
     clearInterval(sessionTimerInterval);
     sessionTimerInterval = setInterval(tickSessionTimer, 1000);
+    const pauseBtn = document.getElementById('pauseTimerBtn');
+    if (pauseBtn) pauseBtn.innerText = '⏸';
+    document.getElementById('liveDot')?.classList.remove('paused');
   }
+
   updateSessionBarUI();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
   if (typeof showToast === 'function') {
     showToast(sessI18n('toastExtended', delta, sessionTargetMin));
   }
@@ -186,9 +198,10 @@ function registerClimax() {
 
 function showCurrentStatsToast() {
   const isEn = sessLang() === 'en';
+  const presetNum = typeof activeGridPreset !== 'undefined' ? (activeGridPreset || 1) : 1;
   const gridLabel = typeof getGridPreset === 'function'
-    ? (isEn ? getGridPreset(activeGridPreset).labelEn : getGridPreset(activeGridPreset).labelEs)
-    : `Grilla ${activeGridPreset || 1}`;
+    ? (isEn ? getGridPreset(presetNum).labelEn : getGridPreset(presetNum).labelEs)
+    : `Grilla ${presetNum}`;
   const msg = isEn
     ? `Time: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Climax: ${sessionClimax} • ${gridLabel}`
     : `Tiempo: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Clímax: ${sessionClimax} • ${gridLabel}`;
@@ -205,8 +218,9 @@ function finishAndSaveSession() {
   const isEn = sessLang() === 'en';
   const now = new Date();
   const screensCount = typeof getVideoCards === 'function' ? getVideoCards().length : 0;
-  const presetObj = typeof getGridPreset === 'function' ? getGridPreset(activeGridPreset || 1) : null;
-  const gridLabel = presetObj ? (isEn ? presetObj.labelEn : presetObj.labelEs) : `Grilla ${activeGridPreset || 1}`;
+  const presetNum = typeof activeGridPreset !== 'undefined' ? (activeGridPreset || 1) : 1;
+  const presetObj = typeof getGridPreset === 'function' ? getGridPreset(presetNum) : null;
+  const gridLabel = presetObj ? (isEn ? presetObj.labelEn : presetObj.labelEs) : `Grilla ${presetNum}`;
 
   const entry = {
     id: `hist_${Date.now()}`,
@@ -222,7 +236,7 @@ function finishAndSaveSession() {
     targetMin: sessionTargetMin,
     edges: sessionEdges,
     climax: sessionClimax,
-    gridPreset: activeGridPreset || 1,
+    gridPreset: presetNum,
     gridLabel,
     screensCount
   };
@@ -254,9 +268,10 @@ function finishAndSaveSession() {
 function openCelebrationModal(entry) {
   const isEn = sessLang() === 'en';
   const userName = (typeof userProfile !== 'undefined' && userProfile.name) ? userProfile.name : 'Gooner';
-  const compList = (typeof COMPANIONS !== 'undefined' && COMPANIONS.length > 0) ? COMPANIONS : [];
+  const compList = (typeof COMPANIONS !== 'undefined' && Array.isArray(COMPANIONS) && COMPANIONS.length > 0) ? COMPANIONS : [];
+  const rawIdx = typeof activeCompanionIdx !== 'undefined' ? activeCompanionIdx : 0;
   const comp = compList.length > 0
-    ? compList[typeof activeCompanionIdx !== 'undefined' ? activeCompanionIdx % compList.length : 0]
+    ? compList[((rawIdx % compList.length) + compList.length) % compList.length]
     : null;
 
   if (comp) {
@@ -321,13 +336,16 @@ function buildLiveSnapshot(override = {}) {
   const urls = typeof getSerializableVideoUrls === 'function' ? getSerializableVideoUrls() : [];
   const autoFocusSecEl = document.getElementById('autoFocusSec');
   const bpmInputEl = document.getElementById('bpmInput');
+  const presetFallback = typeof activeGridPreset !== 'undefined' ? (activeGridPreset || 1) : 1;
+  const layoutFallback = typeof currentLayoutValue !== 'undefined' ? (currentLayoutValue || 'preset-1') : 'preset-1';
+  const baseFallback = typeof baseGridValue !== 'undefined' ? (baseGridValue || 'preset-1') : 'preset-1';
 
   return {
     savedAt: Date.now(),
     durationMin: override.durationMin !== undefined ? override.durationMin : sessionTargetMin,
-    gridPreset: override.gridPreset || activeGridPreset || 1,
-    layout: override.layout || currentLayoutValue || 'preset-1',
-    baseGrid: override.baseGrid || baseGridValue || 'preset-1',
+    gridPreset: override.gridPreset || presetFallback,
+    layout: override.layout || layoutFallback,
+    baseGrid: override.baseGrid || baseFallback,
     autoFocus: override.autoFocus !== undefined
       ? !!override.autoFocus
       : (typeof isAutoFocusActive === 'function' ? isAutoFocusActive() : false),
@@ -395,8 +413,13 @@ async function applyPresetBodypicSide(side, cfg) {
     return;
   }
   if (cfg.mode === 'sheet' && typeof fetchBodypicsFromSheet === 'function' && typeof triggerSheetCategoryOnSide === 'function') {
-    await fetchBodypicsFromSheet(false);
-    const ok = triggerSheetCategoryOnSide(side, cfg.category || 'ALL', true);
+    let ok = false;
+    try {
+      await fetchBodypicsFromSheet(false);
+      ok = !!triggerSheetCategoryOnSide(side, cfg.category || 'ALL', true);
+    } catch (err) {
+      console.error(`Error cargando bodypics (${side}):`, err);
+    }
     if (!ok && typeof openBodypicSidebar === 'function') {
       openBodypicSidebar(side);
       if (typeof resetCarouselDisplay === 'function') resetCarouselDisplay(side);
@@ -410,54 +433,70 @@ async function applyPresetBodypicSide(side, cfg) {
 async function applySessionPresetData(data) {
   if (!data) return;
 
-  // 1. Cerrar asistente
-  if (typeof closeModal === 'function') closeModal('assistantModal');
-
-  // 2. Cargar videos
-  if (typeof clearAll === 'function') clearAll();
-  const urls = Array.isArray(data.urls) ? data.urls : [];
-  urls.forEach(u => {
-    if (typeof addScreen === 'function') addScreen(u);
-  });
-
-  // 3. Layout y preset base
-  const presetNum = parseInt(data.gridPreset, 10) || (typeof getPresetNumFromLayout === 'function' ? getPresetNumFromLayout(data.baseGrid || data.layout) : 1) || 1;
-  if (typeof activeGridPreset !== 'undefined') activeGridPreset = presetNum;
-  const targetBase = data.baseGrid || `preset-${presetNum}`;
-  if (typeof applyLayoutByValue === 'function') {
-    applyLayoutByValue(targetBase, false);
+  const hasLaunchFlag = typeof isLaunchingSession !== 'undefined';
+  if (hasLaunchFlag) isLaunchingSession = true;
+  if (typeof autosaveTimer !== 'undefined' && autosaveTimer) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
   }
 
-  // 4. Galerías laterales de Bodypics (izq y der)
-  const presetMeta = typeof getGridPreset === 'function' ? getGridPreset(presetNum) : { hasLeft: false, hasRight: false };
-  const bpLeft = (data.bodypics && data.bodypics.left) || { active: presetMeta.hasLeft, mode: 'none', category: 'ALL' };
-  const bpRight = (data.bodypics && data.bodypics.right) || { active: presetMeta.hasRight, mode: 'none', category: 'ALL' };
-  await applyPresetBodypicSide('left', bpLeft);
-  await applyPresetBodypicSide('right', bpRight);
+  try {
+    // 1. Cerrar asistente
+    if (typeof closeModal === 'function') closeModal('assistantModal');
 
-  // 5. Captions independientes
-  if (data.captions && typeof applyCaptionsState === 'function') {
-    applyCaptionsState(data.captions);
+    // 2. Cargar videos
+    if (typeof clearAll === 'function') clearAll();
+    const urls = Array.isArray(data.urls) ? data.urls : [];
+    urls.forEach(u => {
+      if (typeof addScreen === 'function') addScreen(u);
+    });
+
+    // 3. Layout y preset base
+    const presetNum = parseInt(data.gridPreset, 10)
+      || (typeof getPresetNumFromLayout === 'function' ? getPresetNumFromLayout(data.baseGrid || data.layout) : 1)
+      || 1;
+    if (typeof activeGridPreset !== 'undefined') activeGridPreset = presetNum;
+    const targetBase = data.baseGrid || `preset-${presetNum}`;
+    if (typeof applyLayoutByValue === 'function') {
+      applyLayoutByValue(targetBase, false);
+    }
+
+    // 4. Galerías laterales de Bodypics (izq y der)
+    const presetMeta = typeof getGridPreset === 'function' ? getGridPreset(presetNum) : { hasLeft: false, hasRight: false };
+    const bpLeft = (data.bodypics && data.bodypics.left) || { active: presetMeta.hasLeft, mode: 'none', category: 'ALL' };
+    const bpRight = (data.bodypics && data.bodypics.right) || { active: presetMeta.hasRight, mode: 'none', category: 'ALL' };
+    await applyPresetBodypicSide('left', bpLeft);
+    await applyPresetBodypicSide('right', bpRight);
+
+    // 5. Captions independientes
+    if (data.captions && typeof applyCaptionsState === 'function') {
+      applyCaptionsState(data.captions);
+    }
+
+    // 6. BPM y Auto-Focus / Focus manual
+    const bpmInputEl = document.getElementById('bpmInput');
+    if (bpmInputEl && data.bpmValue) bpmInputEl.value = data.bpmValue;
+    if (typeof setBpmState === 'function') {
+      setBpmState(!!data.bpmActive, data.bpmValue || 110);
+    }
+
+    const afSecEl = document.getElementById('autoFocusSec');
+    if (afSecEl && data.autoFocusSec) afSecEl.value = data.autoFocusSec;
+    if (data.autoFocus && typeof enableAutoFocus === 'function') {
+      enableAutoFocus(data.autoFocusSec || 15);
+    } else {
+      if (typeof disableAutoFocus === 'function') disableAutoFocus();
+      if (data.layout === 'grid-focus' && typeof applyLayoutByValue === 'function') {
+        applyLayoutByValue('grid-focus', false);
+      }
+    }
+
+    // 7. Reloj de sesión + snapshot consolidado
+    startSessionTimer(data.durationMin !== undefined ? data.durationMin : 30);
+    saveAutosaveSnapshot(data);
+  } finally {
+    if (hasLaunchFlag) isLaunchingSession = false;
   }
-
-  // 6. BPM y Auto-Focus
-  const bpmInputEl = document.getElementById('bpmInput');
-  if (bpmInputEl && data.bpmValue) bpmInputEl.value = data.bpmValue;
-  if (typeof setBpmState === 'function') {
-    setBpmState(!!data.bpmActive, data.bpmValue || 110);
-  }
-
-  const afSecEl = document.getElementById('autoFocusSec');
-  if (afSecEl && data.autoFocusSec) afSecEl.value = data.autoFocusSec;
-  if (data.autoFocus && typeof enableAutoFocus === 'function') {
-    enableAutoFocus(data.autoFocusSec || 15);
-  } else if (typeof disableAutoFocus === 'function') {
-    disableAutoFocus();
-  }
-
-  // 7. Reloj de sesión + snapshot
-  startSessionTimer(data.durationMin !== undefined ? data.durationMin : 30);
-  saveAutosaveSnapshot(data);
 }
 
 async function loadSavedSession(id) {
@@ -529,7 +568,7 @@ function renderSavedSessions() {
       bpParts.push(`${isEn ? 'R' : 'Der'}:${catR}`);
     }
     const bpTxt = bpParts.length > 0 ? ` • BP(${bpParts.join(' | ')})` : '';
-    const afTxt = item.autoFocus ? ` • Auto-Focus` : '';
+    const afTxt = item.autoFocus ? ' • Auto-Focus' : '';
 
     const sub = document.createElement('div');
     sub.className = 'session-sub';
@@ -654,6 +693,13 @@ function importBackupJson(event) {
 
   const isEn = sessLang() === 'en';
   const reader = new FileReader();
+
+  reader.onerror = () => {
+    if (typeof showToast === 'function') {
+      showToast(isEn ? 'Could not read backup file' : 'No se pudo leer el archivo de respaldo');
+    }
+  };
+
   reader.onload = () => {
     try {
       const parsed = JSON.parse(String(reader.result || '{}'));
@@ -667,39 +713,61 @@ function importBackupJson(event) {
         if (Array.isArray(parsed.history)) importedHistory = parsed.history;
       }
 
+      let addedSavedCount = 0;
       if (importedSaved.length > 0) {
         const current = getSavedSessions();
-        const existingIds = new Set(current.map(s => s.id));
+        const existingById = new Map(current.map(s => [s.id, s]));
+        const toAdd = [];
+
         importedSaved.forEach(item => {
           if (!item || typeof item !== 'object') return;
-          if (!item.id || existingIds.has(item.id)) {
-            item.id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const existing = item.id ? existingById.get(item.id) : null;
+          if (existing && existing.name === item.name && existing.createdAt === item.createdAt) {
+            return; // omitir duplicado exacto
           }
-          current.unshift(item);
+          const clone = { ...item };
+          if (!clone.id || existingById.has(clone.id)) {
+            clone.id = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          }
+          existingById.set(clone.id, clone);
+          toAdd.push(clone);
+          addedSavedCount++;
         });
-        saveSavedSessions(current);
+
+        if (toAdd.length > 0) {
+          saveSavedSessions([...toAdd, ...current]);
+        }
       }
 
+      let addedHistoryCount = 0;
       if (importedHistory.length > 0) {
         const currentH = getSessionHistory();
         const existingHIds = new Set(currentH.map(h => h.id));
+
         importedHistory.forEach(item => {
           if (!item || typeof item !== 'object') return;
-          if (!item.id || existingHIds.has(item.id)) {
-            item.id = `hist_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          if (item.id && existingHIds.has(item.id)) return; // evitar duplicar estadísticas
+          const clone = { ...item };
+          if (!clone.id) {
+            clone.id = `hist_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
           }
-          currentH.push(item);
+          existingHIds.add(clone.id);
+          currentH.push(clone);
+          addedHistoryCount++;
         });
-        currentH.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-        saveSessionHistory(currentH);
+
+        if (addedHistoryCount > 0) {
+          currentH.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          saveSessionHistory(currentH);
+        }
       }
 
       renderSavedSessions();
       renderHistory();
       if (typeof showToast === 'function') {
         showToast(isEn
-          ? `Imported ${importedSaved.length} presets & ${importedHistory.length} logs`
-          : `Importados ${importedSaved.length} presets y ${importedHistory.length} registros`);
+          ? `Imported ${addedSavedCount} presets & ${addedHistoryCount} logs`
+          : `Importados ${addedSavedCount} presets y ${addedHistoryCount} registros`);
       }
     } catch (e) {
       console.error('Error importando JSON:', e);

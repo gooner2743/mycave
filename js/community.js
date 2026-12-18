@@ -69,6 +69,7 @@ window.Community = (() => {
     wizardBpmActive = entry?.bpmActive || false;
     id('wizardRate').value = entry?.bpmValue || 110;
     id('wizardTone').value = entry?.beatTone || 'kick';
+    id('wizardSprint').checked = entry?.betaPrejac === true;
     wizardAutoFocusActive = entry?.autoFocus || false;
     id('autoFocusSec').value = entry?.autoFocusSec || 15;
     updateWizardBpmButton();
@@ -85,7 +86,7 @@ window.Community = (() => {
 
   const duration = p => p.durationMin ? p.durationMin + ' min' : t('Sin límite','Unlimited');
   function summary(p) {
-    return [duration(p),t('Grilla ','Grid ')+p.gridPreset,p.bpmActive ? p.bpmValue+' BPM · '+appT(p.beatTone==='soft'?'toneSoft':p.beatTone==='wood'?'toneWood':'toneKick') : t('Sin pulso','Pulse off'),
+    return (p.betaPrejac ? "Beta Prejac · " : "") + [duration(p),t('Grilla ','Grid ')+p.gridPreset,p.bpmActive ? p.bpmValue+' BPM · '+appT(p.beatTone==='soft'?'toneSoft':p.beatTone==='wood'?'toneWood':'toneKick') : t('Sin pulso','Pulse off'),
       p.autoFocus ? 'Auto-Focus · '+p.autoFocusSec+' s' : t('Grilla fija','Fixed grid')].join('  ·  ');
   }
   function details(p) {
@@ -181,6 +182,7 @@ window.Community = (() => {
     share({
       name:id('presetSaveName').value, durationMin:wizardDurationMin, gridPreset:p.num,
       autoFocus:wizardAutoFocusActive, autoFocusSec:Number(id('autoFocusSec').value),
+      betaPrejac:id('wizardSprint').checked,
       beatTone:id('wizardTone').value, bpmActive:wizardBpmActive, bpmValue:normalizeBpm(id('wizardRate').value),
       urls:getWizardUrlList(), captions:wizCaptionsDraft,
       bodypics:{left:getWizardBodypicPresetConfig('left',p.hasLeft),right:getWizardBodypicPresetConfig('right',p.hasRight)}
@@ -244,6 +246,7 @@ window.Community = (() => {
       const p={
         title:title.value.trim(), author:author.value.trim(), description:desc.value.trim(),
         gridPreset:item.gridPreset||1, durationMin:item.durationMin??30, bpmActive:!!item.bpmActive,
+        betaPrejac:item.betaPrejac === true,
         beatTone:item.beatTone, bpmValue:normalizeBpm(item.bpmValue), autoFocus:!!item.autoFocus,
         autoFocusSec:Math.min(120,Math.max(4,parseInt(item.autoFocusSec,10)||15)),
         urls:links.checked?urls:[],galleries:gallery.checked?galleries:{},captions:messages.checked?captions:{}

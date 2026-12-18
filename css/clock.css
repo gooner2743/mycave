@@ -1,0 +1,125 @@
+/* Session transport */
+#sessionBar {
+  position:relative; z-index:36; flex:none; display:flex; align-items:center;
+  gap:clamp(14px,2vw,36px); padding:13px clamp(12px,1.6vw,26px) max(13px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 14% 145%,#53153870,transparent 60%),linear-gradient(#161421,#0b0b12);
+  border-top:1px solid #383147; box-shadow:0 -8px 32px #0003; font-variant-numeric:tabular-nums;
+}
+.clock-main,.clock-actions,#sessionBar button,.clock-meta,.clock-state,.sprint-actions,.sprint-head {display:flex;align-items:center}
+.clock-main {gap:clamp(10px,1vw,20px);flex:1;min-width:0}
+.clock-actions {gap:8px}
+#sessionBar button,.sprint-actions button {
+  color:#eeeaf8; background:#211f2d; cursor:pointer; border:1px solid #3e3a50; border-radius:12px;
+  font:700 12.5px var(--font-sans); height:40px; padding:0 13px; gap:8px; justify-content:center;
+  transition:filter .15s,transform .15s; white-space:nowrap;
+}
+#sessionBar button:enabled:hover,.sprint-actions button:enabled:hover {filter:brightness(1.28)}
+#sessionBar button:enabled:active,.sprint-actions button:enabled:active {transform:scale(.96)}
+#sessionBar button:disabled,.sprint-actions button:disabled {opacity:.46;cursor:default}
+#sessionBar svg {height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#sessionBar #pauseTimerBtn {width:46px;height:46px;padding:0;border-radius:50%;background:#fff;color:#160a1a;border:0;flex:none;box-shadow:0 0 0 4px #ffffff10}
+#pauseTimerBtn svg {stroke-width:3.4}
+.clock-readout {display:grid;gap:4px;min-width:88px}
+.clock-state {gap:6px;font-size:9px;text-transform:uppercase;font-weight:800;letter-spacing:1.4px;color:#ff8fc4}
+#liveDot {height:6px;width:6px;background:#ff418e;border-radius:50%;box-shadow:0 0 8px #ff2586}
+.clock-paused #liveDot {background:#ffd68c;box-shadow:none}
+.clock-paused .clock-state {color:#ffd68c}
+#elapsedDisplay {font:750 28px/1 var(--font-mono);letter-spacing:-1px;color:#fff}
+.clock-rail {flex:1;min-width:0;display:grid;gap:8px;margin:0 8px}
+.clock-meta {justify-content:space-between;color:#eee8f8;font-size:12px;gap:4px;font-weight:600;line-height:1}
+.clock-meta b {color:#ff88c1;font-family:var(--font-mono)}
+.clock-bottom {font:500 10px/1 var(--font-mono);color:#b1a7c3}
+#clockTrack {height:7px;border-radius:20px;background:#373244;position:relative}
+#clockTrack::after {position:absolute;inset:0;content:"";background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#0f0b194d calc(10% - 1px) 10%);border-radius:inherit}
+#sessionProgressFill {height:100%;border-radius:inherit;background:linear-gradient(90deg,#a069ff,#ff3194 75%,#ffa0cd);position:relative;box-shadow:0 0 13px #fc238256;transition:width .45s linear}
+#sessionProgressFill::after {position:absolute;content:"";width:11px;height:11px;top:50%;right:0;transform:translate(50%,-50%);background:#fff;border-radius:100%;box-shadow:0 0 0 3px #ff459766,0 0 12px #ff3794;z-index:1}
+#clockTrack.untimed {background:linear-gradient(90deg,#703eb9,#e94d96,#703eb9)}
+#clockTrack.untimed #sessionProgressFill {display:none}
+.extend-wrap {position:relative}
+#timeOptions {position:absolute;bottom:calc(100% + 12px);right:0;padding:6px;border-radius:14px;background:#1e192a;border:1px solid #534264;box-shadow:0 8px 28px #0009}
+#timeOptions button {border:0;background:transparent;width:100%;justify-content:flex-start}
+#timeOptions button:hover {background:#362942}
+#sessionBar #betaToggle {background:#2d1b44;color:#ddbdff;border-color:#60398b}
+#sessionBar #betaToggle[aria-pressed=true] {background:#7136bd;color:white}
+#betaToggle svg {fill:currentColor}
+#sessionBar #edgeAction {color:#ffda9b;border-color:#674826;background:#352417}
+#sessionBar #cumAction,.sprint-actions #sprintStop {color:white;background:linear-gradient(115deg,#e11b86,#bc1355);border-color:#ff509e;box-shadow:0 3px 16px #ff007531}
+.clock-actions b {background:#0003;min-width:22px;border-radius:6px;line-height:22px;font:700 12px/22px var(--font-mono)}
+.clock-actions b.bump {background:#ffcc80;color:#170d12}
+#sessionBar #endAction {background:transparent}
+.sprint-choice {display:flex;gap:16px;align-items:center;cursor:pointer;border:1px solid #534168;background:linear-gradient(100deg,#251837,#15131f);padding:14px;border-radius:13px}
+.sprint-choice input {position:absolute;opacity:0;width:1px;height:1px}
+.sprint-choice:focus-within {outline:2px solid #f796ca}
+.sprint-choice span {flex:1;display:grid;gap:4px;font-size:15px;color:#efdcff}
+.sprint-choice small {font-size:12px;line-height:1.45;color:#c6bad7}
+.sprint-choice i {border-radius:30px;padding:4px;width:46px;background:#565061}
+.sprint-choice i::after {content:"";display:block;width:18px;height:18px;border-radius:100%;background:#fff}
+.sprint-choice:has(:checked) {border-color:#bc78ff}
+.sprint-choice input:checked ~ i {background:#9952f3}
+.sprint-choice input:checked ~ i::after {margin-left:auto}
+#sprint {position:absolute;inset:0;pointer-events:none;z-index:66;align-items:flex-start;justify-content:center;padding:clamp(8px,2vh,24px);overflow:auto}
+#sprint:not([hidden]) {display:flex}
+#sprint[data-phase=ready],#sprint[data-phase=result] {align-items:safe center}
+.sprint-card {background:linear-gradient(135deg,#29173aef,#0e0a18f5 68%);padding:15px 22px;border-radius:22px;text-align:center;box-shadow:0 10px 45px #0009,0 0 26px #bc3dff36;border:1px solid #af66db99;max-width:100%}
+.sprint-head {justify-content:space-between;gap:16px;text-transform:uppercase;font:800 10px var(--font-sans);letter-spacing:1.5px;color:#e3bbff}
+#sprintStatus {color:#ff94c3}
+#sprintTime {font:900 clamp(43px,5vw,80px)/1.08 var(--font-mono);letter-spacing:-.06em;margin:5px auto;color:#fff;text-shadow:0 0 22px #fc31a677;font-variant-numeric:tabular-nums}
+#sprint[data-phase=ready] #sprintTime {font-size:clamp(72px,13vh,144px);color:#ffaee4}
+#sprint[data-phase=result] #sprintTime {color:#8dffdb;text-shadow:0 0 20px #3cffa040}
+#sprintDetail,.sprint-history {color:#d6c5ef;font-size:12px}
+.sprint-actions {margin-top:12px;gap:8px;justify-content:center}
+.sprint-actions button {pointer-events:auto;min-width:96px;height:36px}
+.sprint-actions #sprintStop {font-size:16px;min-width:120px}
+#sprint.on-hold #sprintTime {color:#ffdc8c}
+@media(max-width:1070px){
+  #sessionBar {gap:10px;padding:10px 12px}
+  #sessionBar button {padding:0 9px;gap:5px}
+  .clock-actions {gap:5px}
+  #moreTime span,#endAction svg {display:none}
+  .clock-readout {min-width:72px}
+  #elapsedDisplay {font-size:24px}
+}
+@media(max-width:840px){
+  #sessionBar {flex-wrap:wrap;gap:10px;padding:9px 10px max(9px,env(safe-area-inset-bottom))}
+  .clock-main,.clock-actions {flex:1 0 100%;justify-content:space-between}
+  .clock-actions button {flex:1}
+  #sessionBar #pauseTimerBtn {width:36px;height:36px}
+  .clock-rail {gap:6px}
+  .clock-meta {font-size:11px}
+  .clock-bottom {font-size:9px}
+  #sessionBar button {font-size:12px;height:35px}
+  .clock-state {letter-spacing:.7px;font-size:8px}
+  .sprint-card {padding:12px 14px}
+}
+@media(max-width:450px){
+  #sessionBar .clock-actions button {padding:0 6px;font-size:11px}
+  #sessionBar #betaToggle svg {display:none}
+  .clock-actions b {min-width:15px;font-size:11px}
+  .clock-rail {margin:0 3px}
+  .clock-main {gap:7px}
+  #sprintTime {font-size:clamp(35px,11vw,46px)}
+  .sprint-head {letter-spacing:.8px}
+}
+@media(max-height:530px) and (min-width:620px){
+  #sessionBar {flex-wrap:nowrap;padding:6px;gap:6px}
+  #sessionBar button {height:33px;font-size:11px;padding:0 5px}
+  .clock-main,.clock-actions {flex-basis:auto}
+  .clock-actions {flex:0 0 auto}
+  #betaToggle svg,.clock-bottom,#sprintDetail {display:none}
+  #sprintTime,#sprint[data-phase=ready] #sprintTime {font-size:34px}
+  .sprint-card {padding:6px 12px}
+  .sprint-actions {margin-top:4px}
+}
+@media(prefers-reduced-motion:reduce){#sessionProgressFill {transition:none}}
+#sessionBar #clockStats {border:0;height:auto;padding:0;background:none;color:white;justify-content:flex-start}
+#sprintSize {pointer-events:auto;border:1px solid #fff3;background:#ffffff0d;color:#fff;font-size:18px;line-height:1;border-radius:8px;width:28px;height:26px;cursor:pointer}
+#sprint.compact[data-phase=running] {align-items:flex-end}
+#sprint.compact[data-phase=running] .sprint-card {display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:14px}
+#sprint.compact[data-phase=running] :is(.sprint-head strong,#sprintStatus,#sprintDetail,#sprintClose) {display:none}
+#sprint.compact[data-phase=running] #sprintTime {font-size:24px;margin:0}
+#sprint.compact[data-phase=running] .sprint-actions {margin:0}
+#sprint.compact[data-phase=running] #sprintStop {min-width:70px;height:32px;font-size:14px}
+#toastContainer {bottom:84px;max-width:calc(100vw - 32px)}
+.toast:nth-last-child(n+3) {display:none}
+@media(max-width:840px){#toastContainer {bottom:calc(116px + env(safe-area-inset-bottom))}}
+@media(max-width:380px){.sprint-head {gap:8px}.sprint-card {padding:10px}}

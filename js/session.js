@@ -74,12 +74,9 @@ function startSessionTimer(durationMin = 30) {
   sessionPaused = false;
 
   clearInterval(sessionTimerInterval);
-  sessionTimerInterval = setInterval(tickSessionTimer, 1000);
+  sessionTimerInterval = setInterval(tickSessionTimer, 200);
 
-  const pauseBtn = document.getElementById('pauseTimerBtn');
-  if (pauseBtn) pauseBtn.innerText = '⏸';
-  document.getElementById('liveDot')?.classList.remove('paused');
-
+  SessionClock.reset();
   updateSessionBarUI();
 }
 
@@ -87,7 +84,9 @@ function tickSessionTimer() {
   if (!sessionRunning || sessionPaused) return;
   if (typeof panicActive !== 'undefined' && panicActive) return;
 
-  sessionElapsedSec++;
+  const seconds = Math.floor(SessionClock.elapsed() / 1000);
+  if (seconds === sessionElapsedSec) return;
+  sessionElapsedSec = seconds;
 
   if (sessionTargetMin > 0 && !sessionGoalNotified && sessionElapsedSec >= sessionTargetMin * 60) {
     sessionGoalNotified = true;
@@ -106,9 +105,7 @@ function toggleSessionPause() {
   }
   sessionPaused = !sessionPaused;
   restartBeat();
-  const pauseBtn = document.getElementById('pauseTimerBtn');
-  if (pauseBtn) pauseBtn.innerText = sessionPaused ? '▶' : '⏸';
-  document.getElementById('liveDot')?.classList.toggle('paused', sessionPaused);
+  SessionClock.sync();
 }
 
 function extendSession(addMin) {
@@ -123,15 +120,7 @@ function extendSession(addMin) {
   }
   sessionGoalNotified = false;
 
-  if (!sessionRunning) {
-    sessionRunning = true;
-    sessionPaused = false;
-    clearInterval(sessionTimerInterval);
-    sessionTimerInterval = setInterval(tickSessionTimer, 1000);
-    const pauseBtn = document.getElementById('pauseTimerBtn');
-    if (pauseBtn) pauseBtn.innerText = '⏸';
-    document.getElementById('liveDot')?.classList.remove('paused');
-  }
+  if (!sessionRunning) startSessionTimer(sessionTargetMin);
 
   updateSessionBarUI();
   if (typeof scheduleAutosave === 'function') scheduleAutosave();
@@ -141,31 +130,7 @@ function extendSession(addMin) {
 }
 
 function updateSessionBarUI() {
-  const elapsedEl = document.getElementById('elapsedDisplay');
-  const targetEl = document.getElementById('targetDisplay');
-  const pctEl = document.getElementById('progressPctBadge');
-  const fillEl = document.getElementById('sessionProgressFill');
-  const edgeEl = document.getElementById('edgeCountDisplay');
-
-  if (elapsedEl) elapsedEl.innerText = formatSessionTime(sessionElapsedSec);
-
-  if (sessionTargetMin > 0) {
-    const targetSec = sessionTargetMin * 60;
-    const pct = Math.min(100, Math.round((sessionElapsedSec / targetSec) * 100));
-    if (targetEl) targetEl.innerText = formatSessionTime(targetSec);
-    if (pctEl) pctEl.innerText = `${pct}%`;
-    if (fillEl) fillEl.style.width = `${pct}%`;
-  } else {
-    if (targetEl) targetEl.innerText = '∞';
-    if (pctEl) pctEl.innerText = sessI18n('freeShort');
-    if (fillEl) fillEl.style.width = '100%';
-  }
-
-  if (edgeEl) {
-    edgeEl.innerText = sessionClimax > 0
-      ? `EDGES: ${sessionEdges} • C:${sessionClimax}`
-      : `EDGES: ${sessionEdges}`;
-  }
+  SessionClock.render();
 }
 
 function bumpEdgeBadge() {
@@ -188,11 +153,12 @@ function registerEdge() {
 }
 
 function registerClimax() {
+  const log = SessionClock.record();
+  if (!log) return;
   if (!sessionRunning) startSessionTimer(sessionTargetMin);
   sessionClimax++;
   updateSessionBarUI();
-  bumpEdgeBadge();
-  if (typeof showToast === 'function') {
+  if (log === 'normal' && typeof showToast === 'function') {
     showToast(sessI18n('toastClimax', sessionClimax, formatSessionTime(sessionElapsedSec)));
   }
 }
@@ -204,13 +170,14 @@ function showCurrentStatsToast() {
     ? (isEn ? getGridPreset(presetNum).labelEn : getGridPreset(presetNum).labelEs)
     : `Grilla ${presetNum}`;
   const msg = isEn
-    ? `Time: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Climax: ${sessionClimax} • ${gridLabel}`
-    : `Tiempo: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Clímax: ${sessionClimax} • ${gridLabel}`;
+    ? `Time: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Cum: ${sessionClimax} • ${gridLabel}`
+    : `Tiempo: ${formatSessionTime(sessionElapsedSec)} • Edges: ${sessionEdges} • Cum: ${sessionClimax} • ${gridLabel}`;
   if (typeof showToast === 'function') showToast(msg);
 }
 
 // --- FINALIZAR Y GUARDAR EN HISTORIAL ---
 function finishAndSaveSession() {
+  tickSessionTimer();
   if (sessionElapsedSec < 3 && sessionEdges === 0 && sessionClimax === 0) {
     if (typeof showToast === 'function') showToast(sessI18n('toastEmptySession'));
     return;
@@ -237,6 +204,7 @@ function finishAndSaveSession() {
     targetMin: sessionTargetMin,
     edges: sessionEdges,
     climax: sessionClimax,
+    ...SessionClock.stats(),
     gridPreset: presetNum,
     gridLabel,
     screensCount
@@ -261,9 +229,7 @@ function finishAndSaveSession() {
   sessionClimax = 0;
   sessionGoalNotified = false;
 
-  const pauseBtn = document.getElementById('pauseTimerBtn');
-  if (pauseBtn) pauseBtn.innerText = '⏸';
-  document.getElementById('liveDot')?.classList.add('paused');
+  SessionClock.reset();
   updateSessionBarUI();
 }
 
@@ -287,8 +253,8 @@ function openCelebrationModal(entry) {
   if (speechEl) {
     const timeTxt = formatSessionTime(entry.elapsedSec);
     speechEl.innerText = isEn
-      ? `Great job, ${userName}! You held on for ${timeTxt} with ${entry.edges} edge${entry.edges === 1 ? '' : 's'} and ${entry.climax} climax. Everything is safely logged in your stats.`
-      : `¡Bien hecho, ${userName}! Aguantaste ${timeTxt} con ${entry.edges} edge${entry.edges === 1 ? '' : 's'} y ${entry.climax} clímax. Todo quedó guardado en tus estadísticas.`;
+      ? `Session saved, ${userName}. Your time was ${timeTxt}.`
+      : `Sesión guardada, ${userName}. Tu tiempo fue de ${timeTxt}.`;
   }
 
   const detailsEl = document.getElementById('celebReceiptDetails');
@@ -297,12 +263,17 @@ function openCelebrationModal(entry) {
     detailsEl.innerHTML = isEn
       ? `<div>• Duration: <b>${formatSessionTime(entry.elapsedSec)}</b> / ${sessEscapeHtml(targetTxt)}</div>
          <div>• Layout: <b>${sessEscapeHtml(entry.gridLabel)}</b> (${entry.screensCount} CAM)</div>
-         <div>• Edges: <b>${entry.edges}</b> • Climax: <b>${entry.climax}</b></div>`
+         <div>• Edges: <b>${entry.edges}</b> • Cum: <b>${entry.climax}</b></div>`
       : `<div>• Duración: <b>${formatSessionTime(entry.elapsedSec)}</b> / ${sessEscapeHtml(targetTxt)}</div>
          <div>• Grilla: <b>${sessEscapeHtml(entry.gridLabel)}</b> (${entry.screensCount} CAM)</div>
-         <div>• Edges: <b>${entry.edges}</b> • Clímax: <b>${entry.climax}</b></div>`;
+         <div>• Edges: <b>${entry.edges}</b> • Cum: <b>${entry.climax}</b></div>`;
   }
 
+  if (detailsEl && SessionClock.summary(entry)) {
+    const record = document.createElement('strong');
+    record.textContent = SessionClock.summary(entry);
+    detailsEl.append(record);
+  }
   document.getElementById('sessionCompleteModal')?.classList.add('open');
 }
 
@@ -344,6 +315,7 @@ function buildLiveSnapshot(override = {}) {
 
   return {
     savedAt: Date.now(),
+    betaPrejac: override.betaPrejac === true,
     durationMin: override.durationMin !== undefined ? override.durationMin : sessionTargetMin,
     gridPreset: override.gridPreset || presetFallback,
     layout: override.layout || layoutFallback,
@@ -496,6 +468,7 @@ async function applySessionPresetData(data) {
 
     // 7. Reloj de sesión + snapshot consolidado
     startSessionTimer(data.durationMin !== undefined ? data.durationMin : 30);
+    document.getElementById('wizardSprint').checked = data.betaPrejac === true;
     saveAutosaveSnapshot(data);
     revealSession();
   } finally {
@@ -576,7 +549,7 @@ function renderSavedSessions() {
 
     const sub = document.createElement('div');
     sub.className = 'session-sub';
-    sub.textContent = `${gridTxt} • ${durTxt} • ${urlCount} link${urlCount === 1 ? '' : 's'}${bpTxt}${afTxt}`;
+    sub.textContent = (item.betaPrejac ? 'Beta Prejac · ' : '') + `${gridTxt} • ${durTxt} • ${urlCount} link${urlCount === 1 ? '' : 's'}${bpTxt}${afTxt}`;
 
     info.append(title, sub);
 
@@ -651,9 +624,15 @@ function renderHistory() {
 
     const sub = document.createElement('div');
     sub.className = 'session-sub';
-    sub.textContent = `${entry.dateLabel || ''} • ${entry.screensCount || 0} CAM • Edges: ${entry.edges || 0} • ${isEn ? 'Climax' : 'Clímax'}: ${entry.climax || 0}`;
+    sub.textContent = `${entry.dateLabel || ''} • ${entry.screensCount || 0} CAM • Edges: ${entry.edges || 0} • Cum: ${entry.climax || 0}`;
 
     info.append(title, sub);
+    if (SessionClock.summary(entry)) {
+      const record = document.createElement('div');
+      record.className = 'session-sub sprint-history';
+      record.textContent = SessionClock.summary(entry);
+      info.append(record);
+    }
     row.appendChild(info);
     container.appendChild(row);
   });

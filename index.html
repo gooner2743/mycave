@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=12">
-  <link rel="stylesheet" href="css/welcome.css?v=12">
-  <link rel="stylesheet" href="css/community.css?v=12">
-  <link rel="stylesheet" href="css/studio.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="stylesheet" href="css/welcome.css?v=13">
+  <link rel="stylesheet" href="css/community.css?v=13">
+  <link rel="stylesheet" href="css/studio.css?v=13">
+  <link rel="stylesheet" href="css/clock.css?v=13">
   <script>
     try {
       if (sessionStorage.getItem('gooncave_welcome_seen_tab_v1') === '1') {
@@ -191,6 +192,19 @@
 
   <!-- WORKSPACE ROW -->
   <div id="workspaceRow">
+    <section id="sprint" hidden aria-label="Beta Prejac">
+      <div class="sprint-card">
+        <div class="sprint-head"><strong>Beta Prejac</strong><span id="sprintStatus" aria-live="polite"></span><button id="sprintSize" onclick="SessionClock.compact()" aria-pressed="false">−</button></div>
+        <div id="sprintTime" role="timer"></div>
+        <div id="sprintDetail"></div>
+        <div class="sprint-actions">
+          <button id="sprintStop" onclick="registerClimax()">Cum</button>
+          <button id="sprintAgain" onclick="SessionClock.begin()" data-t="retryRound">Otra ronda</button>
+          <button id="sprintClose" onclick="SessionClock.cancel()">Cancelar</button>
+        </div>
+      </div>
+    </section>
+
     <!-- LEFT BODYPICS SIDEBAR -->
     <aside id="bodypicSidebarLeft" class="bodypic-sidebar side-left">
       <div class="sidebar-min-strip">
@@ -283,43 +297,42 @@
 
   <!-- BOTTOM SESSION TRACKER BAR -->
   <div id="sessionBar">
-    <div class="progress-track">
-      <div id="sessionProgressFill"></div>
-    </div>
-    <div class="timer-hud-pill">
-      <span class="live-dot paused" id="liveDot"></span>
-      <div class="timer-digits">
-        <span id="elapsedDisplay" style="color:#fff;">00:00</span>
-        <span style="color:var(--text-muted);">/</span>
-        <span id="targetDisplay" style="color:var(--accent-bright);">30:00</span>
+    <div class="clock-main">
+      <button id="pauseTimerBtn" onclick="toggleSessionPause()">
+        <svg viewBox="0 0 24 24"><path id="pauseGlyph" d="M8 5v14M16 5v14"/></svg>
+      </button>
+      <div class="clock-readout">
+        <span class="clock-state"><i id="liveDot"></i><span id="clockStatus"></span></span>
+        <button id="clockStats" onclick="showCurrentStatsToast()"><strong id="elapsedDisplay">00:00</strong></button>
       </div>
-      <span class="pct-pill" id="progressPctBadge">0%</span>
-      <button class="hud-btn" id="pauseTimerBtn" onclick="toggleSessionPause()" title="Pausar/Reanudar reloj" style="height:22px; padding:0 6px;">⏸</button>
-      <div class="extend-group" title="Extender duración de la sesión">
-        <button class="extend-btn" onclick="extendSession(5)">+5m</button>
-        <button class="extend-btn" onclick="extendSession(10)">+10m</button>
-        <button class="extend-btn" onclick="extendSession(15)">+15m</button>
+      <div class="clock-rail">
+        <div class="clock-meta"><span id="remainingDisplay"></span><b id="progressPctBadge"></b></div>
+        <div id="clockTrack" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100">
+          <div id="sessionProgressFill"></div>
+        </div>
+        <div class="clock-meta clock-bottom"><span id="screenCountBadge">0 CAM</span><span id="targetDisplay"></span></div>
       </div>
-      <span id="screenCountBadge" style="font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); margin-left:2px;">0 CAM</span>
+      <div class="extend-wrap">
+        <button id="moreTime" aria-expanded="false" aria-controls="timeOptions" onclick="SessionClock.extendMenu()">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="12" r="8"/><path d="M10 7v5l3 2M19 4h4M21 2v4"/></svg><span data-t="addTime">Tiempo</span>
+        </button>
+        <div id="timeOptions" hidden>
+          <button onclick="extendSession(5)">+5 min</button>
+          <button onclick="extendSession(10)">+10 min</button>
+          <button onclick="extendSession(15)">+15 min</button>
+        </div>
+      </div>
     </div>
-    <div class="tracker-actions">
-      <span class="edge-counter-badge" id="edgeCountDisplay" onclick="showCurrentStatsToast()" title="Clic para ver detalles">EDGES: 0</span>
-      <button class="btn btn-amber" onclick="registerEdge()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span data-t="btnLogEdge">Registrar Edging [E]</span>
+    <div class="clock-actions">
+      <button id="betaToggle" onclick="SessionClock.toggle()" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg><span>Beta Prejac</span>
       </button>
-      <button class="btn" onclick="registerClimax()" style="border-color:rgba(255,0,127,0.45); color:#ff85c2;">
-        <span data-t="btnLogClimax">+ Clímax</span>
+      <button id="edgeAction" onclick="registerEdge()"><span>+ Edge</span><b id="edgeCountDisplay">0</b></button>
+      <button id="cumAction" onclick="registerClimax()"><span>Cum</span><b id="cumCountDisplay">0</b></button>
+      <button id="endAction" onclick="finishAndSaveSession()">
+        <svg viewBox="0 0 24 24"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg>
+        <span data-t="btnFinishSession">Finalizar</span>
       </button>
-      <button class="btn btn-success" onclick="finishAndSaveSession()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-        <span data-t="btnFinishSession">Finalizar Sesión</span>
-      </button>
-    </div>
-    <div style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-secondary); flex-shrink:0;">
-      <span><span class="kbd">M</span> Mute</span>
-      <span><span class="kbd">H</span> <span data-t="kbdHide">Ocultar</span></span>
-      <span><span class="kbd">ESC</span> <span data-t="kbdPanic">Pánico</span></span>
     </div>
   </div>
 
@@ -385,6 +398,11 @@
                 <span id="selectedDurationLabel" style="font-family:var(--font-mono); font-size:13px; color:var(--accent-bright);">30 min</span>
               </div>
               <div class="step-hero-desc" data-t="s1Desc">Elige una meta de tiempo. Siempre podrás extenderla con +5m, +10m o +15m desde la barra inferior durante la sesión.</div>
+              <label class="sprint-choice">
+                <input type="checkbox" id="wizardSprint">
+                <span><b>Beta Prejac</b><small data-t="sprintHint">Cuenta atrás de 3 segundos. Pulsa Cum para detener el cronómetro.</small></span>
+                <i></i>
+              </label>
               <div class="duration-cards-grid">
                 <div class="dur-card" data-min="15" onclick="selectDuration(15)"><div class="dur-card-time">15m</div><div class="dur-card-tag" data-t="dur15Tag">Calentamiento Rápido</div></div>
                 <div class="dur-card active" data-min="30" onclick="selectDuration(30)"><div class="dur-card-time">30m</div><div class="dur-card-tag" data-t="dur30Tag">Sesión Clásica</div></div>
@@ -936,15 +954,16 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=12"></script>
-  <script src="js/audio-fx.js?v=12"></script>
-  <script src="js/bodypics.js?v=12"></script>
-  <script src="js/video-grid.js?v=12"></script>
-  <script src="js/session.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
-  <script src="js/community-api.js?v=12"></script>
-  <script src="js/community.js?v=12"></script>
-  <script src="js/studio.js?v=12"></script>
-  <script src="js/welcome.js?v=12"></script>
+  <script src="js/i18n.js?v=13"></script>
+  <script src="js/audio-fx.js?v=13"></script>
+  <script src="js/bodypics.js?v=13"></script>
+  <script src="js/video-grid.js?v=13"></script>
+  <script src="js/session.js?v=13"></script>
+  <script src="js/clock.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
+  <script src="js/community-api.js?v=13"></script>
+  <script src="js/community.js?v=13"></script>
+  <script src="js/studio.js?v=13"></script>
+  <script src="js/welcome.js?v=13"></script>
 </body>
 </html>

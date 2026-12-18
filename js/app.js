@@ -66,6 +66,7 @@ function buildCurrentConfigSnapshot() {
 
   return {
     durationMin: wizardDurationMin,
+    betaPrejac: document.getElementById('wizardSprint').checked,
     gridPreset: p.num,
     layout: layoutVal,
     baseGrid: baseVal,
@@ -1006,7 +1007,7 @@ function updateSummaryTicket() {
   const p = getGridPreset(wizardGridPreset);
 
   const durEl = document.getElementById('sumDurationVal');
-  if (durEl) durEl.innerText = wizardDurationMin > 0 ? `${wizardDurationMin} min` : appT('freeLabel');
+  if (durEl) durEl.innerText = (wizardDurationMin > 0 ? `${wizardDurationMin} min` : appT('freeLabel')) + (document.getElementById('wizardSprint').checked ? ' · Beta Prejac' : '');
 
   const gridEl = document.getElementById('sumGridVal');
   if (gridEl) gridEl.innerText = isEn ? p.labelEn : p.labelEs;
@@ -1058,6 +1059,7 @@ function revealSession() {
   refreshScreenCount();
   applyCurrentLayout();
   restartBeat();
+  if (document.getElementById('wizardSprint').checked) SessionClock.begin();
 }
 
 async function launchNewSession() {
@@ -1121,6 +1123,7 @@ async function launchNewSession() {
     // 7. Construir datos para guardar preset / autosave
     const configSnapshot = {
       durationMin: wizardDurationMin,
+      betaPrejac: document.getElementById('wizardSprint').checked,
       gridPreset: p.num,
       layout: wizardAutoFocusActive ? 'grid-focus' : p.value,
       baseGrid: p.value,
@@ -1383,6 +1386,7 @@ function toggleBrowserFullscreen() {
 
 function togglePanic() {
   panicActive = !panicActive;
+  SessionClock.sync();
   Studio.closeMenus();
   if (panicActive) stopBeat();
   else if (!isLaunchingSession) restartBeat();
@@ -1488,6 +1492,9 @@ function setupGlobalEvents() {
     if (e.key === 'h' || e.key === 'H') {
       e.preventDefault();
       toggleFullUI();
+    } else if (e.key.toLowerCase() === 'c') {
+      e.preventDefault();
+      if (!e.repeat) registerClimax();
     } else if (e.key === 'e' || e.key === 'E') {
       e.preventDefault();
       if (typeof registerEdge === 'function') registerEdge();

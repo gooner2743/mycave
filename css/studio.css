@@ -50,7 +50,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 @media (max-width:1280px) {
   .ticker-bar {display:none}
   .brand-title,.user-pill {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #sessionBar>div:last-child {display:none!important}
   .tool-tabs {display:flex;gap:3px;background:#08080f;padding:3px;border-radius:10px}
   .tool-tabs button {border:0;background:transparent;color:#bfbacb;font:650 12px var(--font-sans);cursor:pointer;padding:0 11px;height:31px;border-radius:8px}
   .tool-tabs button[aria-pressed=true] {background:#462036;color:#ffb6dc}
@@ -65,9 +64,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .compact-tools {display:inline-flex}
   #topHeader.more-open .stage-actions {position:absolute;inset:0 0 auto;background:#17131f;flex-wrap:wrap;padding:8px;gap:8px;justify-content:center;box-shadow:0 10px 24px #000a}
   #topHeader.more-open .stage-actions > * {display:flex}
-  #sessionBar {padding:6px;gap:5px;flex-wrap:wrap;height:auto;justify-content:center}
-  .timer-hud-pill,.tracker-actions {gap:5px}
-  #sessionBar .btn {padding:0 8px;font-size:11px}
   #topToolbar {flex-wrap:wrap;gap:5px;padding:5px 9px}
   .tool-tabs {flex:1}
   .tool-tabs button {flex:1}
@@ -113,23 +109,15 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .carousel-hud-bottom .hud-btn,.carousel-hud-top .hud-btn {padding:0 5px}
   .carousel-arrow {height:31px}
   .screen-toggle {top:4px;left:4px;min-width:46px;font-size:11px}
-  #sessionBar {padding:7px 4px 5px;gap:4px}
-  #sessionBar .timer-hud-pill {padding:3px 6px}
-  .tracker-actions {width:100%;justify-content:center}
-  .timer-digits {font-size:12px}
-  #sessionBar .btn {padding:0 7px}
   .empty-card {padding:14px}
   #centerOverlayText {font-size:clamp(16px,5vw,30px);overflow-wrap:anywhere}
 }
 @media (max-width:380px) {
   #topHeader .logo-slot,#screenCountBadge,.pct-pill {display:none}
   .tool-tabs button {font-size:11px;padding:0 5px}
-  .tracker-actions {gap:3px}
-  #sessionBar .btn {padding:0 4px;font-size:10px}
 }
 @media(max-height:540px) {
   #topToolbar {max-height:26dvh;overflow:auto}
-  #sessionBar {flex-wrap:nowrap;justify-content:flex-start}
   .assistant-panel .companion-stage {display:none}
   #workspaceRow:has(.bodypic-sidebar.active) {display:flex}
   #workspaceRow .bodypic-sidebar.active:not(.minimized), #workspaceRow.dual-bp .bodypic-sidebar.active:not(.minimized) {height:100%;max-width:22vw!important;min-width:0;width:22vw!important}
@@ -139,7 +127,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 }
 @media(prefers-reduced-motion:reduce) {
   .screen-shortcuts,.video-card {transition:none}
-  #sessionProgressFill {animation:none}
 }
 
 @media (min-width:1011px) and (max-width:1280px) {

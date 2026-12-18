@@ -4,6 +4,8 @@ let fxCompressor = null;
 let fxActiveNodes = [];
 let currentFxMode = 'off';
 let fxVolume = 0.45;
+let fxMuted = false;
+let fxStopTimeout = null;
 
 function initAudioContext() {
   if (!audioCtx) {
@@ -24,13 +26,21 @@ function initAudioContext() {
     fxMasterGain.connect(fxCompressor);
     fxCompressor.connect(audioCtx.destination);
   }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
 }
 
 function stopCurrentFxNodes() {
+  if (fxStopTimeout) {
+    clearTimeout(fxStopTimeout);
+    fxStopTimeout = null;
+  }
   fxActiveNodes.forEach(node => {
     try {
       if (typeof node.stop === 'function') node.stop();
+    } catch (e) {}
+    try {
       if (typeof node.disconnect === 'function') node.disconnect();
     } catch (e) {}
   });
@@ -73,14 +83,64 @@ function getTargetMasterGain() {
   return Math.pow(fxVolume, 1.15) * 1.6;
 }
 
+function isFxBlockedByState() {
+  return fxMuted || (typeof panicActive !== 'undefined' && panicActive);
+}
+
+function getEffectiveMasterGain() {
+  return isFxBlockedByState() ? 0 : getTargetMasterGain();
+}
+
+function syncFxGain(timeConstant = 0.05) {
+  if (!audioCtx || !fxMasterGain || currentFxMode === 'off') return;
+  if (audioCtx.state === 'suspended' && !isFxBlockedByState()) {
+    audioCtx.resume().catch(() => {});
+  }
+  const now = audioCtx.currentTime;
+  fxMasterGain.gain.cancelScheduledValues(now);
+  fxMasterGain.gain.setTargetAtTime(getEffectiveMasterGain(), now, timeConstant);
+}
+
+function setFxMuted(muted) {
+  fxMuted = !!muted;
+  const muteBtn = document.getElementById('fxMuteBtn');
+  if (muteBtn) {
+    muteBtn.classList.toggle('btn-active', fxMuted);
+    muteBtn.setAttribute('aria-pressed', fxMuted ? 'true' : 'false');
+  }
+  syncFxGain(0.04);
+}
+
+function toggleFxMute() {
+  setFxMuted(!fxMuted);
+  return fxMuted;
+}
+
+function isFxMuted() {
+  return fxMuted;
+}
+
 function changeFxSound(mode) {
+  if (fxStopTimeout) {
+    clearTimeout(fxStopTimeout);
+    fxStopTimeout = null;
+  }
+
   currentFxMode = mode;
   const panel = document.getElementById('fxFloatingPanel');
   const btn = document.getElementById('fxToggleBtn');
+
   if (mode === 'off') {
     if (audioCtx && fxMasterGain) {
-      fxMasterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
-      setTimeout(stopCurrentFxNodes, 220);
+      const now = audioCtx.currentTime;
+      fxMasterGain.gain.cancelScheduledValues(now);
+      fxMasterGain.gain.setTargetAtTime(0, now, 0.08);
+      fxStopTimeout = setTimeout(() => {
+        fxStopTimeout = null;
+        if (currentFxMode === 'off') stopCurrentFxNodes();
+      }, 220);
+    } else {
+      stopCurrentFxNodes();
     }
     if (panel) panel.classList.remove('playing');
     if (btn) btn.classList.remove('btn-active');
@@ -94,8 +154,12 @@ function changeFxSound(mode) {
 
   const now = audioCtx.currentTime;
   fxMasterGain.gain.cancelScheduledValues(now);
-  fxMasterGain.gain.setValueAtTime(0.001, now);
-  fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), now, 0.22);
+  if (isFxBlockedByState()) {
+    fxMasterGain.gain.setValueAtTime(0, now);
+  } else {
+    fxMasterGain.gain.setValueAtTime(0.001, now);
+    fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), now, 0.22);
+  }
 
   if (mode === 'brown' || mode === 'pink' || mode === 'white') {
     const src = audioCtx.createBufferSource();
@@ -292,12 +356,13 @@ function changeFxSound(mode) {
 }
 
 function updateFxVolume(val) {
-  fxVolume = Math.max(0, Math.min(1, parseInt(val, 10) / 100));
+  const parsed = parseInt(val, 10);
+  if (Number.isNaN(parsed)) return;
+  const clamped = Math.max(0, Math.min(100, parsed));
+  fxVolume = clamped / 100;
   const pct = document.getElementById('fxVolPct');
-  if (pct) pct.innerText = `${val}%`;
-  if (audioCtx && fxMasterGain && currentFxMode !== 'off' && (typeof panicActive === 'undefined' || !panicActive)) {
-    fxMasterGain.gain.setTargetAtTime(getTargetMasterGain(), audioCtx.currentTime, 0.05);
-  }
+  if (pct) pct.innerText = `${clamped}%`;
+  syncFxGain(0.05);
 }
 
 function toggleFxDrawer() {

@@ -417,10 +417,12 @@ function applyLanguage() {
   if (typeof renderSavedSessions === 'function') renderSavedSessions();
   if (typeof renderHistory === 'function') renderHistory();
   if (typeof refreshScreenCount === 'function') refreshScreenCount();
+  window.Community?.translate();
 }
 
 // --- CONTROL DEL ASISTENTE Y ACOMPAÑANTE ---
 function openAssistantModal(tab = 'new') {
+  window.Community?.hide();
   if (document.body.classList.contains('session-ready')) {
     document.getElementById('wizardRate').value = document.getElementById('bpmInput').value;
   }
@@ -432,9 +434,11 @@ function openAssistantModal(tab = 'new') {
   }
   switchAssistantTab(tab);
   document.getElementById('assistantModal')?.classList.add('open');
+  if (tab === 'new') Community.start();
 }
 
 function switchAssistantTab(tab) {
+  window.Community?.hide();
   currentAssistantTab = ['new', 'saved', 'history'].includes(tab) ? tab : 'new';
 
   document.getElementById('tabBtnNew')?.classList.toggle('active', currentAssistantTab === 'new');
@@ -1442,6 +1446,7 @@ function setupGlobalEvents() {
   // Cerrar modales al hacer clic en el fondo oscuro
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
+      if (backdrop.id === 'assistantModal' && (!document.body.classList.contains('session-ready') || isLaunchingSession)) return;
       if (e.target === backdrop) backdrop.classList.remove('open');
     });
   });

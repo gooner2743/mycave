@@ -597,7 +597,13 @@ function renderSavedSessions() {
     delBtn.textContent = '✕';
     delBtn.addEventListener('click', () => deleteSavedSession(item.id));
 
-    actions.append(loadBtn, delBtn);
+    const share = document.createElement('button');
+    share.className = 'btn share-preset';
+    share.textContent = isEn ? 'Share' : 'Compartir';
+    share.onclick = () => Community.share(item);
+    actions.style.flexWrap = 'wrap';
+    actions.style.maxWidth = '100%';
+    actions.append(loadBtn, share, delBtn);
     row.append(info, actions);
     container.appendChild(row);
   });

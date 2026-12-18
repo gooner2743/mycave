@@ -8,8 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=10">
-  <link rel="stylesheet" href="css/welcome.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
+  <link rel="stylesheet" href="css/welcome.css?v=11">
+  <link rel="stylesheet" href="css/community.css?v=11">
   <script>
     try {
       if (sessionStorage.getItem('gooncave_welcome_seen_tab_v1') === '1') {
@@ -349,7 +350,10 @@
         </div>
       </div>
 
+      <section id="communityView" aria-live="polite" hidden></section>
       <div class="tab-bar">
+        <button class="tab-btn" onclick="Community.start()" data-t="chooseSession">← Opciones</button>
+        <button class="tab-btn" onclick="Community.library()" data-t="communityTitle">Comunidad</button>
         <button class="tab-btn active" id="tabBtnNew" onclick="switchAssistantTab('new')" data-t="tabNew">✨ Diseñar Mi Viaje</button>
         <button class="tab-btn" id="tabBtnSaved" onclick="switchAssistantTab('saved')"><span data-t="tabSaved">💾 Sesiones Guardadas</span> (<span id="savedCountTab">0</span>)</button>
         <button class="tab-btn" id="tabBtnHistory" onclick="switchAssistantTab('history')"><span data-t="tabHistory">📊 Historial & Stats</span> (<span id="historyCountTab">0</span>)</button>
@@ -630,6 +634,7 @@
               <div class="card-box">
                 <div class="card-box-title"><span data-t="savePresetTitle">Guardar esta configuración (Opcional)</span></div>
                 <input type="text" class="pro-input" id="presetSaveName" />
+                <button type="button" class="btn share-preset" onclick="Community.shareWizard()" data-t="sharePreset">Compartir con la comunidad</button>
               </div>
             </div>
           </div>
@@ -862,11 +867,12 @@
         </div>
       </div>
 
+      <div id="welcomeVisitorCounter" style="display:none"><b id="welcomeVisitorCountNum"></b> <span id="welcomeVisitorCountLabel"></span></div>
       <footer class="gc-home-footer">
         <span class="gc-age-badge">+18</span>
         <span id="welcomeAgeNotice">Acceso exclusivo para mayores de 18 años.</span>
         <span class="gc-footer-sep">•</span>
-        <span id="welcomePrivacyNotice">Tus links, archivos locales, historial y respaldos viven solo en tu navegador.</span>
+        <span id="welcomePrivacyNotice">Tus sesiones son privadas hasta que las compartes.</span>
       </footer>
     </div>
 
@@ -935,12 +941,14 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=10"></script>
-  <script src="js/audio-fx.js?v=10"></script>
-  <script src="js/bodypics.js?v=10"></script>
-  <script src="js/video-grid.js?v=10"></script>
-  <script src="js/session.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
-  <script src="js/welcome.js?v=10"></script>
+  <script src="js/i18n.js?v=11"></script>
+  <script src="js/audio-fx.js?v=11"></script>
+  <script src="js/bodypics.js?v=11"></script>
+  <script src="js/video-grid.js?v=11"></script>
+  <script src="js/session.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+  <script src="js/community-api.js?v=11"></script>
+  <script src="js/community.js?v=11"></script>
+  <script src="js/welcome.js?v=11"></script>
 </body>
 </html>

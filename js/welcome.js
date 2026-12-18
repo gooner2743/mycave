@@ -18,9 +18,6 @@
   const WELCOME_STORAGE_KEY = 'gooncave_welcome_seen_tab_v1';
   const WELCOME_LOGO_URL = 'imagenes/imagen_2026-12-18_020914463.png';
 
-  // Opcional: si no usas community.js, puedes pegar aquí tu URL de Apps Script
-  const WELCOME_VISITOR_API_URL = '';
-
   // Límite de imágenes únicas por carga y cantidad por mitad de columna
   const WELCOME_MAX_UNIQUE_IMAGES = 60;
   const WELCOME_TILES_PER_HALF = 11;
@@ -50,12 +47,12 @@
       en: '18+ adults only.'
     },
     privacyNotice: {
-      es: 'Tus links, archivos locales, historial y respaldos viven solo en tu navegador.',
-      en: 'Your links, local files, history, and backups stay strictly in your browser.'
+      es: 'Solo compartes lo que publicas. Abacus cuenta navegadores.',
+      en: 'Only what you publish is shared. Abacus counts browsers.'
     },
     visitorLabel: {
-      es: 'usuarios a la fecha',
-      en: 'visitors to date'
+      es: 'navegadores únicos estimados',
+      en: 'estimated unique browsers'
     },
     btnBack: {
       es: '← Inicio',
@@ -931,33 +928,6 @@
           welcomeVisitorCountValue = count;
           renderWelcomeVisitorCount();
         }
-        return;
-      }
-
-      const apiUrl = String(WELCOME_VISITOR_API_URL || '').trim();
-      if (!apiUrl) return;
-
-      const key = 'gooncave_visitor_id_v1';
-      let visitorId = '';
-      try {
-        visitorId = localStorage.getItem(key) || '';
-        if (!visitorId) {
-          visitorId = (crypto?.randomUUID ? crypto.randomUUID() : `v_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
-          localStorage.setItem(key, visitorId);
-        }
-      } catch (e) {
-        visitorId = `v_${Date.now()}`;
-      }
-
-      const sep = apiUrl.includes('?') ? '&' : '?';
-      const action = registerVisit ? 'visit' : 'stats';
-      const res = await fetch(`${apiUrl}${sep}action=${action}&vid=${encodeURIComponent(visitorId)}&t=${Date.now()}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      const count = Number(data?.uniqueVisitors ?? data?.count);
-      if (Number.isFinite(count) && count >= 0) {
-        welcomeVisitorCountValue = count;
-        renderWelcomeVisitorCount();
       }
     } catch (e) {
       // Si la red o un bloqueador impide consultar el contador, se mantiene oculto sin romper la portada

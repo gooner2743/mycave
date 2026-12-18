@@ -1,17 +1,176 @@
 /* =========================================================
-   GOONCAVE — BIENVENIDA POR PESTAÑA (sessionStorage)
-   340 URLs únicas embebidas desde LOGN APP FOTOS.xlsx (Hoja 1)
-   Distribuidas por columnas con ordenamiento round-robin aleatorio.
+   GOONCAVE — PANTALLA DE BIENVENIDA (js/welcome.js)
+   - 364 URLs únicas en 3 columnas (se excluyeron 3 favicons)
+   - Mezcla aleatoria por columna + orden round-robin (Col 1, 2, 3...)
+   - Tiles rectangulares horizontales (más anchos que altos)
+   - 5 diapositivas con ES y EN juntos arriba del archivo para editar fácil
+   - Soporta botón "Volver a home" (returnToWelcomeHome) y contador de visitas
    ========================================================= */
 
-const WELCOME_STORAGE_KEY = 'gooncave_welcome_seen_tab_v1';
+(() => {
+  // Evita error si index.html todavía carga welcome.js dos veces
+  if (window.__gcWelcomeLoaded) return;
+  window.__gcWelcomeLoaded = true;
 
-// 1) Pega aquí la URL directa del logo grande cuando la tengas lista
-const WELCOME_LOGO_URL = 'imagenes/imagen_2026-12-18_020914463.png';
+  // =========================================================
+  // 1) CONFIGURACIÓN RÁPIDA (EDITA AQUÍ)
+  // =========================================================
+  const WELCOME_STORAGE_KEY = 'gooncave_welcome_seen_tab_v1';
+  const WELCOME_LOGO_URL = 'imagenes/imagen_2026-12-18_020914463.png';
 
-// 2) URLs del Excel agrupadas por sus 5 columnas originales (35, 63, 64, 79, 99 = 340 únicas)
-const WELCOME_WALLPAPER_COLUMNS = [
-  // Columna 1 (35 URLs)
+  // Opcional: si no usas community.js, puedes pegar aquí tu URL de Apps Script
+  const WELCOME_VISITOR_API_URL = '';
+
+  // Límite de imágenes únicas por carga y cantidad por mitad de columna
+  const WELCOME_MAX_UNIQUE_IMAGES = 60;
+  const WELCOME_TILES_PER_HALF = 11;
+
+  // =========================================================
+  // 2) TEXTOS DE LA PORTADA (ESPAÑOL E INGLÉS JUNTOS)
+  // =========================================================
+  const WELCOME_COPY = {
+    subtitle: {
+      es: 'Bienvenido a tu estación multi-pantalla personalizable. Combina videos en grilla, galerías laterales de bodypics, frases rotativas y audio ambiental en un solo lugar, todo directo desde tu navegador.',
+      en: 'Welcome to your customizable multi-screen station. Combine video grids, side bodypics galleries, rotating captions, and ambient synth audio in one place, running straight inside your browser.'
+    },
+    btnAbout: {
+      es: 'DE QUE SE TRATA',
+      en: 'WHAT IS THIS ABOUT'
+    },
+    btnStart: {
+      es: 'INICIAR SESIÓN DE GOONING',
+      en: 'START GOONING SESSION'
+    },
+    slideSkip: {
+      es: 'INICIAR SESIÓN DE GOONING',
+      en: 'START GOONING SESSION'
+    },
+    ageNotice: {
+      es: 'Acceso exclusivo para mayores de 18 años.',
+      en: '18+ adults only.'
+    },
+    privacyNotice: {
+      es: 'Tus links, archivos locales, historial y respaldos viven solo en tu navegador.',
+      en: 'Your links, local files, history, and backups stay strictly in your browser.'
+    },
+    visitorLabel: {
+      es: 'usuarios a la fecha',
+      en: 'visitors to date'
+    },
+    btnBack: {
+      es: '← Inicio',
+      en: '← Home'
+    },
+    btnPrev: {
+      es: '← Anterior',
+      en: '← Previous'
+    },
+    btnNext: {
+      es: 'Siguiente →',
+      en: 'Next →'
+    },
+    imgPlaceholderHint: {
+      es: 'Pega tu URL de imagen en WELCOME_SLIDES (js/welcome.js)',
+      en: 'Paste your image URL in WELCOME_SLIDES (js/welcome.js)'
+    }
+  };
+
+  // =========================================================
+  // 3) LAS 5 DIAPOSITIVAS DE "DE QUE SE TRATA"
+  //    Layouts:
+  //      - Slide 1: 'hero-text'   -> Solo texto grande centrado
+  //      - Slide 2: 'media-left'  -> Imagen izquierda | Texto derecha
+  //      - Slide 3: 'media-right' -> Texto izquierda  | Imagen derecha
+  //      - Slide 4: 'media-left'  -> Imagen izquierda | Texto derecha
+  //      - Slide 5: 'media-right' -> Texto izquierda  | Imagen derecha
+  // =========================================================
+  const WELCOME_SLIDES = [
+    // --- DIAPOSITIVA 1 (SOLO TEXTO GRANDE) ---
+    {
+      layout: 'hero-text',
+      imageUrl: '', // Sin imagen en la primera diapositiva
+      badge: { es: '', en: '' },
+      title: {
+        es: 'Lorem ipsum dolor sit amet',
+        en: 'Lorem ipsum dolor sit amet'
+      },
+      desc: {
+        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
+      },
+      tags: { es: [], en: [] }
+    },
+
+    // --- DIAPOSITIVA 2 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
+    {
+      layout: 'media-left',
+      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_2',
+      badge: { es: '', en: '' },
+      title: {
+        es: 'Lorem ipsum dolor sit amet',
+        en: 'Lorem ipsum dolor sit amet'
+      },
+      desc: {
+        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.',
+        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.'
+      },
+      tags: { es: [], en: [] }
+    },
+
+    // --- DIAPOSITIVA 3 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
+    {
+      layout: 'media-right',
+      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_3',
+      badge: { es: '', en: '' },
+      title: {
+        es: 'Lorem ipsum dolor sit amet',
+        en: 'Lorem ipsum dolor sit amet'
+      },
+      desc: {
+        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Excepteur sint occaecat cupidatat non proident.',
+        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Excepteur sint occaecat cupidatat non proident.'
+      },
+      tags: { es: [], en: [] }
+    },
+
+    // --- DIAPOSITIVA 4 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
+    {
+      layout: 'media-left',
+      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_4',
+      badge: { es: '', en: '' },
+      title: {
+        es: 'Lorem ipsum dolor sit amet',
+        en: 'Lorem ipsum dolor sit amet'
+      },
+      desc: {
+        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.',
+        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.'
+      },
+      tags: { es: [], en: [] }
+    },
+
+    // --- DIAPOSITIVA 5 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
+    {
+      layout: 'media-right',
+      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_5',
+      badge: { es: '', en: '' },
+      title: {
+        es: 'Lorem ipsum dolor sit amet',
+        en: 'Lorem ipsum dolor sit amet'
+      },
+      desc: {
+        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt.',
+        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt.'
+      },
+      tags: { es: [], en: [] }
+    }
+  ];
+
+  // =========================================================
+  // 4) COLUMNAS DE FOTOS PARA LA CASCADA (364 URLs únicas)
+  // =========================================================
+  const WELCOME_WALLPAPER_COLUMNS = [
+  // Columna 1: GOONCAVE REAL PICS (115 URLs)
   [
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRlzgPbyAnrmhZQHq5UAbMmtj5RElK11nmYd3TBxaeTQ&s=10",
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfudAyRGZpCyoy3Y1aZx03WV_BWH8jJDpJWaSmBz8fFQ&s=10",
@@ -47,991 +206,989 @@ const WELCOME_WALLPAPER_COLUMNS = [
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSrl5m93-mvlEhecYiGBA9NefFHB--aPaQSqsAvwW6E9Q&s=10",
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRhfN1-08RAfq49OrgE6Txo81qNbELGwdCUzNpogkPQQ&s",
     "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfPLJWKh_xdz7PnPQtRYbvnOOka8YJxRaQBck_A0ep7A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRaHzERUNZRXbg6Z9zdByqynQSRtTri_6-Lu3QP-jq9HA&s=10"
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRaHzERUNZRXbg6Z9zdByqynQSRtTri_6-Lu3QP-jq9HA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjo23xgBqN-8Xl6e7I4WbyouD6FFwVmzlT78uzhwjXFQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4O6dRI0iL8v-Rw5Zk7zmgcyZx3diOZWK01POsnwltdA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdNHNRnBcXS9vcBLMtJH8N4FOqA0T_GBpH9KtLtiTr5g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQP6iuLnNEjjXotABkyBeLQtPrxVoZCRCezWOhdFfHZ2xADz1Q-TZy14kU&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJHK4BNOIPYrxQippjw9XpedBEzWiictHSx1dic7OCQQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJMtadib4rST3Pwt3hgjc0LCfwJd-4oSdNv8f4sKZR1w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-rADbFI9Y4kpzylD44qYcsmxnMpSR7RoNaRa3zD2JMw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmuezR1uJ6eJ4cOKs1wjlaAxr0gmQ-ErQoGhMH8oHjzw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzVOrFfQaaYcW1nNg9ZZBoOU0rjYq4xmoTIwtnrUP2_A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXv9vfdGWp7cCcJaCXaOoHgGgc4gDMO0sLIwD7Y9KFPw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBAAm9A_5b31-JPHXfwfpkRySjL0EjWOCBfle_3haHDA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRR7nFFsmgQxCgZNdpKHFYDg5beMaCsNn38Z-iB5cpC1A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRFKinGY56KcWinqNX3fF0w0Xkh7l_2RPSI0iFT0rQYw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR41nA1Ze1NqxhBtTEwk_bZKftioUbI48Cm-mGsNjcrDw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSso0yZES2YKx_SErv5XRKcFiABp7NaxVmIYkgFQns-bw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQE4o_M2y9bnygbMZWwUeh91jd4o9BfNQIs2KqNm2L8oA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTe7j3mKzvUZwyC-eU0NTJ8sBI33V6qxUiMfBhvkjxqDg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ20qiJfg16uyEq1VpSsyZzJNm1AhIfYg3vTuOlEE_LGw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf_eAMqV7EXERbJAUd9-GHDovqxpEXum_Wd-h1TmnAKw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuF_3L3tBHoLKKD1st-vwPWg6h4B2l5IbrA7041KsmGw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTckYPzLg00WHJyqh42vw_CCxiJYNNiTYd39aNpz0ePeg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSCynvPwEILz6ykVFNgof0zhXuJho9CRVWb592CP7_lMg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhFkeDxrTu0r_bEqkMJ4XAA-ZOZ8uR1zaW4ie6X3IVCQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXLAVkYQIJ5PcOSxjx7xhd7mUIoG6CZzP4lZzLt7BEgg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQN5-XeZc_z0XW-wK3-ldlj7QvUzqv21OOybAgeu20f4Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRmiwr9WhXb-ydRNQjPWHK96Hrng9f4t37EA-Na5ieqaA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbzpD4PhO7SPS_LhK4Wf7PqPQbzGlYeMa_FQa4vlSluA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2AbuCw3nMmXPByiW27f12_Jpf7gE-i2RHDMEKvSmblg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQC8NweQvFS-94t_FbvuzlavuvrU-o67KtxGPKAZAJSng&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZad__3iFlWnLK5VOZ1FE10rOrYQGtQ6UO51CILKqKhg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXtsx7FYhOQt0PTR9OEmst_2T02U2xJaqNZpRpn55PpA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvQAWdmlKYw2sPE4TawqcbKQoiqlQbEqD_jFY45p0Wig&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJLkLS7XZi2sSS3Rw6yVWa28ZHYKWTNUxsqnVl3MhlIg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSk8ZyrjZfpPMLiv1v0qK5NqJN1vGe90Wp7Koqcz8J8NA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxXt3lnhwKKcjrQ1yUSX6qahm672hclNKJ6bDT_JX63Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU4JiEe5oipaTlMrdpp3hIcj0M1dWJPQoSRxF_15pk5A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRJcGX4thSwEmo-w-0OSo9jS0Sl3XEL1vrt7P3RttYTQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXPeigWTs0Sbgj1IbK5ydOcU02gGrQ_Q2wzE4-amc75g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTznnirkA6sQS7b5zp8B6UnOtihiO8g-NnXrRD70XhmvA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRJHuIJRx6aAeBp3MCImfk_OKmMz0Z3Tnjb6on86MPj8w&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLQ8XT3W6mgQVUk6HiCqa-9ZafbXtSpb_H86Eky7VrZQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSr8cbAQu89nqCur_QuhZwvcTM8lCCEqBCJx5w05mFX6Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKqMhBCB1Au9SJMR3iss6H4cgECI5sAweDHyrqOlo1lw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRwRrV6urj6L_KCPK_msb-Ko5FA44sKM7TDzpdBqAQmeA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQGKW0zTAOvzSDFcqJutn5aiMtamSMih4iDi1lakmlAlA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXRV9l6r8R26npQC1gbGWRrTFlipqZZqgl0oojarIOhA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSlwX5xfLtMBh82L2hC1yVKdZTHXPhqyK5zoqJ6xnxm9A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBj8fIRHYjoOidmsbha9qDY0Tu_3v8SrpXPxVERO7oCA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9UHO7_EhhTHagI3wSh810P9Flo9_oJ4lJ6VTkj1IDxg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuQBU7JbJH4JFR7JuRRfGom2WPDS39iJFrg_Q_J58qqg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9dDQCdInEYRsGXUMrVQAyKj1fKthuEOZGcf7hmX8Swg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYAv9jrObcK8Al12LzYH3eInrlQbu2eUN5j1D3XQVLwg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-zeJO329L-UePm6ncPhSSJTFX28pn5MzRChX3Im-Sbw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgtPzPEHujbhqx8RywZUemNe1yn68jCKIeeJMCy9UA-Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeEgKrH4OiOofJU1qBP2q4_iFOllOxbl8pnTSv1HV1uA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_4Z3HkLd_k0Rr-U3nl1Sa3_6cMuu4eDV5fk5cKRZU4w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtIS64wi3iOJB8AS5TEdJbwgirgQYbIHK1w_B8uXgm8w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAKSWvp0xz-Pw9rcvdy_ziEBYQWSqFQWBhlgJR5MBqFg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4QoO3w2vYx9RvUwP21LAA8Cto5Hp-sO3oQE3P33dFSg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSP_6aS2-Rs1YOY47jX7yrcr-bz-8xJSSHPmIJgDyEqvQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHmNUfwImV9tRdNHYpqbnn1oRzDKrm_3-9mqvyFbdM-w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6KEqvbtWHVJ3Ji2oeEoWD9m0V5hOlq9f4ArBnfTAbVw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvGc4jrnsZjQ96w-69qBYiX_BIEnjLjoCDfFHd-1wfhw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6_TBYoiFSasESlOaRHj5dA6jDXmWcSGqAE7Ychm7jaA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQOwjeNef2f9G8eH3rlcBU7VD88TiS-ypdu6ZCS8sL_rA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNBWsPHyn8UeT0nJ4Cvzv45C1PEBS3FsgBJnOUZHdFzA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRaYiIk1fDQBBubvr8JDIZOnZRp05uaoHXhvOFD-WTZZw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmgz2oi--TeznypcuCfTBoWVtytNYNBt8Oox4fjXoUow&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSeFdGeB89dYQ_0N5hhfEYtHc_bvkwtfXPwadAtLDTkgw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEBXPsbf2_z3CAAxnKPBQYLYMNVqj1KMp7N-ErvYXlTQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0aCeuEgyPeml0OKat808R-4wHNiI-Uhe4OZd6PU5lHQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU5ue6lbZ3F6xBUnlhZtWzldx1F7YxKgwOECq8ylFbNQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdyudThFo92_nlNWEGBQshz1LJAGs7zRds_rivANAr0A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRelg2vuKuicxyGDLUAwtz4c3-mj0ksByCv0B_EabxXMg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSdUVg6XIVL96Bc4AOBjfwfsCOs_Sm7I-tzeDsESuw3w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ17laXXsWmGXZ7DJdtmbNJx46jeOcxE-Qt8enxgyfMjA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1FIDkcO01tCCn-oKjj9K6_ohA5OPxFcB85nxfsqaV7Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAPbcQBzqtKl0sf1i-rI57be8gi_wxSX-F6KC8dMcNGw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRd9JzzY_XSJEAuvEOchvSl3-zLZvm6iXGxdbrjG7yfVg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoeFjfRiYfA3UKKW0OxP3v7mFq1BZmymDcqZcXdAFJaA&s=10"
   ],
-  // Columna 2 (63 URLs)
+  // Columna 2: SPLIT SCREEN VIDEOS (SS) (158 URLs)
   [
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQooX-TPd5ILwheLNKvPqDPT6xQ_nvG8r2rkeSgmJ6EJQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkvfv_WakdIozUzN0O_rdgKLUZjse6qnJTeIDLGicbhw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuN6Q363qww_w5Uls0uL52nkQwv2woCFNfByAr6Ktshw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQanOUqPBME1tf8TJzOLuvx34ZFX0nxhrCiYxh3PwXgqQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9ecVwniwm697gZNWZaq_jetB9s7JbI2mhZOL3VEmEVA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdIzy7ff4P38bhY21knQaNZU07YfWsLF9gvRYFU8VS7Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFLU9rT_1oO6vmLk8g5PwaqloO0IZV09iLMxLbI5FeSw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQs7WX-IorOSWRpcKrcnAoMAM6iTQKRGbCWEg2Cx4-UWg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTihRTTBXhIclzGGgAhmjZVY4ql1jgGeDQ8eWyg-TCwLg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQWMQXi04s8hVLm8OQHHMlj-BM9MTlz3QqhK4XJIEhwuw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuMWLJ9YTAMRNFMTJLGeaVX8KcfFbzEelOQOGBjNoUkg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTOslrgPMfTuvKRmTjc-EBJ7Dp-qAjo6_jZj6Fp7TryAw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThLdE3-Ta3yI_FupBXru13hPsMZM0arbNmGA0p_zstvQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQu3N0dKpI5aJuUdFoRmtSf8c94jUe8A3yqt88nzERsgA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBoE9spAyBpx-QvhwmEcb5st3gdQhNG_YyHwMNP4sLgw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6S6vM7j7xyQPSabFxloRAcLF7W8AzxTtHnzPGZyUarQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSiucS-xN5JoNrRs-kWpV97e-CoDBSBumnPLRZZxPOq_g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBj9CvkhxMnCF3w85laZsPzBq4isC1mAQlqHjLyRqwNQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSI-ysxD85WZF9n3rf98TSrGX3xzd_l7x3NaYVoyef6kA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTqAN65MoN6iVXJDSK0y50qvxuRTciW4ozFGLf3ga9vA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRo1BP9miV2y-CxhxzysjpY5J670bvwkkIFRDHSnoFriw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSLdv3tEeCTH7VziHxNX1c0LAzcudO-0-AX0vlAjkqGNQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBAZynMzh_MG1GNiID2I8FygEIMVzfPljJxTOHnRONng&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwblsi7Xst15qsT1hL5jwgch23FLtIakICl8BqrLnTBQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSU46_kr0UWpi8OVP0370D0dWblL7ptXuyA3RLSrOxc_Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQckDCYDwSm9jxGNHLQbObz_6PA7_9lo-DAYMoBp9AGiw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlJst90ACD69-xsQ4A2OoFiw-3ZwEfMDikAfZxtmAwjg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ802ZzLfElyBBoGNzKFyia_6HzshVI8aYefe7CS4464Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcFq2Fa-4LmNwe5tSaxHghqaYMjyFoBDGZorBf1pZ6lQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQdk8NAuZ0qnZhn2ynzg68P_qwdzY0ZfwZCG3gS_nxcQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKQyh-gGt8AR_cW-7vAmcOydDcrY290oboVVeWtehpFQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTirivnYDFWg1d2zInzhqDmqWdzn2Rgd90Pcb4CucXuOA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQu3SZWrdNqpTtaEgrDzYLwoXUx3xRb5sk2a3Q-MTlXIQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRyg9AWZ_oAj_7mjAuRIREoaRi-e62sI4R83HyG_R8kfQ&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkfyeO25de_DuT-SXWEUlossuzZDHr2y6oBq7L2fzaFg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcbH0V_WUeJBMKBMA5IRDaL1yt4-ET0v60z3XsKJmQXw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0INn7MQ7mJDlLdeTIZarokHOCjDq3xekZMB-JTFQs_g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7ynVrw42iGqrngK6eUo8nWkQ6D_TVt3cG57kVmTbEEA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQ6Wu_0cZq_1fP7MQQsM2rI_4Ln12sldDeGQqsrGzVFw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQOfccNaD47N7srnc2W88fRglt24vD2Or5LOqFOf8IMWA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRGfIapmWyUxyqbSlyiC0N3L1Dv8IjVB_3G9TN--teNwg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoXEuSa0m1Nl8v4_si_THs7cQbF7H0RftMiWY2P3bklA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQpgvYv3_p4xDFGh6wwGk_3l3RpGd_NO9ONky1RtcIb0w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj3U0z285ejhuxZM_Hza3fgVXAsaBWa5VP0vL39B_VRg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbah_w7rUT-5UuPDv8xdwp1FrDNR_Z6IL_3YquV_lgNQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJHNfYvFgLDJSZhSAGHR3-__3zJ5SSWq2fvl1vX4UalA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUlGUTvhkqTOYwmidJVRC9_0hdR3WKHYss4-JUOu1P-g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQeC51EmZLuqCrDR1tsbAZpDQ259LMxbg6vU0nvH3b1iw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQffYELBwpaUQikw7rhPzPXfPo287_FC_s3tuokVJlqQQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTH-08xXaxiJXAWitQkG-O4njwdCNUMmrg-0BTuNNeUw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcROR4cmISSMPUDW_PWB66Ym-LPq5AyZ8YexVSozhrL4Vw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb-bBAJHapODHkHjSpR0lY4VbWs8vIDipI8-0QjapHaw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPPY8Rtllj-iSJ9DDy-0ozqQOQu3jgxWAEOFZwD8wPKg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8a4FRQXoSlXeQTmw-IAjrFEfo2z-_gqAGHhDXxAgKDA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSiBQcXWztjbE0COU8_8V6LkLMiH0umr8WqKBCqc25DZg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4_nEBMutCJv6UnvOgHsOh1PHdp2n_kXeR42Bjq0vEZQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS47Zc70Iu_fNluwI7lSV4gtrS4hsl13D4qVBdarkN8xA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO06v7t-_szHS8_El6EGpK0x94oJwkEtg8aRDiMjcgTg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQoUzTBr3Yw1TGqxpC_ty45QmU6iw2ZDHxyzXJMoXFoxw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTud_s82_r9VxDrsKTYteu7MYjtI2tySTkw9hdyuSNMiA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfnHCkUj5SF_7W4aqC2xZSz8SJUkWcZIn7Bl3hT-j8kQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8i5jP8ue2QzOsciZQsYzu0LD6AZJepIdvE7EiPkJQ3g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgW8q6QseM67dnYm4YUJmUjlxrhh-6mbG5tXpZLl9sNA&s=10"
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSfWUmXdsqqgxion2tpiZTV06qH3x3qk6pIaUdCAgAwAQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCr1RAhRRgCX3siUEgOW0yhMCfxpRycitNScHf9u2TVw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQy0hwvc6nG1zuN0yUjEyif1iR2PprP0D9Oz-Gs-jvH7A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAILfF-6C8pY9cNo1DchUfgeGfjh6zbmwoe8vRiZGlSw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTX-o_Hj4YeSSxGvk7sWSKkhctOT00Y0AROeDzh5cjMrQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxcql4Oe-tO9sOgAyjo5zPtLtybSKFuShkKokzjPmR2g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIpx4XzmSh_WqYh1RjN3iJzWSv2qfGb18tSjdZKX4uEg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8M5WlRahkf5mKY-1a7nP-d6SO7DIzXBlYOn20WSw2kQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBpuclDOnVZX_qbgd-bYq_lvB7ELpiZXkfgcev-N_jsA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmd4y7xK0TyxKo4Nffn4_JG_nyayH0eU6YRGAcEzWhzg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQr1sOVWq1pm4qeENdaL8xejZXiMLzTYZ-mip_Y9Srkeg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvq4oOJOtb52oyfLuwLBjbvRv6sfxemv7yvJhlUR91pw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXaHt67qcvJM1Zhc-NMLYaNh5zwAhqXsCRNfUi3S2RUA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEG5LuPDzKY3mQTYcSdZQSVJRrPtJDuQMpUPawPU0Lew&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzg-Uubl6Wt75E4u8o_W518d_P-7l2Eh8mFke3SYGQ3w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkv4_END8BvYgcJ8hQYKb4d76B3m_PRsC3SAta9A6fOA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIovGp7x2JFFP7l-BU4LwLjV6q73YkkhUUxAcLyNM3fQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQK0o0nivs5hO7iEijrLak-oQIuquz5-FHoXS4AFt1M-A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTX8keCqf86GrC9a9allTgrfCs9wyouIsjrkCyzpQSeww&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjs8mmUlOL2p2wOCHgtxlx4h2YtF_RbMI1fFD_jivNWg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRpNPH56vTi1ziGXZ7KnRe5uu53E_mUTg3NN1MvjHTk8A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRHIZTduuy1_XVUPXgzH5VYOlLOhPikFP3c6zWg5gAcVw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNRqLHqaivy1STTfAZ2FIKnwWLyWYc9RkKzG2J0QwrKA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTzKGUZLxkbCwwk9KSA_81A2AeH5L1fIds-fhsEzu2ciA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQa31ZH1E45_1gou3OWEfLRG1R4x_bmJPKKHE7yZxPJIA&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgKiwk4t8zkIn1B4n7yAY-_zdRFTjukrplm9ylNFLBKw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdUoJe3eJRb0yJY3lZZ8nazB5XPPMpR_EVQNQkUW_kJg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTYew0LDAEIcli0GLVRDrHgNiQeVE54Yb_coGm_PR9dGg&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRin4xDHK8ZQLZPltRm0K37SBQK632ThWfrUD4Jr_CbFA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUP4W2lbqKcIvpvtCjEovoYsSUDhRosudzhciROb0DtA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT7NCX5fyevkYxulmT-h5Bel403meqP90DnXiZg4IDbRA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfQ6icVVVAUDMdJ0oW0N1zqo_soct-ihtgGPxuzYcTrQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkVtggm0DwEoju8XgBhn5ns8-3olQwpGmY2qyulsGyFA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjmH6ly8ZGyGHaFHUJxkXTBOCOdOgw_1Nv7Ko4Zoiz7w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSv2jvlLdsMy1U-OrnJmsCD5w6NLXmIBv6qbNVzLA9U7g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyS4TK3ncF9XPSue-a4MZ9k2N0QOvYV-F1rZBMCdPA-A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSMebzrGDIFiINDJVyRVdIjesAeg-nBr7TtxJksFydXcw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4vm0m2w4I7YrVvmARBRvrzpxrUIqgLTH1brKSOhwchQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTaGCLhl-KuZJprO7x5CPbLut_frsLnFuYU8bCBwKj_Sw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrSSFDOsoQbI3vsGeXsxu5gXKLmxYvzaUIzw8Qx7Zshw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQY76RFTR-oN2oGFLE-II0v1ylx_uO6ROMoyU6SYpVCZg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQh5kfZ-CAtdo-Z4sMqyAis-E7YrFV6B_0gmDlC56JUjw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRekd72biBlapOkX6E4df2_sGNFAjbsB0ghSQ0Wb9dUA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYtc64Ci82MZrc9J_iT_3d2stpxStIZ-slNdA2VTCTvA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRe32vq4hXc_0zc8NdbejhdtSh0egX-LxiaNcbKyDh-gQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTcxWPkIIyDfenhRcRYBQDBM5CAONkO9eFFtIWdT9vf-A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZmV1HrWfLQlZhd2r_EYkVlxCfVkatACGxgE4eREHyyQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_g7T2O32xn8e5El2Fu9LPvV6HvmjiIl-Jc3Ue1PzT0g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPsuZyXBPebdCEtua8H8ocMgcfDEpSw_04dUmTf9EqOQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQKAapzt9LdYZTx3pyAznSe5sbt8NVphuPHCZQxX-58uA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPFcXP8ARr_MFeTpyBOWeVdpJpNmjVku62czCJeUxrEw&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbIFoByXNoqNj1M0wuCTCDSnonToSwB0nfaZvkL6tABA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSDkAtM-WFiD1svcAt6xzJjR6iMXzJugQSDFk86v-wJaw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSs7lrGrLD5m5nW63fGHfwlL5EVakK1lGvGhdVocKlhwg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuo9GRQRHDDw-sY-9tujWd9aDxST7aDww9z1LiOkGh8Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2sIOTEpJaCisvOlY0F0CuYxplmwRNk3iV_koxFVDGVg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQkIkXPvWElK4nrmDGjvB2QvsVqv4R0eFBEcP7nn6Y2Eg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSCr28-jZnSljZ8Ye7q88rp9cQ5IGrAdu9skUgYND6LlA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1v_DtsVCIW0zLbSSwOXxQ3dKjILgjCIrLltPGL03XQA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSG6Bd02N1uRLunCmzOelR3MPkhKfUARMHVmgQeJ-YIwA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBE7SKt-8YGxSkFMMaMJmdf3vdgOxk00pstvE3fDPTHA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcST78Lcphf5VyMcrPVz3li2pNJrwYDBMOuUsjMO42XzOQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1DzaIwKEvpZBrjErSPyWwCEi7zLKfonvx12lOgSbHNg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8OYRU7-5m-c61ouRNihswYaytl0eIRZKSVg90EYLcwg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRj380i6go-7zFRkUTHVHOrzRqWSXrxcjjDTYTaJL2S6g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTb4fxSVcAxlAYKqvRV1HfFRlaC_xzxyaqwQmBbwfGxwQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbimr_96yTQN7IvQzEboObRnCAeGaD8IzuEUWMU8mYEw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6M8UWkPxF9SJeBO6AZ5AXUqmSPKO30hFSqJWMFaKwWA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcPrnymZRnx7-KNM9ZjpzBhRq7pqyW44f7GZRiGZU2wg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1nAml2SrXnm419Md7fzcjbmyn0Nl6owpGOuhzQ1O49w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSw_9MyRS8UncNyJDrljS5VIDWibFBnJ6JDX838a4Zs_A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4KCVqutv0EjYpalV4D_c7qb2fHaLdTArYRkSBZhSxiA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCXOgpKsGhb5BRIcIA5Sq-wrRKunLBWDiizN1YVAq7Ng&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7342ONkLj-QR2Lh6hEw7pUEQiNfL01TD2YqgLphhmJw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxj2h9LEugW4DWto33Hg8kMkbYBm5Szn7gWS6YRp8A7Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4_ayuzpzD9bwASoqRm0gopmXiC1zCDiakOdGzMZnmfQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCRC1_-Cau7lw9LD-TVezdwZgbreU5-j9e16AMMXTNvQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRw6Pv4qz36I6NaLQHdS1F5kmK4E3GqU5-21ZKNXlosEg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMvWICaEIQtrINNKf3l38Fklq8YLwBu9RLMWm-dxrT3w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTStcPsp9MKzTQ4_ZknuwcdNVB3pYhdcDgb-qh-xE4iGg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_2Sut3bY3aocEIuG7m-FPaEBSkuADe8Cv6AMmx8Qu0g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyIwgIqa99YVDO-XPbKaM2LGljjxhLwRINEYbtFeEQdg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRI5BJzoIMm9SbzV7E6KojwsfHVwtGeNnuGv-Yfite9Rg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6N1z9mK_aYp5_m0ybEQY4zKBr_w2xmS3n-PrJ5B1v0Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ88f5os61mA0pdpdMno5Oo6QzRRAbHUvn11OdGHqlaqg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRx_6XJkJd_43svSL_LQ3uea6QHEDzrS5V-VMSq8WuL6g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbvXVyAvRjvcOdZy9UgMhElFkYw08uGKoG_V7HjK_2QA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNRWV6A4zerBAxjNToeIDHpSXwrHXZeGVqXRBcLxjrng&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUJmi7fHM-2FL2btH78E9x_n1-bJjyuTGEsQaLvlOwkA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6J_AzTiGsUz8nQsFgtaykanLaD3O6Jb4jTEyCJ5ja8A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSuObNQmjZUQn6oQO_p_4gky2k7bvQx882-P3bOZbx4w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRq4vaKv7_egGT0HRn5Sfant-shuDDP4wHQFf4U_P8b_Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBCGIb-7qvnyPh0cZRLsWAg85VQLrYOLigqp3-rFGdAw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS1uBq2gST8WbRTKgeU-Re5-2EU2ANIepJx12SwjeEOpg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRukAtUbTkPKuMKq63dxkb5Y-axpWZChouuK55QnKd87Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ18-yDZ0AEG-rORf6I6DC-4b5AelCrRYWW6WS9BxE1dg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkqX1scHa05NTcOEJGV3TH65-LzFudeUmRXa6Ec9VDCg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSjle7hmJxobG4BEFDD-fbEb3Emx8r9kjiDrKVP0PB48g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGgnrR80gQboly5QWgOdPrqjGWAPSqrnmTkfUiKsywIw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRotEW8si_57FBryAZyREhGuTl5VY9dJeDK6CbFNdmBlA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRy0Whim-ABXSVPBuP-Y_28dydHNuUU_C1su6-87zboEA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKPCBjllEqs976CMHeIREjY3Yo_42vhmp_Urj363pyqA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRKcveqxBhQDXzhgYHuGMhTDJADjTsmazLa3qogN0AiQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZqBhqhascaY8Qw-lGQI5i-gbgyYQ__vlRmD6Ipi_zhQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdCr0eFchO2_jekA_nfsskXm4DI6Nv7nQeuumOEDO4AA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSOZgIPPCj7C43C_HZ6VMhuPDOCjUMY5NF5pYDCwaKcWA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2ZMmki6KW_DwgOcww2cQXAxhJJ5IVWxHUeJI8UUDq_w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQqznJPLWJmlcJK3KgtA7KJEO_petgu9ZawGgHn7pWvcg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSUEmlRvQL-3mtyxaP3fynISSaYYP1CuCuq15kVM8m0Ag&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0wGfiFlGtZlh44eKWd7ymN1nV6B0guTOtLRgCytoSZQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1kByBCsCemJQSM3ZBEkRvPqSrPO9HQTtv4fNB7Frd_A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8IHkZmF6282V1g4R2NN-KUjPwujFTAw5TBTTtQGhk9Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSCeH6piF8S82ftMpC3atY8VGFZer6hLGphFfes2ieM4w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRHvkvdjStDmbpmhlKE_ey8dTwqHR_kD_s40y__Nle-NQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTcW_HtEQ-BIrgxT_mX2N5rTMA4OnFvKGi31EREG7auDA&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRj4-vf2dlqrtQfG6gYcvvNUUlkKrhL-vVXuro-sBLx8A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWycFuKGWPfRAftANbSA_YpM81x1rSGRCuBxCYoIuS3Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTodDhoW8lqPDHay5VxWZRboSjBIBUGqFDJFN2l3TrIfw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQksLsVA-G7JwLKfLi3DEHxAUh3nOOkP9V1rHzbVeJaUg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfcvduGFkaGZ1GZbChbXEBMZiMbyNT5k0ZU6DUN049bQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0EvJAVzR2XpCwJhwck0DkSExlvFrd4SVX6kVhSt-BIg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRmPXXSqYGBD9GbeyF6_2NK3g4eXj-UqPd5a7Hj4FV5pA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQV7KlOFcbXgV-PYoaUYJBROqf8KpD-RKlGx77rtrG7VA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRysendLAmVB8I7KC8zqYM5uDpJfmEXjePi8_XbW8PQrw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHEtnKt0eA3ZLwkosrgSH2WBME8evPx0hy-Sb2Rrk7bg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRqS4TYGibyCS15qW6YV3O0P6XCkxAGHYwgn5vbEIyfvg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRGWA96d_BTJa5vVPlhnS9CyRnYlCdFQhjCSDGXldxgyQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZRn8B04wGgZAhOag9w8iqYkcSZDMELo9jSKnoUjVHsQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjWGP6yEJZFJSCGuZEjH2IHvgKWD7sMwateU-Gj5qG7w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSjj4_kt8ytXLbYMyhqNG33GsfSvv01IxeRIznX4e4lw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQqeIpHSyNp8LuHKNgWmAs2_-iRx9R26pLKLgPkgfnVRg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRKokgy98lhu3bZ45EHk3OUJSoL155XdqohPzANaS1b0A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTR1SfhLqtKiUlP0VNS73lxw1_xA6zUU9YCzdFZBlkfnw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTN0--ETEbMdimEB-3af2QjHMS92tD4og4jfE3lMNmGMQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_ng_3l5gUqUpAjJLAU_hJCYZhqyVq7jtE6k4VxIN7rw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvR6kJCR1HI5krZJ9LcjNEbJuRJKwCWvE1up1mlw4EAQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWJERpI2T6FY8cn5ImWKbMDjmRUkmIMfElM7LQWlU_lg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRztcmLHB7ZYUXGl2MpEhr1CFEC66UF_y-Ld6ticl3Rxg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLwo9D0oqoHTYOs0kKSD40iPakUNy8d6VXnTXnWlYdPQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSts5pss7qUR2DWZsqlEjYsz_iOykBB8HnLHdnXkSz6EA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT97ZM_ASQ6ksZ8N5MWjeOcgVwjLSi6Op4eQ9b8b4ay0w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNxHHAAXOb22xfKBXG6WqBzVpihn-tHZlQwmEU1Jat6g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmJZs7ZJKB3iyOa040c9P-FeGGAvmLJ2W1UUJlCyNDSA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRp1ZUIxBQfKpI9U3jsx2Une7bhO6UHty16Ew2HUz-V-g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRspHw0fiVEpY6ZIIiyu0bg706jzZDrD52_Bz3OT4Phuw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNcFotdAW9nKN03XHcNl22M714oEV10J1uzpPIrBzrFw&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSC-_e__WqhQgf_maqWRV_BAuqu05UUW27iinDWfGy79w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSq2UTTsFKB5KgOopdB4qdnr6IdAr3nBZBGEKRvnl3_A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVK7GUjth0pxC8ngiaNL8ftyFfwDA-DE9zSnyanM_TSw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSphumZqcXQoRcJNJojc-ICkimf_x4SeOmH5jby8nIodg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSUO3S4mu0ogiqFlbyesXvZmCFjxnQ3J8D_9EgSDOV_OQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTOvokKra-ks0NUArT2r_rp3dgthB7ziR1I9ipcGd1Ldg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRw5lnXT54rRL6WRZu0ZH0EYyLfzgCeMirwxFdUZ8YIpA&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrcAJxCTgKy45sYOqVuyDVI7Pqm186JR1FsJui_Nq9KQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSshFbOkWkqReV4HYHhf449231lJmdn1O165ukOeZ5Qhg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2CBme5hjVN3JP6bODVQ8XnKWPcvsCatz0F-WWR2bb9Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTNNBWL4ur7UQNHPLPwwMqTUQ9wSeetshn8ftxkKOT4Kw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRf6rZILvW22lZCJCOs_wSzhr076lXjgk96YAJ87UxqGA&s=10"
   ],
-  // Columna 3 (64 URLs)
+  // Columna 3: GOON CAPTIONS (91 URLs)
   [
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuX1gdeaXkzAUHB_gnWYwyBditcWrp4lVKon8xjreMHA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjzsB0lzrax4evyRVl96-mz__Q2Ey5wuwTOtMHyz3vpw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7sxs7S5dAUJoBXgc5bZGGXc9T9jbv2nNNycSF7PAhpQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRMFDBeHCocHgTnf0cN65bk9SZcv9HGBiSGTJlgKM8jQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR57AJIjYdu13cu4FwNsbmrxN5YxMer7l79S6eD9Bo8UA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWZM9XCzWiTJN0e1FIdzy5T4kTNLM-DkCos0xJuzM7_g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_9k0mCXkQeiRuw4pA7ktYhtysPKR3pIXDvpLYOFVf3g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGXWnnGxD1_bmPAghZYB6cT7AYDxW0PQWUx_3lreU2rg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbnI_zHR06MdRgNazMTmlFu71fR6QsFZz6QKuWtbZo-w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6WxQx37NMBwyPMZcuCFUiiQXt45UJPoXp1snWdF5DkQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6pkX0B3VGA3Fg2Vjmtl_q2_j2YF_ftZ7TjScYmgeLhg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSNLhJszizNQBYXJWtFU2JxFUFcTrxLBl2g9djVkcCS9A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTC-rdX-xxl2DsY43KT2SAcq0KugjboOPtXHsIiJQAynw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR22KSLak43vSEKWdl9JidRW8xtesETjPyP5-Pe0N_nFQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvz8jedOyNQ2tbre8FOlU4bGTpb2PCo1lT-ldbezbriA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVaVfVb5_6z-gTHWzxeQvshHpVdbAhtOC73t-jn-yKmw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIv5A0bkQ7Iedfx6HHq8j2m_QGXWN302pkP7PYip__Vw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjnla9vuhkTrIxuxYF5WNenXyAkQ7CrTkyzJUA2-Mp4w&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuRGI2RMvjAEvMZRy8-6Uj5DeGMbBR9IjFYZ5qAmotLA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7ojgGl_1ZsMbiHMjYL5qVYiMVcLA3opRUWNejpkdpVw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAW-9o-faUmoUJd11nEw6BUACazg4NlrZHqMppZnLY0g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScK0alJW5LfY6mRShUyACa29JLbDw86v9UrhBRKtVbKA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0l3nxJySfsdVvM7cK8Vn5krAP-zT5tTT-wDOalV5kFw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJU_XDc5eJIOT0sqdjtiBbv4WG0wbV6H7TB3bZB1kdFQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjIWr2eYBjwRcR0-Lqb8KItQ1fm-kcNzAsMQFmRgq1mw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3EMKlV6_4_58_9tIIjQD2l_qDnICwaHs85r7ZwvXmcQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1irGEQljZj68M-vxVwi2I9mgQeBD75e-12jfy84H_wA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTc4h73qP17otgMe0nbg13pYj9OP6Pko2CV2RzHLSPfXg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbja-Q45wmgQkrGog_3EasBrvjSSBALnOWncCPP_C8yg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6e31ORDCeKs-9F5PWcwt8X10NMlp_muhI60rxEPW7XQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-0WRLzbHyYJBWDV5KOrfA3R6QjDzuhBYdqf2-cAVMGQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-gozSF4olaNpigGhQ7WHlaTprxcIs4IENs1U0ZHb6BQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPBuxbKJtslF36FxPLmOQiRX9yB688y7b2I248D1cOhQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcROhgKI3Vlne70F6PgjUQVnQXMIpdwCdhSWE1G90lSDQQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTm8H6ptgmNNdsUudeqzCJvOHZmlla1Y28vWzeqEOPZg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXZoNFOdbbnJelFIu9drGa6vecBsg70ZgykjaTLkRIQw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFDU3ZPUPFjl9QXC0ZA4IHQ8QdFFlIiCfOtitfX6WSXw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_5mkdyH6PBDA6DyDkjSVQsXO-uzYmTuPiHZDTQVJHQQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAkTsIqR-Pc4uZVN0dF-c6L1jsw9pshrxrMbbZnnRNZw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTeSZl5cYxzSoPoejQH_HKBrh26VnoeyUJ9b9LurSoImA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9bF3gYgBY5eEDRUtBKOgnKzujrMEWwF8x3JLjmHC7xg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQaHyEIa-fWvBGOHV6ri595XCDtucv8EjXmGqPC4ugICw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTleSOMmWRm50-KVvtW-FJxY_mLoqOMpA5rRLoWeyvt-g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIdtoRQUVeLkbl4A-35pSURvvHaH648aCkPAndikdeww&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFn-odkcgRPPVVWKjEgfk_W61_Z_IOpGUidbGQaL4KAw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1jssYzwbzNitPF06Iurr51BDPPIsLmSk1HDJcIm4LbA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSh6M7ekvkYT5B5I6REqg5DS7WOb0TBrI0jHyzWAJ2-NQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2WafQmjL6zDsd0TsUnSRY52XK4ozjbuAhWv8kMwOFnw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmHH3h1h5D-rYOgoOUqTHbE1K7anrEaJFZGz8fYNZZZw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmeO_HaEsGZpRBEspw9CUGKA2VZ75dxwMC-9yqIvCCJA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBvVZ4xTwj6LXuhxHf2AWtWTSS5rjymL9o2dPAfzli1A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_FwujLSzilx6srZejjPJkeShtARoOc87YYD14ih1iNg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1xLzJmVUID_h5QU64vtjt3hYfqf84LhHtBDxEFELxTg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2TcgDIaumbxf1D8pqL-Q8WF_rCe0rOADCPFScN_Y1Zg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRy5AgZQpYOasqns4pDpYtkABWAcBEstyMxo-jr_1FLDQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQ2EbGWMx4vmLhZ8nqVa200PvxSKaY7I_UCfDLzmlaRQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXk0uX6JBXitH3uWvsx1m_sZcJF3x-kbCq8V6i3IvhJw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvZ0wT8U55w1xe0DOJtrO5olwEbPxAR9GWNkFLXB3w-A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIuRS0QjzONzA-XkXR4hO_xB-T5h6V1N1n_yzsI2rgiQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQORDTAyXh-rGNqEIlDdC95AuAlSfGDAn1KgqsQVXcrEg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIFO2r_9UCpjsz3fVMLee_Ukp9nJibr4ODxLD6LIkosg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKFj7y0ZziebonBoqrP9I5ZhVaJrjP6SiVoMchvEXOxg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgeS1WwV1g6jUJ8LsJyscGcpIVsoipZA7JZPeLyIAqhQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQn7pUGs2qatLGTecFiUPBUvZGFVKSjNFlz19kWdD7yEQ&s=10"
-  ],
-  // Columna 4 (79 URLs)
-  [
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0BuC-scQXL1KQcM91lop-Qh8rhv3DlMfZnoexY5BGSQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS2p2YxuKc8p_pByeroOCF2286jbZ2JxkPtcMuA3K0WhQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSyr5sr__jLpsd6F16sVKGB0jNuRNlKWrOkdpDczN5jjw&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScYXCY46mdT9J6tmu7TaqXErvzkThJJBykg1dTOq9Akg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzJLOgBKNwmPjjl-wEu3xrZ-y5vyzYE57pDBwqGeMpgQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRU2MHyasD1zd-UJXLkmEiYIL509GTUK7znEgU3DSiZg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9c9n_Ya152wn4LQKCoVJmta29rDyzNFMkxLw2JR4rCA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKOomrZDQ1hffsIhAvam23hspFGUFma9tYzU0iqkULUg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjDtWs2cxZIbWrwwNN1QdBjkTmVaaLv_09pU49QSrZYA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSILqULPpxSqs4FYvPPe4xPmhJXzlpj3x2WsV0Ajg7l0A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQOLoSc-c1DRhyMkba9VqxvUNzF4CjvmFCK52pzVg1KxQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPI94_mdphU48RUdrHIYaBBjMENR1Q8I_8x7yJf2drOA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTk5mkIg8M4s8oarRd5YVhfMxPhRQfG4rhY_d1hMjsW1g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFxoKXA9-yEoWCx9g3dSQHiP24_oCBkilKR2JITKFH2w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTha8qHUizpv9doEA1x2vkVhSltNWv1a_PVS-85QEHB6A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRtQpMLqHaXrsPvE2KYH9H9p55XrFcQH3Dw2WfRjBAUQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtso-k4IW_PLvhm-gjSvWFgyppUR1DGRk3ie8bXk8Bvw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgFQUeYMoeJgrx1DmAuymUGR6fFQAOiRB4L7LDaPqbdA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSCZi4qeowllPwzKk6AEDcoCKM9qtvWuH_N3DhTf89z8A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmQ_3dK76G_mHoxdKr2Pz-mc_RvtwpwN4UHRD_K8gpCQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQme6lSEIZ6qvzjEnOYs7VXngAN-B6LODzwZ0Vfr7ArtQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTzLmVlWJDL7UkiIAV1SAGxweTK1_uITX4Ax3w9Mp91TQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkxunX7nKRk23xpT14HWOq-ekUl7oT2rl1JAgpW5Qdhw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzkN2_1mLkHi1NhA1e4uhfKgrOT2_6WQD6kszmfMDhTg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScb1g4zeSUVbVfB4euL3pU8UX4qmdNZAornkytFVk4-g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuC4MWbrDOQHcajDZ21kARy9lp2rZQPuQNjrOkG_ou-A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQjlPCrgvyODE5f0viQOFLoH2xPtx0mhJg1SKd2uQQTA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6EqTJ3FR2glXJyFIkPkkjCjIS2Va1AdhDo0Up7G2ZXg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4nFWMR8PvUcpb57K8BTBm8A1pn-MDlZAb6wG0-JddNQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdhH6U3UthRm7s0hGC1VQIu4VOESsSArSNlhFdu21zSg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuJRo3OUVWGu9lEcEDURongPbUpQXVN4kLK1Da5ehn9A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvzkQef7S_Zbyt0D8spWNu4_pkGd6j4PE2PUEHuyq9GA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjhifmeHswK6MUCKkvFEeDxT5vb_wKyY749RItkShK_A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQU5sg3us0jxgVN4iEQdWXtfnh6o8MlvkxuArDGukVgdg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIUiQQfDVNsERyZqLtJjmOQRFLXRWvaX7Srsj1GhKrGQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRs6Jd3qaVfiYbx9MvAzg7U5wT80tgkumNxTejJAUFXeg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVrdyKZJoGZsKXzSL4gDrAn9QkYhwSFebSrKRZdDMcjQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJpqDAyS0X8Fag6HB_rkfPwkPIIb_wXmoZNI7Nj4MJZw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBdD7246MYaTPkJIT_YueBhKPaoVPbwVQoIRq-vdKeCQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStAGvABtmJEwdYhtWQV_IxNLrgej87G18heah5WUnLxA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdtCtELf5ZbKV6P6UJRt7Swe_wmLZExqgtUKPZfuV-Uw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiIDAt-ulqIHo3meCLxt-3tFbe94nzKJLzSd7JNX45Vg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkcIFqGfXVhq0WuPaJPDjFko9fPyp-CoGpPq5XQkGpBg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSgXpvzGtGUK8sQ7zESJ92CLwBCAbVtMxg0uweea5RaQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpirKTbLHyBLzhZdivBxx0j0jQE3iT7Rb3vfZt9q4lMQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRgq5el4Vak2NoMByHh1u8ytJorZiXAS9nVMRqN_XaBDA&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTDwQRpWNn9JsRodi3A1pDbn3zH409GExc2As1ZKQlQ_w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6ezq9tIpOfJwmISwbbB3X7Y9qbPnPqKnRJhP1mxUGHg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTu-Ip1n4nUw_nVH4rK4JaLETCdgT1rsW9KiS9zX92t_w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsksHDwkd9s15o_ItUVZPqphRzSy2RMO9qhVNGf81Vxw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMMzyCr6oAmRi6ULeQiU4mXZeVQDUkG90m51ZSAhvAkw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT5nk1nBPHeJ-o2pg_wLO04fi-ZABHtfUd6OR9cyICVZw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSp1xQAqcCSxqBS8gIEKoKI-Ba579Qnu-ACN83JB1NS8Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtet_wwxVwZUX5kWJJFfmvxybsv_-1tjn0CKjnk6PPBg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQr7cxsGNW6eOZ9dNJBCjM-ZB4wX81_9HCAYQlWx7UuGA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxQktSpMlxHyG4ChIN-TLKr1BxJLO1QdLPQ2wQOOZ7MA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJhuXRz6KnthrHKc5xi1UnP7p0CoIICkErfP0MaIZrKA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgeUe0fi_-lsZw90PLRBr-tqZQ72I_VbWlC43ODU42yg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXl4rrj0lovoLldJDVcjTHDTZ2wAy1bPBWR7D9R0BFGw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTV0Om9FCQJQjAc7noVcRkT5Cw1zyHMjUHYs5MRNXRvbg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRHgSJj9fYu31Pr4jf9bXNFHVjmuMNOgD1uj-gwPSNAFA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS7QKL3zHV5dniNwIuSU4FNNjRmjVsvkYsHRyB5OjRf6Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRrMmav-WKxOvPD3Y-jZxWpoqszFUIR71m6xvBJAcrsAA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_8E0XPJljaU5kL97gOmC5WUWawnsRQ3CagavSB6Y_Ng&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTaVAEnX9T0CxiEcQRIsOy8pT5HVXf9VE0h_HylNK91AQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEKV11MHmsNr2RfgT1s4VNhn35mTBUpQoDvsFQ6Rzakg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtkAeyCrTsf-2uydJ9x0JTzqoEd_MlvcNVeldnrs2rxg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2TGldjwx2wjkS3XYJT-EkNkmWzaViEdg16OhZGu7KQg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRclMY4zX7ZHl5Daa4zvAVX_Yb-t9SPdQJqPMguOGsSwQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmIOxFUrEbOJdeG3vWv-FCvE88wJpWIQ2fqo4U6DRMXQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlhEWP9jS1Fx_Wkb5ZnEmY3g9Wxq2TTw8KkJK_7WZ5IQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLjQIhJEmwKsG9Wgr1mg_U9L1PJAw-Vq25nsnFVpH9og&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxUjUWXY4L4qoyREV4gVoBTM-NYoaj2skNiIjOOnZOtA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjxtrtilchTyYj6wItBEX5P67RLhbyBUmdHj2jMn-EHg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTHoe_AgQn2NQFn4zQr2oX5XAiarpijjSG_HTWyElALSg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUCzLKYPSvGEN39W0f9jP5_ilt9rd8GKPbVyz4jZIdVg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3WvtfvTT66cszjsMa_AG_BXADJTCrKS1XIEpnZqFKzg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxUmrAPWWNAaT842bndFGvo-NQOWW89T3VlOfKRLh3ng&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShRpkFvTvMbq2KnmbVG03oQ5LD-Xu6ceIhiBz8BgM5UQ&s=10"
-  ],
-  // Columna 5 (99 URLs)
-  [
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQv3hWGsZj0-jbM0w4RcPh6oOzAmNenE6e6QC7cEUPpbA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTVdtIS9r9kx66BKEy17mGNbfrLijHJnnrQnJfKoGooQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTN_qnvSr9a3NkpFqS0AGnDoJIFRNYVl6rP7VQ-6D9vwg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHvjYiuXR1Jd1AtGSBvtTY0kchfPg0TIYsqqjXsLYIjg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRrt9AJzLe4OP3DW6gQ9yFxIgF-Ka3x_xMUKxtGzRO5iQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRytUheGSXxQyh08XelNR3p-x3aSjexqpXNrhInxP1dhQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSYfThitd5-IDy1TQuY7aziKBbGvcqRELMo9zGvcUgnw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTr4Bhla2TODtN83_D1UfPRQql_ieeVlj_Rop8U8c-bmQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXMnu9i8G4CnEZTvUlUDxPShnYjqPPlH_o_sDLnhbI4Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRUqp7eBGDy6VMLTOdIoyBxQ2wdurRwvVFcwXjF3EDthw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSDqgLGgpI6r3X2kfiVPGu8Wq1cuZ0wTbpJlq5Gu2HG1g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqFuomLfUN1B4Z8urVa2emKs0QdmiPIxZTCA7iEQ7KgA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRgo-KRLeMPw0t9RGtoPlnqQUc8DOGuUTI-pphbNFDfQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7YtX18iQPe6yI1WitULvteMPzu5PrtV29NvlyZ2fkMw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQS5EFvkj0zBWyC_eG0nszmuWeBg92bkx01U6PnAgF6Ug&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-SEcS9fU21kdl47Y19K-aQ5zJA_s4p1cIOon8ol1J8A&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTpZx5Zf0LETyMXIGhprUdh_sz0Io1GP7RJ-CHYYoIPhQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRACmsWfD1jBc6HNavS5pzugztFo2bDLA_lsrWbZQiB8Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVZS2Zr1Fl11QCwvEekpLMeuuefBbz1sLFUSB1kINASA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRVvoggMQNJGwjAhL0UOYcZvL2OT8qy7I_lVfGAOp0UUg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfYMxCVDRYJysC47SUzP4c4j3Y6vrJXQbGJfGWHG7QtA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEj3xPhnOTG4L3uOeNjEIcyM3AosmN3xgJeFzDOebuww&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-8FItMMOhbJKFNluvzBgArAR9OH94cezB0nftJVq9iQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRY8SiYsXNuZTJEqGHqnIjDHER_L3yUdcelPN-_LAq06g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0v19tvA5qMiV80-ZgDJ_f9N9VTm1V1bxLf_r9XohcUg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScMC4HQzRYbX9CAjvhyIVk2zFSE3gQ9pQeCWu2j5mr6w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXp7f0SBj8-a1tTq6LniW9gFnKdkt5xfYXTpfkIY1XWw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuf8RI5lyGslmAKsWOXlYQAIT4aRTBm0uv46k0YZHmxA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT8kfSNUxes2VU0TQ7lIWZLAV-PfiJm5pdkCwLZMYIA_w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbi1Bfzn39Kx7wiE1RD0awwl65KM8D3CQ8b3mQjDzU8Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtAIccWqK1WKS998jLHyAVCpHB9IhKTAAjgh1FDsVyaw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRCt6VREgKLn6LaD7ufguFGFMioAHeEsUfOPAmawORGg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPi4Kqb324QcfRilBQ4QKcPSNwBe1BGnlZMW0d0snXmQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbbyVztxeTxCKxa9vyHzMJ58x_XhviBVU2CQjaEjKW2g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSZaBTSDlwt0jUsqjmMZEom5vgiP5cNLIMX5Ee17hfzKA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR03CFTLd8p00RBvb2DxGu6NJo34aRZHpmtTrzAlKYdgA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2iTkF2KDK_jA-1Qjf6gENIFqo6cSRhXyhrd4iyysbLA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPj4fAsh6rZ6K2ZqjtVA4bqUvy3rC7T5YDY2NkCHLuYw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ3ShYWg_rl18sKAnKgpBEyiwGwT-sMfpRg4XiabN9mGg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0fVP4JlGFD1FG0OXEjrTruHJPAAUcCR29oEjdThei6w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSIIUvyODseRDKXl0ha0XMxQ2m57ST1QGSikiggwb_WdA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQssvXJ1WCDu8V63YrqiF6Ms9rh-HVoQeBLctKhTaxgBg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKGEtcOT6foZ8a0X26UoEIvc_Q-MtaH7CsQvSmUi8V8Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJsO-tHVp0it2Yj8dotOdGX3r3rfmUJGUHfOkojnZckw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXELawGkFBWbVO2lk5dPGpyjPs1dzND8iLbDTs1eMYNg&s",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSSiuxVMN6N0gTcJeGg4ivGh_xEH56b1zl8Z5UGMfDNnw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMMbqkQWAn5UC9GYgf0E7bfZEUZXNMA3dCqRubgmGPmA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0PW5elsB5VtypsR0wTuldFjWMYItqGwScQLb8niHyTw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAdnAFaX8hzXLaT6OXglf415O7i05J6aonAIBc4mFBVA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSlvI5G2IeEQdDdCjHbUwjUDItQyr5f2TG6EUxZdu_IwQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR24RLumjKg_bZhB0WX2Za2pQCrqg230IKaRiYf35Tg7Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRcX2vudmODDffXpDwrsDdpjN-lMLxXbZDrg-FKTN0iTg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ3pHWB5-GWZU7y8wlVyxS3ewnL-ceuOdmLB5xDJnGGkg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRrDl5RLuysSzzFhNTxIPZO9ozZzPLTOuS8dOyE7NLiDA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsrUA0K-m_Rcy4B_kyDdKJD1cJ0-N4ZXJ0il_p2kbaUQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSr5hyDYQIG0X2CjZAAym_S5ROSMdmxzsPXxcxApMUDeg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmJV28qq_uDjiw0bcor_-yHaKFZvFE2wg0dGEEhER9TQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4R2KzHAT1mFhEkwD-0NEa6h5Kl0N05dOjpOuXr2yqrQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdozkvWK46u_KhEVJD8PLrQpKgu2AHGIKYszwjXtDcRg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSUhhieukN0esOeQzc6ldUVA55gKMfaOhihSMdeyuXuog&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2wRqvE5A1rXdeuHIiMJV5-RodkLiQJuASNXtltIL1CA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwuGRyrEB-JriLOR9AGfVO0OR4Gy85HKl52cSwoGhcqg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuZLFbdqfKH9k-o9EAHhNNsr7_k_hpxHiplCDmpBBedA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1v_z0yNDQh4rr0AaH2xEzi4YLAMzzpd0RhajDV09Ufg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTm-rsdg4gzYEJKURKM6vo2itddpOgozVdWNgYW1QMjA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSoc531echmM6OfMDKK6A06uiYHu8YqpGhz3FAz4eTMA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYHQbP-SDhn1BcKcByf9EgAlxEYuIbHvnzEqcQGXttKQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSfS5MhXFBoWZWeqbci7Sz3kXeyp7C2byuATJca-3wm0Q&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgAM2lDwJobE6V0VueF2rvp7YFekLro0LUxNjBpfkG7g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRDv0B6ct_OaGPgxfO-b3_0TX_QP44naevZPsE28xPj9g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlU427Vk5zMjQEKmImDxaeB7bweEB_OrWtcs28KkkEIg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSTYwc_Z671egfUuRmviqaVeA_K9iUQKIQ-62BFXVzZIw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3-VjVYwL7g75jKuptOIMN1ghhRlT4t2rqdBr2L-6ptQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ6gfxwiPhJwr-tgvNm0NNijyifrVWj9PnJqyuLLfiYTg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRI5x0_5TE7AAgD8WEyROye89cVieT9ymHsSUy9YqCBew&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRmeaG9uIdfHVOH7WRufsQuI6ZW1l9z4UoluED5ExtVlw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQFFyUVu9eFZGumFyfGxEnVvEEqEIEtfiY2_UVz_gpvHw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlD2gIEOTtc41BwQIq16Wm7xLFBSjnuWQKjMhusfaXfw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6XC_pnD7Or4BjSemBYWNvuJpDQzF7rrIeZ80jFRulfA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQobFo7PBtVUO85WAmDwn2JzPCQKSohEqduoU89p2mpNw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0oWY6xX4TaeLDhBeff9csGn1GiGFzpofG1VuZwaAFxw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSK3ECiDZniS1rf0g7V7CUUIfqa_zAWULxkLph7wNAZDQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZHXzQkJvGugsiDzEc825WxRudZLUs2j0cHniTKop8RA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEwibr3FZEyGcU9fjynpGYSzXRajS9_Luig1LxAsrgPg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRu1bilLNFxZtS999m_Fpe6TjkjrUWI2F0xOPw23NlZ2g&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSm9DsYQ0wb-BQTPzjI5XHoGQW1olOijoD9MG-d1Zn2GQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMGfpYZbT7D5TkQCSbHzbvGIRUVqJMzdpRYicSrBXmGA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPPcEqETru6Js5TqmgMB3cM4akygn8mrAq-wnyAdPvYw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRCcsqxBHoq4WZTLA2-duYUfrp6tkTr6itS6gfRv8veSA&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSKotERnYuf3lJw2ye-Kgtj2nRBeUoTIcmUZnwoNaNUg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTD_nv_gJwhNvA35o8XHr0Ms0HKkRB2bIh0m1R-86fpaQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3Hx4IS6-yEd4SWdXMAxrfA06YAL1GNSVibAaQD91RtQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQnwjmwEZFLapFYZ75w3TNgw3WsnlOgg9OT6kvNe8HNtw&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ8KFT1GLRce4hiRKY6SyIO70D-W5LauTQSDqi6FMLi7w&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTB87Ny601oXbdonDNOJENdMKEVXa3mMWDJNo0MEWtNwg&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRTcrdhb58Ugrc-xpcfl2rOsoIcVuhG2_zjI2zVso5v4A&s=10",
-    "https://encrypted-tbn0.gstatic.com/faviconV2?url=https://es.xvix.eu&client=IMAGE_SEARCH&size=16&type=FAVICON&fallback_opts=TYPE,SIZE,URL",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRU60nPkpV54I_CRKAiw2zVH3AqaMHA0QJQZysfaDNvQ&s=10",
-    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0RQ_RHQtid4ZLAzkSbhKZkQZG194lbyoIKyI6HR_DbA&s=10"
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYSO25XYOt4tFayurMrAv5uVS3d4evygi_JW61iz5sIg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQCpH3v115Fh3-YKwYNIYJRmq1k-lCDwOHO56Yxp4T82g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR9FQvV7mgil_AMEij8Pl7vE4Ctr-p5fih5MeLc7GT7AQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQM3JWxaYGxLttIs71cxW823E7x4gZFVth7TX6yE8P2kw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfW_5Hm0IEObQB70e9hjgs9pcd0CZybgn0ScSFcqfpMQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbvW1ZeyvGkNFajbX_B9ay-Zfwlayuq229DriiRmbU1g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxe5lBms_k18YysJn7peD-CYMIydKMApI0JzOSrpc36A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSQr5E1o3Q6VKXd-52p6Xa2e5Wos6dTnGbKVsx4l3i0Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTzoI4M95NMSEy4tST_PZys8obEW5xAyKF26hUDO09WsQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyXaw1b29zilAPNK4GOJgyqXG9uEx_6rl-kvw2mMefFw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-FNsq0RqygerCciy1t8uPkFSFe48S56BXoq3iHlomVg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjvKaeOwf447kSnKg-xHFJyGOk2oG_HwpceHeN7ek1UQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFXdMEAw-SW1EG0F8JVHTh_vyyzq8qgl4nzzmzT7vAYQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_AQYQ4ndQQQwenXOUqORr7CUBcrUwi_BNiYBKQVccow&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWUncWC1jrz6xwiwSpbGcvOhbqIjqC6hMVj8rgxWdhDQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTqOmklSDOp_u9xGezCI3213B71wVw5J2E612gdKrkXMw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTvzngaeYMrl4Jdga5RhAxU-vpjFc7GDBOmaf3dQd4wUQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQB7M6TzoceDGcRjkFidbbC-GOTRfX4dGen-XfSE7M9Sg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQT6Vw9ed_jfUCCv5SdcD-SMdnjvyDPFjM5nXGM6fE_4Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTMe2uwF2-6L94tlf7IEuHNouvfr4uXBxNdKcsUTUp49w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTGMLICKPGrTNb4gHhJ03oEzm-CuzeT49hYnHduznj7fQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSfZmFjF_NU5N1N1e0Nuv7AUQjWRmCcyLH7td4OVASbMA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT3noq8AgO1qkmbuEwLDN4u9MH8UnWi_GJYACo61qt0wQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxGhNpPczzB4hYpeMq6rF7UZljv1xZBXyNG8DdfZX25g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRuRbToV-3UJLIp0trQ9QEU1ge2y6UE6IzaUsznMRwSMQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbSPgQLlJ_O-uIi7W5BsEtxXs0b0JPzdTMICL1nRT1og&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQaGq8M2uiWE0oiDVhYDDJoMbE1ZGc4SrkP44Z3sNXdTw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpa2rFAzBdwUGAPaAx5Bw3zV1VMgd6SSvyu4te8qWgmw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTe2RkuRQ_7e6C7sCz9KV9FyRg3u2tYehVFRr9502O&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSl6ddmVxyVU0fF-Ex15pROncr1hsoT5Xqri6lmUM0PFA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFj1BzHJubnzCjdr-h3S6V2NwXIlFmz-urlSBq-G8uGg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRawcuD-qE-OvJfdTMRrsQ13atB1WrHFL8V0pp8x8KuPg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7YIfMatOVU_MBZwqiC7TwtwrgDVoWyQrfld3edtWKxw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoEk1WfVDKX_DENH4tQwHM2-gsCgHx7PfuVGgL4byxRQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-vL5ZafXyrTwDVE9skEwFXTAzHDdrRtv7Jvlas3WK3Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcPujV7I6wJYl7ClLdT_ClXwhBL0_otZzl6YStzDdjLg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVLTecTEMKWDfma2M0mmhKpynDqFdr_8C-KG2Y1XTWNg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTj7Br2-Xwn-PkNq1y7P-gENnn5ytS8HbX0jWRBaD9H1Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWPnvJn96gZIMy8W9JDBTXDoFsROuLISh_ca5Q6n0RtQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAl2trFXwi1E9_pG4uOrf2OpJzRv3QXNnMjrqAj8neUw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpfePJVswB3dNrwo1QcrH6HqSh-HKjz7OqWGJLx3APKQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVDNa1o-SxMU3cSjG22C2uC2hCjcYFjzYYOSw5GJ1vxw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT2a69je7_lhTm3WcIyEUaabLLpNOZi95pFRI0bsK3_A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0kfBXIATGMW5UhMMce9ionCxD3ISriMYIA02VNUdKYQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSLI9j8XvvX7McTigQMi-ClVeHLLjybRq4SJ5nMx2_81Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ2AXrT9HfHfU3HUZkfMrc2ZA4UyqsWDWZyy5wNB_BKPw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_pIiku1CgW4iUusRMSvYLTmJF825hHcQe_s_O-JkJvg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSu8BFA69BJQGWiiZc65Q0jTnJKzH62v8-eZHTXYxEHBA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT0zCQidla3mqj8tSgPloYe9QvSeTcEuL6Sw9gdXOHH1w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2TKCkHkGyagj8I1UGv1ROtYYyvg8jRcv4wDUYrJDUIA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPOOD9ZvK-ZUOrHefdkVWTPPCrbpUcKd3T5ZIMH4xF_w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcReOgQuZdJKeP7V2KLqWxke_AdTsGSKvuLKJQSg8P6-jw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5Jl662O1yXM6DBW_VLFX86bw6Y5AeJiW5pq52D1prbw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8BPnyKvhRUVPY-aEAPlkf_MM8Z6xi1FuRGjcvTqIF1A&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEBe9kbekYUYDngE6glfyoCvVwy1uypXbgjmGSpctuQA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTWFbk3hf_FoJRbarbd_rmGOptABabZykdvOzx8ebimA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTot34dtDMF5eYiTzKGIpskONbKi-mucOVBO1JvAlsmxw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRUsc5guCtEqVoU4IU_PLTbigjRWHCaQG2JvOd9mU-pg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTt6xMot1pA_X76JhLjL8lvvzVF_xyDlF6rc5m9-P2Tdw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS-Io0TSdxTVVohNqAbdLFxSvMrfIVNwr5JbiT8neMDHg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkz5LEeU8_qODiWVhqWnafyP3BgyHISKwkJDTL2hsS2w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXZc8eNVxQF1eu_BFVQsMceAUw20sOfW6kKe9YFPXSJw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKAMUIlKofkI3vlrvdKYafL-odhy7Qdp0uJn1QCSx83g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSv9decVElrTQkllr_gSdRO-BWUjRQEA7CYVb9xtJ3Nnw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR68Fk9AyV-cPX83jb1dLv3Sp8d2r7ptBf3R_PSQx5Dow&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQDFZfcRE_pIeZYy7iyYIFWEEnQdgopsQDekuryV4u6yQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSd9QgRAPDB07pYSxaiiInb2QZWEIO3Pdso-6O5CV9ANQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUnGJD8vXj3pKpSqexii7xDuiIoAizhFGLsGVNA8Dyqw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBMgwMgzVQADv1gOLuX1f1tMGVEPChL0v45m42F6LhAQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9s5PpETGNx_rj9TtJU82E0Gw3jvJgzpoPzLT-tnXuGA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCe150K75EPTp8uengvYaOXeK6aZpyN_dfmhVL0entZQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQL7uOCNFoZOh3lTSNSnxRUXsm4lYx4cBxsfHornMKI4w&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQartmrhub1ErIsH3DZKsZCO86Ydh87EokQlUryvxtRZA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwIldRQxOgv6tnbiEA48-BQ05Xkckz_j0ehGcNRzInWA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQm0ujRcyN4gIAMUA4nFW87YD4pLWzR7rYrhIcTXq95uA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRw7YsH0hkpWx4Vbyojt3Flh2Gu-VxYvh0pwJ5TbtpVUw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTcBA44Z9-0iRYqa9mpuXLNA_TyjdTyKrzUHtkcIKl2EA&s",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSE8QE2DNIqszORCHtPh9nzynE7VVLSdVgkeYCVmiCUxQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzfBReFSK5PGHvk_UAddhz8bl9Oq_qPth0YdtaXoVYqg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRmoOXw9T_FcCOP9dgd3fsELvAxMpsCka08hgp_oTdSew&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrR_Efr_9WyPGGY3J8AQqYtnMxABwrP7WXL61JrzRAkQ&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSnQ2pgmzequn18Kay5ygH4lXuw2q3fUfKr5N75extqhg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSttwjp-bwjlz6HTE_q9DLDjqQOHW5I2rWOaydDZCYLDw&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTk4oCYPwJJ8QWdFD9_o1hVvLQpGhTp0JFx4hVvFqSe-Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSo3VYB-ckeJ8QMK42Yos6vqQkB2hR_Lr3J8l7I78fo5Q&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRzpzFiMYvl0QYkSbpGWScKB7ISc-YapHPLDHmvxvO2g&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfiIf0ruv-zU2zM0FNMLQPkEL3jw7T_VmtdeINcfxSlg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAGQtzhL-3Lv5c_GuME8mFsQrtKlJKzCK3ipBpHRCSHA&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRLxPAUm0wKt4kGCIHT-Dk0r_52QJlWfgqxn-EOeUYsg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9-R_3VBMLBRhLhRhvLAXOo1CROaQAQzf_HIFRKu8Vvg&s=10",
+    "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSoK9vQNSfTspIFUvGtSg3TmVIgS7KSEpsZhrXaJb_G6A&s=10"
   ]
 ];
 
-// Límite de imágenes únicas simultáneas (6 cols × 10 tiles = 60 en escritorio)
-const WELCOME_MAX_UNIQUE_IMAGES = 60;
-const WELCOME_TILES_PER_HALF = 10;
+  // =========================================================
+  // 5) LÓGICA DE PORTADA, CASCADA Y DIAPOSITIVAS
+  // =========================================================
+  let welcomeLang = 'es';
+  let welcomeSlideIdx = 0;
+  let welcomeActive = false;
+  let welcomeLastColCount = 0;
+  let welcomeResizeTimer = null;
+  let welcomePanicObserver = null;
+  let welcomeCachedUrls = null;
+  let welcomeLogoBound = false;
+  let welcomeVisitorCountValue = null;
 
-const WELCOME_COPY = {
-  es: {
-    subtitle: 'Bienvenido a tu estación multi-pantalla personalizable. Combina videos en grilla, galerías laterales de bodypics, frases rotativas y audio ambiental en un solo lugar, todo directo desde tu navegador.',
-    btnStart: 'INICIAR GOONING SESSION',
-    btnAbout: 'DE QUE SE TRATA',
-    ageNotice: 'Acceso exclusivo para mayores de 18 años.',
-    privacyNotice: 'Tus links, archivos locales, historial y respaldos viven solo en tu navegador.',
-    btnBack: '← Inicio',
-    slideSkip: 'INICIAR GOONING SESSION',
-    btnPrev: '← Anterior',
-    btnNext: 'Siguiente →',
-    slides: [
-      {
-        badge: '01 • GRILLAS Y PANTALLAS',
-        title: 'Arma tu grilla multi-pantalla a medida',
-        desc: 'Elige entre 9 diseños con 4, 6 o 9 videos en simultáneo y hasta 2 galerías laterales. Pega enlaces embebidos o arrastra videos desde tu computador.',
-        tags: ['9 presets visuales', 'Links + PC Drag & Drop', 'Preview en laptop'],
-        visual: 'grid',
-        imageUrl: 'imagenes/Grilla%201.png'
-      },
-      {
-        badge: '02 • GALERÍAS Y CAPTIONS',
-        title: 'Bodypics y frases independientes por zona',
-        desc: 'Carga galerías laterales desde tu base online en Google Sheet o desde tu PC. Cada panel admite sus propias frases rotativas y velocidad.',
-        tags: ['Google Sheet en vivo', 'Fotos locales', 'Captions independientes'],
-        visual: 'bodypics',
-        imageUrl: ''
-      },
-      {
-        badge: '03 • INMERSIÓN Y CONTROL',
-        title: 'Auto-Focus, pulso BPM y atajos al instante',
-        desc: 'Activa Auto-Focus sin huecos vacíos, pulso visual BPM y synth ambiental FX. Controla silencio, interfaz y modo pánico con una sola tecla.',
-        tags: ['Auto-Focus dinámico', 'FX Synth', 'M / H / ESC'],
-        visual: 'controls',
-        imageUrl: ''
-      },
-      {
-        badge: '04 • SESIONES Y RESPALDOS',
-        title: 'Guarda presets, tiempos y estadísticas',
-        desc: 'Controla tu reloj extensible, registra edges y clímax, guarda tus sesiones favoritas y expórtalas en un archivo .JSON cuando quieras.',
-        tags: ['Cronómetro +5/+10/+15m', 'Historial local', 'Backup .JSON'],
-        visual: 'sessions',
-        imageUrl: ''
+  function pickText(field) {
+    if (!field) return '';
+    if (typeof field === 'string') return field;
+    return field[welcomeLang] ?? field.es ?? field.en ?? '';
+  }
+
+  function isUsableImageUrl(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean) return false;
+    return /^(https?:\/\/|data:image\/|\.{0,2}\/|imagenes\/)/i.test(clean);
+  }
+
+  function hasSeenWelcomeThisTab() {
+    try {
+      return sessionStorage.getItem(WELCOME_STORAGE_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markWelcomeSeenThisTab() {
+    try {
+      sessionStorage.setItem(WELCOME_STORAGE_KEY, '1');
+    } catch (e) {}
+  }
+
+  function detectWelcomeLang() {
+    if (typeof currentLang !== 'undefined' && currentLang === 'en') return 'en';
+    if (document.getElementById('hdrLangEn')?.classList.contains('active')) return 'en';
+    return 'es';
+  }
+
+  // Columnas más anchas para que las fotos rectangulares horizontales se luzcan bien
+  function getWelcomeColumnCount() {
+    const w = window.innerWidth || 1280;
+    if (w >= 1500) return 5;
+    if (w >= 1024) return 4;
+    if (w >= 680) return 3;
+    return 2;
+  }
+
+  function shuffleWelcomeArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function getPreparedWallpaperUrls(forceReshuffle = false) {
+    if (welcomeCachedUrls && !forceReshuffle) return welcomeCachedUrls;
+
+    // Barajar cada columna por separado y mezclar round-robin: Col 1, Col 2, Col 3...
+    const seen = new Set();
+    const shuffledCols = WELCOME_WALLPAPER_COLUMNS.map(col => {
+      const valid = [];
+      for (const raw of col) {
+        const clean = String(raw || '').trim();
+        if (!clean || seen.has(clean)) continue;
+        if (isUsableImageUrl(clean) && !/favicon/i.test(clean)) {
+          seen.add(clean);
+          valid.push(clean);
+        }
       }
-    ]
-  },
-  en: {
-    subtitle: 'Welcome to your customizable multi-screen station. Combine video grids, side bodypics galleries, rotating captions, and ambient synth audio in one place, running straight inside your browser.',
-    btnStart: 'START GOONING SESSION',
-    btnAbout: 'WHAT IS THIS ABOUT',
-    ageNotice: '18+ adults only.',
-    privacyNotice: 'Your links, local files, history, and backups stay strictly in your browser.',
-    btnBack: '← Home',
-    slideSkip: 'START GOONING SESSION',
-    btnPrev: '← Previous',
-    btnNext: 'Next →',
-    slides: [
-      {
-        badge: '01 • GRIDS & SCREENS',
-        title: 'Build your custom multi-screen grid',
-        desc: 'Pick from 9 layouts with 4, 6, or 9 simultaneous videos and up to 2 side galleries. Paste embedded links or drag local videos straight from your PC.',
-        tags: ['9 visual presets', 'Links + PC Drag & Drop', 'Laptop preview'],
-        visual: 'grid',
-        imageUrl: 'imagenes/Grilla%201.png'
-      },
-      {
-        badge: '02 • GALLERIES & CAPTIONS',
-        title: 'Bodypics and captions per zone',
-        desc: 'Load side galleries from your online Google Sheet database or local folders. Each panel supports its own rotating captions and timing.',
-        tags: ['Live Google Sheet', 'Local photos', 'Independent captions'],
-        visual: 'bodypics',
-        imageUrl: ''
-      },
-      {
-        badge: '03 • IMMERSION & CONTROL',
-        title: 'Auto-Focus, BPM pulse, and instant shortcuts',
-        desc: 'Turn on gap-free Auto-Focus, visual BPM pulse, and ambient FX Synth. Mute audio, hide the UI, or trigger panic mode with a single key.',
-        tags: ['Dynamic Auto-Focus', 'FX Synth', 'M / H / ESC'],
-        visual: 'controls',
-        imageUrl: ''
-      },
-      {
-        badge: '04 • SESSIONS & BACKUPS',
-        title: 'Save presets, timers, and stats',
-        desc: 'Track your extendable timer, log edges and climax, save favorite setups, and export or import everything as a .JSON backup anytime.',
-        tags: ['Timer +5/+10/+15m', 'Local history', '.JSON backup'],
-        visual: 'sessions',
-        imageUrl: ''
-      }
-    ]
-  }
-};
+      return shuffleWelcomeArray(valid);
+    }).filter(col => col.length > 0);
 
-let welcomeLang = 'es';
-let welcomeSlideIdx = 0;
-let welcomeActive = false;
-let welcomeLastColCount = 0;
-let welcomeResizeTimer = null;
-let welcomePanicObserver = null;
-let welcomeCachedUrls = null;
-
-function hasSeenWelcomeThisTab() {
-  try {
-    return sessionStorage.getItem(WELCOME_STORAGE_KEY) === '1';
-  } catch (e) {
-    return false;
-  }
-}
-
-function markWelcomeSeenThisTab() {
-  try {
-    sessionStorage.setItem(WELCOME_STORAGE_KEY, '1');
-  } catch (e) {}
-}
-
-function detectWelcomeLang() {
-  if (typeof currentLang !== 'undefined' && currentLang === 'en') return 'en';
-  if (document.getElementById('hdrLangEn')?.classList.contains('active')) return 'en';
-  return 'es';
-}
-
-function getWelcomeColumnCount() {
-  const w = window.innerWidth || 1280;
-  if (w >= 1440) return 6;
-  if (w >= 1080) return 5;
-  if (w >= 720) return 4;
-  return 3;
-}
-
-function shuffleWelcomeArray(arr) {
-  const copy = arr.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function getPreparedWallpaperUrls() {
-  if (welcomeCachedUrls) return welcomeCachedUrls;
-
-  // Barajar cada columna por separado y mezclarlas en orden round-robin (Col 1, 2, 3, 4, 5...)
-  const seen = new Set();
-  const shuffledCols = WELCOME_WALLPAPER_COLUMNS.map(col => {
-    const valid = [];
-    for (const raw of col) {
-      const clean = String(raw || '').trim();
-      if (!clean || seen.has(clean)) continue;
-      if (/^(https?:\/\/|data:image\/|\.{0,2}\/|imagenes\/)/i.test(clean)) {
-        seen.add(clean);
-        valid.push(clean);
+    const interleaved = [];
+    const maxLen = shuffledCols.reduce((m, c) => Math.max(m, c.length), 0);
+    for (let i = 0; i < maxLen; i++) {
+      for (let c = 0; c < shuffledCols.length; c++) {
+        if (i < shuffledCols[c].length) {
+          interleaved.push(shuffledCols[c][i]);
+        }
       }
     }
-    return shuffleWelcomeArray(valid);
-  }).filter(col => col.length > 0);
 
-  const interleaved = [];
-  const maxLen = shuffledCols.reduce((m, c) => Math.max(m, c.length), 0);
-  for (let i = 0; i < maxLen; i++) {
-    for (let c = 0; c < shuffledCols.length; c++) {
-      if (i < shuffledCols[c].length) {
-        interleaved.push(shuffledCols[c][i]);
-      }
-    }
+    welcomeCachedUrls = interleaved.slice(0, WELCOME_MAX_UNIQUE_IMAGES);
+    return welcomeCachedUrls;
   }
 
-  welcomeCachedUrls = interleaved.slice(0, WELCOME_MAX_UNIQUE_IMAGES);
-  return welcomeCachedUrls;
-}
+  function createCascadeTile(url, tileIndex, colIndex) {
+    // Proporciones rectangulares más anchas que altas
+    const ratios = ['16 / 10', '4 / 3', '3 / 2', '16 / 9', '5 / 3', '16 / 10'];
+    const rotations = [-1.6, 1.4, -1.0, 1.5, -1.2, 0.9];
+    const shifts = [-3, 3, -2, 2, -2, 2];
 
-function createCascadeTile(url, tileIndex, colIndex) {
-  const ratios = ['3 / 4', '4 / 5', '2 / 3', '5 / 6', '3 / 4', '1 / 1'];
-  const rotations = [-2.4, 1.9, -1.3, 2.5, -1.8, 1.2];
-  const shifts = [-4, 4, -2, 3, -3, 2];
+    const tile = document.createElement('div');
+    tile.className = 'gc-wf-tile';
+    tile.style.setProperty('--gc-ratio', ratios[(tileIndex + colIndex) % ratios.length]);
+    tile.style.setProperty('--gc-rot', `${rotations[(tileIndex * 3 + colIndex) % rotations.length]}deg`);
+    tile.style.setProperty('--gc-shift', `${shifts[(tileIndex + colIndex * 2) % shifts.length]}px`);
+    tile.style.setProperty('--gc-z', String((tileIndex % 3) + 1));
 
-  const tile = document.createElement('div');
-  tile.className = 'gc-wf-tile';
-  tile.style.setProperty('--gc-ratio', ratios[(tileIndex + colIndex) % ratios.length]);
-  tile.style.setProperty('--gc-rot', `${rotations[(tileIndex * 3 + colIndex) % rotations.length]}deg`);
-  tile.style.setProperty('--gc-shift', `${shifts[(tileIndex + colIndex * 2) % shifts.length]}px`);
-  tile.style.setProperty('--gc-z', String((tileIndex % 3) + 1));
-
-  if (url) {
-    const img = document.createElement('img');
-    img.src = url;
-    img.alt = '';
-    img.decoding = 'async';
-    img.loading = 'eager';
-    img.setAttribute('fetchpriority', 'low');
-    img.referrerPolicy = 'no-referrer';
-    img.addEventListener('error', () => {
-      tile.classList.add('is-broken');
-    }, { once: true });
-    tile.appendChild(img);
-  } else {
-    tile.classList.add('is-placeholder');
-  }
-
-  return tile;
-}
-
-function buildWelcomeCascade(forceRebuild = false) {
-  const bg = document.getElementById('welcomeCascadeBg');
-  if (!bg || !welcomeActive) return;
-
-  const colCount = getWelcomeColumnCount();
-  if (!forceRebuild && colCount === welcomeLastColCount && bg.childElementCount > 0) {
-    return;
-  }
-  welcomeLastColCount = colCount;
-  bg.style.setProperty('--gc-cols', String(colCount));
-  bg.innerHTML = '';
-
-  const urls = getPreparedWallpaperUrls();
-  const tilesPerHalf = WELCOME_TILES_PER_HALF;
-  const durations = [34, 46, 30, 42, 38, 50];
-  let cursor = 0;
-
-  for (let c = 0; c < colCount; c++) {
-    const col = document.createElement('div');
-    col.className = 'gc-wf-col';
-
-    const track = document.createElement('div');
-    track.className = 'gc-wf-track';
-    const dur = durations[c % durations.length];
-    track.style.setProperty('--gc-dur', `${dur}s`);
-    track.style.setProperty('--gc-delay', `-${((c * 7.3) % dur).toFixed(1)}s`);
-
-    const colItems = [];
-    for (let t = 0; t < tilesPerHalf; t++) {
-      const url = urls.length > 0 ? urls[cursor % urls.length] : '';
-      cursor++;
-      colItems.push(url);
-    }
-
-    // Dos mitades idénticas para bucle continuo hacia abajo sin salto
-    for (let halfIdx = 0; halfIdx < 2; halfIdx++) {
-      const half = document.createElement('div');
-      half.className = 'gc-wf-half';
-      half.setAttribute('aria-hidden', 'true');
-      colItems.forEach((url, t) => {
-        half.appendChild(createCascadeTile(url, t, c));
-      });
-      track.appendChild(half);
-    }
-
-    col.appendChild(track);
-    bg.appendChild(col);
-  }
-}
-
-function destroyWelcomeCascade() {
-  const bg = document.getElementById('welcomeCascadeBg');
-  if (bg) bg.innerHTML = '';
-  welcomeLastColCount = 0;
-}
-
-function setupWelcomeLogo() {
-  const img = document.getElementById('welcomeLogoImg');
-  const fallback = document.getElementById('welcomeLogoFallback');
-  if (!img || !fallback) return;
-
-  const cleanUrl = String(WELCOME_LOGO_URL || '').trim();
-  if (!cleanUrl) {
-    img.style.display = 'none';
-    fallback.style.display = 'flex';
-    return;
-  }
-
-  img.addEventListener('load', () => {
-    img.style.display = 'block';
-    fallback.style.display = 'none';
-  }, { once: true });
-
-  img.addEventListener('error', () => {
-    img.style.display = 'none';
-    fallback.style.display = 'flex';
-  }, { once: true });
-
-  img.src = cleanUrl;
-}
-
-function buildSlideFallbackVisual(kind) {
-  const wrap = document.createElement('div');
-
-  if (kind === 'grid') {
-    wrap.className = 'gc-mock-grid';
-    const sideL = document.createElement('div');
-    sideL.className = 'gc-mock-side';
-    sideL.innerHTML = '<span>BP</span><span>IZQ</span>';
-
-    const vids = document.createElement('div');
-    vids.className = 'gc-mock-vids';
-    for (let i = 1; i <= 4; i++) {
-      const v = document.createElement('div');
-      v.className = 'gc-mock-vid';
-      v.textContent = `CAM ${i}`;
-      vids.appendChild(v);
-    }
-
-    const sideR = document.createElement('div');
-    sideR.className = 'gc-mock-side';
-    sideR.innerHTML = '<span>BP</span><span>DER</span>';
-
-    wrap.append(sideL, vids, sideR);
-    return wrap;
-  }
-
-  if (kind === 'bodypics') {
-    wrap.className = 'gc-mock-bp';
-    const row = document.createElement('div');
-    row.className = 'gc-mock-bp-row';
-    const lbls = welcomeLang === 'en'
-      ? [['Left gallery', 'Google Sheet'], ['Right gallery', 'Local PC photos']]
-      : [['Galería izquierda', 'Google Sheet'], ['Galería derecha', 'Fotos locales PC']];
-    lbls.forEach(([title, sub]) => {
-      const card = document.createElement('div');
-      card.className = 'gc-mock-card';
-      const tEl = document.createElement('div');
-      tEl.textContent = title;
-      const sEl = document.createElement('div');
-      sEl.style.opacity = '0.7';
-      sEl.style.fontFamily = "'JetBrains Mono', monospace";
-      sEl.style.fontSize = '10px';
-      sEl.textContent = sub;
-      card.append(tEl, sEl);
-      row.appendChild(card);
-    });
-    const ticker = document.createElement('div');
-    ticker.className = 'gc-mock-ticker';
-    ticker.textContent = welcomeLang === 'en' ? 'Independent rotating captions' : 'Captions rotativos independientes';
-    wrap.append(row, ticker);
-    return wrap;
-  }
-
-  if (kind === 'controls') {
-    wrap.className = 'gc-mock-controls';
-    const pills = document.createElement('div');
-    pills.className = 'gc-mock-pills';
-    ['Auto-Focus', 'BPM Pulse', 'FX Synth'].forEach(label => {
-      const p = document.createElement('span');
-      p.className = 'gc-mock-pill';
-      p.textContent = label;
-      pills.appendChild(p);
-    });
-
-    const keys = document.createElement('div');
-    keys.className = 'gc-mock-keys';
-    const items = welcomeLang === 'en'
-      ? [['M', 'Mute'], ['H', 'Hide UI'], ['ESC', 'Panic']]
-      : [['M', 'Silencio'], ['H', 'Ocultar'], ['ESC', 'Pánico']];
-    items.forEach(([k, desc]) => {
-      const box = document.createElement('div');
-      box.className = 'gc-mock-key-box';
-      const kbd = document.createElement('kbd');
-      kbd.textContent = k;
-      const sp = document.createElement('span');
-      sp.textContent = desc;
-      box.append(kbd, sp);
-      keys.appendChild(box);
-    });
-
-    wrap.append(pills, keys);
-    return wrap;
-  }
-
-  wrap.className = 'gc-mock-stats';
-  const timer = document.createElement('div');
-  timer.className = 'gc-mock-timer';
-  timer.innerHTML = '<span>19:42 / 30:00</span><span style="color:#ff85c2;font-size:11px;">+5m +10m</span>';
-
-  const bar = document.createElement('div');
-  bar.className = 'gc-mock-bar';
-  bar.appendChild(document.createElement('span'));
-
-  const kpis = document.createElement('div');
-  kpis.className = 'gc-mock-kpi-row';
-  const data = welcomeLang === 'en'
-    ? [['12', 'Sessions'], ['48', 'Edges'], ['.JSON', 'Backup']]
-    : [['12', 'Sesiones'], ['48', 'Edges'], ['.JSON', 'Respaldo']];
-  data.forEach(([val, lbl]) => {
-    const k = document.createElement('div');
-    k.className = 'gc-mock-kpi';
-    const b = document.createElement('b');
-    b.textContent = val;
-    const s = document.createElement('span');
-    s.textContent = lbl;
-    k.append(b, s);
-    kpis.appendChild(k);
-  });
-
-  wrap.append(timer, bar, kpis);
-  return wrap;
-}
-
-function renderWelcomeSlide() {
-  const dict = WELCOME_COPY[welcomeLang] || WELCOME_COPY.es;
-  const total = dict.slides.length;
-  welcomeSlideIdx = Math.max(0, Math.min(total - 1, welcomeSlideIdx));
-  const slide = dict.slides[welcomeSlideIdx];
-
-  const counterEl = document.getElementById('welcomeSlideCounter');
-  const badgeEl = document.getElementById('welcomeSlideBadge');
-  const titleEl = document.getElementById('welcomeSlideTitle');
-  const descEl = document.getElementById('welcomeSlideDesc');
-  const tagsEl = document.getElementById('welcomeSlideTags');
-  const visualEl = document.getElementById('welcomeSlideVisual');
-  const prevBtn = document.getElementById('welcomeSlidePrevBtn');
-  const nextBtn = document.getElementById('welcomeSlideNextBtn');
-  const dotsEl = document.getElementById('welcomeSlideDots');
-
-  if (counterEl) counterEl.textContent = `${welcomeSlideIdx + 1} / ${total}`;
-  if (badgeEl) badgeEl.textContent = slide.badge;
-  if (titleEl) titleEl.textContent = slide.title;
-  if (descEl) descEl.textContent = slide.desc;
-
-  if (tagsEl) {
-    tagsEl.innerHTML = '';
-    slide.tags.forEach(tag => {
-      const sp = document.createElement('span');
-      sp.className = 'gc-slide-tag';
-      sp.textContent = tag;
-      tagsEl.appendChild(sp);
-    });
-  }
-
-  if (visualEl) {
-    visualEl.innerHTML = '';
-    if (slide.imageUrl) {
+    if (url) {
       const img = document.createElement('img');
-      img.src = slide.imageUrl;
-      img.alt = slide.title;
+      img.src = url;
+      img.alt = '';
       img.decoding = 'async';
+      img.loading = 'eager';
+      img.setAttribute('fetchpriority', 'low');
+      img.referrerPolicy = 'no-referrer';
       img.addEventListener('error', () => {
-        visualEl.innerHTML = '';
-        visualEl.appendChild(buildSlideFallbackVisual(slide.visual));
+        tile.classList.add('is-broken');
       }, { once: true });
-      visualEl.appendChild(img);
+      tile.appendChild(img);
     } else {
-      visualEl.appendChild(buildSlideFallbackVisual(slide.visual));
+      tile.classList.add('is-placeholder');
+    }
+
+    return tile;
+  }
+
+  function buildWelcomeCascade(forceRebuild = false) {
+    const bg = document.getElementById('welcomeCascadeBg');
+    if (!bg || !welcomeActive) return;
+
+    const colCount = getWelcomeColumnCount();
+    if (!forceRebuild && colCount === welcomeLastColCount && bg.childElementCount > 0) {
+      return;
+    }
+    welcomeLastColCount = colCount;
+    bg.style.setProperty('--gc-cols', String(colCount));
+    bg.innerHTML = '';
+
+    const urls = getPreparedWallpaperUrls(false);
+    const tilesPerHalf = WELCOME_TILES_PER_HALF;
+    const durations = [38, 48, 34, 44, 40];
+    let cursor = 0;
+
+    for (let c = 0; c < colCount; c++) {
+      const col = document.createElement('div');
+      col.className = 'gc-wf-col';
+
+      const track = document.createElement('div');
+      track.className = 'gc-wf-track';
+      const dur = durations[c % durations.length];
+      track.style.setProperty('--gc-dur', `${dur}s`);
+      track.style.setProperty('--gc-delay', `-${((c * 7.3) % dur).toFixed(1)}s`);
+
+      const colItems = [];
+      for (let t = 0; t < tilesPerHalf; t++) {
+        const url = urls.length > 0 ? urls[cursor % urls.length] : '';
+        cursor++;
+        colItems.push(url);
+      }
+
+      // Dos mitades idénticas para bucle continuo hacia abajo sin salto
+      for (let halfIdx = 0; halfIdx < 2; halfIdx++) {
+        const half = document.createElement('div');
+        half.className = 'gc-wf-half';
+        half.setAttribute('aria-hidden', 'true');
+        colItems.forEach((url, t) => {
+          half.appendChild(createCascadeTile(url, t, c));
+        });
+        track.appendChild(half);
+      }
+
+      col.appendChild(track);
+      bg.appendChild(col);
     }
   }
 
-  if (prevBtn) {
-    prevBtn.textContent = dict.btnPrev;
-    prevBtn.disabled = welcomeSlideIdx === 0;
+  function destroyWelcomeCascade() {
+    const bg = document.getElementById('welcomeCascadeBg');
+    if (bg) bg.innerHTML = '';
+    welcomeLastColCount = 0;
   }
 
-  if (nextBtn) {
-    const isLast = welcomeSlideIdx === total - 1;
-    nextBtn.textContent = isLast ? dict.btnStart : dict.btnNext;
-    nextBtn.classList.toggle('accent', isLast);
-  }
+  function setupWelcomeLogo() {
+    const img = document.getElementById('welcomeLogoImg');
+    const fallback = document.getElementById('welcomeLogoFallback');
+    if (!img || !fallback) return;
 
-  if (dotsEl) {
-    dotsEl.innerHTML = '';
-    for (let i = 0; i < total; i++) {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = `gc-slide-dot${i === welcomeSlideIdx ? ' active' : ''}`;
-      dot.setAttribute('aria-label', `Slide ${i + 1}`);
-      dot.addEventListener('click', () => {
-        welcomeSlideIdx = i;
-        renderWelcomeSlide();
+    const cleanUrl = String(WELCOME_LOGO_URL || '').trim();
+    if (!cleanUrl) {
+      img.style.display = 'none';
+      fallback.style.display = 'flex';
+      return;
+    }
+
+    if (!welcomeLogoBound) {
+      welcomeLogoBound = true;
+      img.addEventListener('load', () => {
+        img.style.display = 'block';
+        fallback.style.display = 'none';
       });
-      dotsEl.appendChild(dot);
+      img.addEventListener('error', () => {
+        img.style.display = 'none';
+        fallback.style.display = 'flex';
+      });
+    }
+
+    if (img.getAttribute('src') === cleanUrl && img.complete) {
+      if (img.naturalWidth > 0) {
+        img.style.display = 'block';
+        fallback.style.display = 'none';
+      } else {
+        img.style.display = 'none';
+        fallback.style.display = 'flex';
+      }
+      return;
+    }
+
+    img.src = cleanUrl;
+  }
+
+  function buildSlideImagePlaceholder(slideNumber, rawValue) {
+    const box = document.createElement('div');
+    box.className = 'gc-slide-placeholder';
+
+    const numEl = document.createElement('div');
+    numEl.className = 'gc-slide-placeholder-num';
+    numEl.textContent = `SLIDE ${slideNumber}`;
+
+    const hintEl = document.createElement('div');
+    hintEl.className = 'gc-slide-placeholder-hint';
+    hintEl.textContent = pickText(WELCOME_COPY.imgPlaceholderHint);
+
+    box.append(numEl, hintEl);
+
+    if (rawValue && !isUsableImageUrl(rawValue)) {
+      const codeEl = document.createElement('code');
+      codeEl.className = 'gc-slide-placeholder-code';
+      codeEl.textContent = rawValue;
+      box.appendChild(codeEl);
+    }
+
+    return box;
+  }
+
+  function renderWelcomeSlide() {
+    const total = WELCOME_SLIDES.length;
+    if (total === 0) return;
+    welcomeSlideIdx = Math.max(0, Math.min(total - 1, welcomeSlideIdx));
+    const slide = WELCOME_SLIDES[welcomeSlideIdx];
+    const layout = slide.layout || (welcomeSlideIdx === 0 ? 'hero-text' : (welcomeSlideIdx % 2 === 1 ? 'media-left' : 'media-right'));
+
+    const bodyEl = document.getElementById('welcomeSlidesBody') || document.querySelector('.gc-slides-body');
+    const counterEl = document.getElementById('welcomeSlideCounter');
+    const badgeEl = document.getElementById('welcomeSlideBadge');
+    const titleEl = document.getElementById('welcomeSlideTitle');
+    const descEl = document.getElementById('welcomeSlideDesc');
+    const tagsEl = document.getElementById('welcomeSlideTags');
+    const visualEl = document.getElementById('welcomeSlideVisual');
+    const prevBtn = document.getElementById('welcomeSlidePrevBtn');
+    const nextBtn = document.getElementById('welcomeSlideNextBtn');
+    const dotsEl = document.getElementById('welcomeSlideDots');
+
+    if (bodyEl) {
+      bodyEl.classList.remove('is-hero-text', 'is-media-left', 'is-media-right');
+      bodyEl.classList.add(`is-${layout}`);
+      bodyEl.dataset.layout = layout;
+    }
+
+    const slideTitle = pickText(slide.title);
+    const slideDesc = pickText(slide.desc);
+    const slideBadge = pickText(slide.badge);
+    const slideTags = Array.isArray(slide.tags?.[welcomeLang])
+      ? slide.tags[welcomeLang]
+      : (Array.isArray(slide.tags) ? slide.tags : []);
+
+    if (counterEl) counterEl.textContent = `${welcomeSlideIdx + 1} / ${total}`;
+
+    if (badgeEl) {
+      badgeEl.textContent = slideBadge;
+      badgeEl.style.display = slideBadge ? '' : 'none';
+    }
+    if (titleEl) {
+      titleEl.textContent = slideTitle;
+      titleEl.style.display = slideTitle ? '' : 'none';
+    }
+    if (descEl) {
+      descEl.textContent = slideDesc;
+      descEl.style.display = slideDesc ? '' : 'none';
+    }
+
+    if (tagsEl) {
+      tagsEl.innerHTML = '';
+      if (slideTags.length > 0) {
+        tagsEl.style.display = '';
+        slideTags.forEach(tag => {
+          const sp = document.createElement('span');
+          sp.className = 'gc-slide-tag';
+          sp.textContent = tag;
+          tagsEl.appendChild(sp);
+        });
+      } else {
+        tagsEl.style.display = 'none';
+      }
+    }
+
+    if (visualEl) {
+      visualEl.innerHTML = '';
+      if (layout === 'hero-text') {
+        visualEl.style.display = 'none';
+      } else {
+        visualEl.style.display = '';
+        const rawImg = String(slide.imageUrl || '').trim();
+        if (isUsableImageUrl(rawImg)) {
+          const img = document.createElement('img');
+          img.src = rawImg;
+          img.alt = slideTitle || `Slide ${welcomeSlideIdx + 1}`;
+          img.decoding = 'async';
+          img.referrerPolicy = 'no-referrer';
+          img.addEventListener('error', () => {
+            visualEl.innerHTML = '';
+            visualEl.appendChild(buildSlideImagePlaceholder(welcomeSlideIdx + 1, rawImg));
+          }, { once: true });
+          visualEl.appendChild(img);
+        } else {
+          visualEl.appendChild(buildSlideImagePlaceholder(welcomeSlideIdx + 1, rawImg));
+        }
+      }
+    }
+
+    if (prevBtn) {
+      prevBtn.textContent = pickText(WELCOME_COPY.btnPrev);
+      prevBtn.disabled = welcomeSlideIdx === 0;
+    }
+
+    if (nextBtn) {
+      const isLast = welcomeSlideIdx === total - 1;
+      nextBtn.textContent = isLast ? pickText(WELCOME_COPY.btnStart) : pickText(WELCOME_COPY.btnNext);
+      nextBtn.classList.toggle('accent', isLast);
+    }
+
+    if (dotsEl) {
+      dotsEl.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = `gc-slide-dot${i === welcomeSlideIdx ? ' active' : ''}`;
+        dot.setAttribute('aria-label', `Slide ${i + 1}`);
+        dot.addEventListener('click', () => {
+          welcomeSlideIdx = i;
+          renderWelcomeSlide();
+        });
+        dotsEl.appendChild(dot);
+      }
     }
   }
-}
 
-function applyWelcomeCopy() {
-  const dict = WELCOME_COPY[welcomeLang] || WELCOME_COPY.es;
+  function renderWelcomeVisitorCount() {
+    const el = document.getElementById('welcomeVisitorCounter');
+    const numEl = document.getElementById('welcomeVisitorCountNum');
+    const lblEl = document.getElementById('welcomeVisitorCountLabel');
+    if (!el || welcomeVisitorCountValue === null || !Number.isFinite(welcomeVisitorCountValue)) return;
 
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = val;
-  };
-
-  setText('welcomeSubtitle', dict.subtitle);
-  setText('welcomeStartBtn', dict.btnStart);
-  setText('welcomeAboutBtn', dict.btnAbout);
-  setText('welcomeAgeNotice', dict.ageNotice);
-  setText('welcomePrivacyNotice', dict.privacyNotice);
-  setText('welcomeBackBtn', dict.btnBack);
-  setText('welcomeSlideSkipBtn', dict.slideSkip);
-
-  document.getElementById('welcomeLangEs')?.classList.toggle('active', welcomeLang === 'es');
-  document.getElementById('welcomeLangEn')?.classList.toggle('active', welcomeLang === 'en');
-
-  renderWelcomeSlide();
-}
-
-function setWelcomeLanguage(lang, syncMainApp = true) {
-  welcomeLang = lang === 'en' ? 'en' : 'es';
-  applyWelcomeCopy();
-  if (syncMainApp && typeof window.setLanguage === 'function') {
-    window.setLanguage(welcomeLang);
+    const locale = welcomeLang === 'en' ? 'en-US' : 'es-CL';
+    if (numEl) numEl.textContent = welcomeVisitorCountValue.toLocaleString(locale);
+    if (lblEl) lblEl.textContent = pickText(WELCOME_COPY.visitorLabel);
+    if (!numEl && !lblEl) {
+      el.textContent = `${welcomeVisitorCountValue.toLocaleString(locale)} ${pickText(WELCOME_COPY.visitorLabel)}`;
+    }
+    el.style.display = 'inline-flex';
   }
-}
 
-function openWelcomeSlides() {
-  const root = document.getElementById('welcomeScreen');
-  if (!root) return;
-  welcomeSlideIdx = 0;
-  renderWelcomeSlide();
-  root.classList.add('is-slides-open');
-}
+  async function updateWelcomeVisitorCounter(registerVisit = true) {
+    const el = document.getElementById('welcomeVisitorCounter');
+    if (!el) return;
 
-function closeWelcomeSlides() {
-  const root = document.getElementById('welcomeScreen');
-  if (!root) return;
-  root.classList.remove('is-slides-open');
-}
+    try {
+      if (window.CommunityAPI && typeof window.CommunityAPI.getVisitorCount === 'function') {
+        const count = await window.CommunityAPI.getVisitorCount(registerVisit);
+        if (typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+          welcomeVisitorCountValue = count;
+          renderWelcomeVisitorCount();
+        }
+        return;
+      }
 
-function prevWelcomeSlide() {
-  if (welcomeSlideIdx > 0) {
-    welcomeSlideIdx--;
+      const apiUrl = String(WELCOME_VISITOR_API_URL || '').trim();
+      if (!apiUrl) return;
+
+      const key = 'gooncave_visitor_id_v1';
+      let visitorId = '';
+      try {
+        visitorId = localStorage.getItem(key) || '';
+        if (!visitorId) {
+          visitorId = (crypto?.randomUUID ? crypto.randomUUID() : `v_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+          localStorage.setItem(key, visitorId);
+        }
+      } catch (e) {
+        visitorId = `v_${Date.now()}`;
+      }
+
+      const sep = apiUrl.includes('?') ? '&' : '?';
+      const action = registerVisit ? 'visit' : 'stats';
+      const res = await fetch(`${apiUrl}${sep}action=${action}&vid=${encodeURIComponent(visitorId)}&t=${Date.now()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const count = Number(data?.uniqueVisitors ?? data?.count);
+      if (Number.isFinite(count) && count >= 0) {
+        welcomeVisitorCountValue = count;
+        renderWelcomeVisitorCount();
+      }
+    } catch (e) {
+      // Si la red o un bloqueador impide consultar el contador, se mantiene oculto sin romper la portada
+    }
+  }
+
+  function applyWelcomeCopy() {
+    const setText = (id, field) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = pickText(field);
+    };
+
+    setText('welcomeSubtitle', WELCOME_COPY.subtitle);
+    setText('welcomeStartBtn', WELCOME_COPY.btnStart);
+    setText('welcomeAboutBtn', WELCOME_COPY.btnAbout);
+    setText('welcomeAgeNotice', WELCOME_COPY.ageNotice);
+    setText('welcomePrivacyNotice', WELCOME_COPY.privacyNotice);
+    setText('welcomeBackBtn', WELCOME_COPY.btnBack);
+    setText('welcomeSlideSkipBtn', WELCOME_COPY.slideSkip);
+
+    document.getElementById('welcomeLangEs')?.classList.toggle('active', welcomeLang === 'es');
+    document.getElementById('welcomeLangEn')?.classList.toggle('active', welcomeLang === 'en');
+
+    renderWelcomeVisitorCount();
     renderWelcomeSlide();
   }
-}
 
-function nextWelcomeSlide() {
-  const total = (WELCOME_COPY[welcomeLang] || WELCOME_COPY.es).slides.length;
-  if (welcomeSlideIdx < total - 1) {
-    welcomeSlideIdx++;
+  function setWelcomeLanguage(lang, syncMainApp = true) {
+    welcomeLang = lang === 'en' ? 'en' : 'es';
+    applyWelcomeCopy();
+    if (syncMainApp && typeof window.setLanguage === 'function') {
+      window.setLanguage(welcomeLang);
+    }
+  }
+
+  function openWelcomeSlides() {
+    const root = document.getElementById('welcomeScreen');
+    if (!root) return;
+    welcomeSlideIdx = 0;
     renderWelcomeSlide();
-  } else {
-    enterAppFromWelcome();
-  }
-}
-
-function isPanicCurrentlyOpen() {
-  if (typeof panicActive !== 'undefined' && panicActive) return true;
-  if (document.body.classList.contains('panic-active')) return true;
-  const panicEl = document.getElementById('panicScreen');
-  if (!panicEl) return false;
-  const cs = window.getComputedStyle(panicEl);
-  return cs.display !== 'none' && cs.visibility !== 'hidden';
-}
-
-function syncCascadePauseState() {
-  const root = document.getElementById('welcomeScreen');
-  if (!root || !welcomeActive) return;
-  const shouldPause = document.hidden || isPanicCurrentlyOpen();
-  root.classList.toggle('is-paused', shouldPause);
-}
-
-function onWelcomeResize() {
-  clearTimeout(welcomeResizeTimer);
-  welcomeResizeTimer = setTimeout(() => {
-    if (welcomeActive) buildWelcomeCascade(false);
-  }, 180);
-}
-
-function onWelcomeKeydown(e) {
-  if (!welcomeActive) return;
-
-  // Permitir siempre ESC para modo pánico
-  if (e.key === 'Escape') {
-    setTimeout(syncCascadePauseState, 30);
-    return;
+    root.classList.add('is-slides-open');
   }
 
-  // Mientras el modo pánico esté abierto no interceptar nada
-  if (isPanicCurrentlyOpen()) return;
-
-  const root = document.getElementById('welcomeScreen');
-  const inSlides = !!root?.classList.contains('is-slides-open');
-
-  if (inSlides && e.key === 'ArrowRight') {
-    e.preventDefault();
-    e.stopPropagation();
-    nextWelcomeSlide();
-    return;
-  }
-  if (inSlides && e.key === 'ArrowLeft') {
-    e.preventDefault();
-    e.stopPropagation();
-    prevWelcomeSlide();
-    return;
+  function closeWelcomeSlides() {
+    const root = document.getElementById('welcomeScreen');
+    if (!root) return;
+    root.classList.remove('is-slides-open');
   }
 
-  // Evitar que atajos de la app (M, H, E) se disparen detrás de la portada
-  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-    const k = e.key.toLowerCase();
-    if (k === 'm' || k === 'h' || k === 'e') {
+  function prevWelcomeSlide() {
+    if (welcomeSlideIdx > 0) {
+      welcomeSlideIdx--;
+      renderWelcomeSlide();
+    }
+  }
+
+  function nextWelcomeSlide() {
+    const total = WELCOME_SLIDES.length;
+    if (welcomeSlideIdx < total - 1) {
+      welcomeSlideIdx++;
+      renderWelcomeSlide();
+    } else {
+      enterAppFromWelcome();
+    }
+  }
+
+  function isPanicCurrentlyOpen() {
+    if (typeof panicActive !== 'undefined' && panicActive) return true;
+    if (document.body.classList.contains('panic-active')) return true;
+    const panicEl = document.getElementById('panicScreen');
+    if (!panicEl) return false;
+    const cs = window.getComputedStyle(panicEl);
+    return cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+
+  function syncCascadePauseState() {
+    const root = document.getElementById('welcomeScreen');
+    if (!root || !welcomeActive) return;
+    const shouldPause = document.hidden || isPanicCurrentlyOpen();
+    root.classList.toggle('is-paused', shouldPause);
+  }
+
+  function onWelcomeResize() {
+    clearTimeout(welcomeResizeTimer);
+    welcomeResizeTimer = setTimeout(() => {
+      if (welcomeActive) buildWelcomeCascade(false);
+    }, 180);
+  }
+
+  function onWelcomeKeydown(e) {
+    if (!welcomeActive) return;
+
+    // Permitir siempre ESC para modo pánico
+    if (e.key === 'Escape') {
+      setTimeout(syncCascadePauseState, 30);
+      return;
+    }
+
+    // Mientras el modo pánico esté abierto no interceptar nada
+    if (isPanicCurrentlyOpen()) return;
+
+    const root = document.getElementById('welcomeScreen');
+    const inSlides = !!root?.classList.contains('is-slides-open');
+
+    if (inSlides && e.key === 'ArrowRight') {
+      e.preventDefault();
       e.stopPropagation();
+      nextWelcomeSlide();
+      return;
+    }
+    if (inSlides && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      e.stopPropagation();
+      prevWelcomeSlide();
+      return;
+    }
+
+    // Evitar que atajos de la app (M, H, E) se disparen detrás de la portada
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'm' || k === 'h' || k === 'e') {
+        e.stopPropagation();
+      }
     }
   }
-}
 
-function cleanupWelcomeListeners() {
-  window.removeEventListener('resize', onWelcomeResize);
-  document.removeEventListener('visibilitychange', syncCascadePauseState);
-  document.removeEventListener('keydown', onWelcomeKeydown, true);
-  if (welcomePanicObserver) {
-    welcomePanicObserver.disconnect();
-    welcomePanicObserver = null;
-  }
-}
+  function attachWelcomeListeners() {
+    cleanupWelcomeListeners();
+    window.addEventListener('resize', onWelcomeResize);
+    document.addEventListener('visibilitychange', syncCascadePauseState);
+    document.addEventListener('keydown', onWelcomeKeydown, true);
 
-function enterAppFromWelcome() {
-  if (!welcomeActive) return;
-  welcomeActive = false;
-  markWelcomeSeenThisTab();
-  cleanupWelcomeListeners();
-
-  document.documentElement.classList.add('gc-welcome-exiting');
-
-  setTimeout(() => {
-    document.documentElement.classList.add('gc-welcome-skip');
-    document.documentElement.classList.remove('gc-welcome-exiting');
-    document.getElementById('welcomeScreen')?.classList.remove('is-slides-open');
-    destroyWelcomeCascade();
-
-    if (typeof window.openAssistantModal === 'function') {
-      window.openAssistantModal('new');
-    } else {
-      document.getElementById('assistantModal')?.classList.add('open');
+    const panicEl = document.getElementById('panicScreen');
+    if (panicEl && typeof MutationObserver !== 'undefined') {
+      welcomePanicObserver = new MutationObserver(syncCascadePauseState);
+      welcomePanicObserver.observe(panicEl, { attributes: true, attributeFilter: ['style', 'class'] });
     }
-  }, 430);
-}
+  }
 
-function initWelcomeScreen() {
-  const root = document.getElementById('welcomeScreen');
-  if (!root) return;
-
-  if (hasSeenWelcomeThisTab()) {
-    document.documentElement.classList.add('gc-welcome-skip');
-    if (typeof window.openAssistantModal === 'function') {
-      window.openAssistantModal('new');
-    } else {
-      document.getElementById('assistantModal')?.classList.add('open');
+  function cleanupWelcomeListeners() {
+    window.removeEventListener('resize', onWelcomeResize);
+    document.removeEventListener('visibilitychange', syncCascadePauseState);
+    document.removeEventListener('keydown', onWelcomeKeydown, true);
+    if (welcomePanicObserver) {
+      welcomePanicObserver.disconnect();
+      welcomePanicObserver = null;
     }
-    return;
   }
 
-  // Primera visita en esta pestaña: asegurar que el asistente no quede abierto detrás
-  welcomeActive = true;
-  document.getElementById('assistantModal')?.classList.remove('open');
+  function enterAppFromWelcome() {
+    if (!welcomeActive) return;
+    welcomeActive = false;
+    markWelcomeSeenThisTab();
+    cleanupWelcomeListeners();
 
-  welcomeLang = detectWelcomeLang();
-  setupWelcomeLogo();
-  applyWelcomeCopy();
-  buildWelcomeCascade(true);
-  syncCascadePauseState();
+    document.documentElement.classList.add('gc-welcome-exiting');
 
-  window.addEventListener('resize', onWelcomeResize);
-  document.addEventListener('visibilitychange', syncCascadePauseState);
-  document.addEventListener('keydown', onWelcomeKeydown, true);
+    setTimeout(() => {
+      document.documentElement.classList.add('gc-welcome-skip');
+      document.documentElement.classList.remove('gc-welcome-exiting');
+      document.getElementById('welcomeScreen')?.classList.remove('is-slides-open');
+      destroyWelcomeCascade();
 
-  const panicEl = document.getElementById('panicScreen');
-  if (panicEl && typeof MutationObserver !== 'undefined') {
-    welcomePanicObserver = new MutationObserver(syncCascadePauseState);
-    welcomePanicObserver.observe(panicEl, { attributes: true, attributeFilter: ['style', 'class'] });
+      if (typeof window.onEnterAppFromWelcome === 'function') {
+        window.onEnterAppFromWelcome();
+      } else if (typeof window.openAssistantModal === 'function') {
+        window.openAssistantModal('new');
+      } else {
+        document.getElementById('assistantModal')?.classList.add('open');
+      }
+    }, 430);
   }
-}
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initWelcomeScreen);
-} else {
-  initWelcomeScreen();
-}
+  // Reabre la portada desde el botón "Volver a home" dentro del asistente
+  function returnToWelcomeHome() {
+    const root = document.getElementById('welcomeScreen');
+    if (!root) return;
+
+    document.getElementById('assistantModal')?.classList.remove('open');
+    root.classList.remove('is-slides-open');
+    document.documentElement.classList.remove('gc-welcome-skip', 'gc-welcome-exiting');
+
+    welcomeActive = true;
+    welcomeLang = detectWelcomeLang();
+    setupWelcomeLogo();
+    applyWelcomeCopy();
+    buildWelcomeCascade(true);
+    syncCascadePauseState();
+    attachWelcomeListeners();
+    updateWelcomeVisitorCounter(false);
+  }
+
+  function initWelcomeScreen() {
+    const root = document.getElementById('welcomeScreen');
+    if (!root) return;
+
+    if (hasSeenWelcomeThisTab()) {
+      document.documentElement.classList.add('gc-welcome-skip');
+      if (typeof window.onEnterAppFromWelcome === 'function') {
+        window.onEnterAppFromWelcome();
+      } else if (typeof window.openAssistantModal === 'function') {
+        window.openAssistantModal('new');
+      } else {
+        document.getElementById('assistantModal')?.classList.add('open');
+      }
+      return;
+    }
+
+    // Primera visita en esta pestaña: asegurar que el asistente no quede abierto detrás
+    welcomeActive = true;
+    document.getElementById('assistantModal')?.classList.remove('open');
+
+    welcomeLang = detectWelcomeLang();
+    setupWelcomeLogo();
+    applyWelcomeCopy();
+    buildWelcomeCascade(true);
+    syncCascadePauseState();
+    attachWelcomeListeners();
+    updateWelcomeVisitorCounter(true);
+  }
+
+  // Exponer funciones para handlers onclick del HTML y otros módulos
+  window.setWelcomeLanguage = setWelcomeLanguage;
+  window.openWelcomeSlides = openWelcomeSlides;
+  window.closeWelcomeSlides = closeWelcomeSlides;
+  window.prevWelcomeSlide = prevWelcomeSlide;
+  window.nextWelcomeSlide = nextWelcomeSlide;
+  window.enterAppFromWelcome = enterAppFromWelcome;
+  window.returnToWelcomeHome = returnToWelcomeHome;
+  window.updateWelcomeVisitorCounter = updateWelcomeVisitorCounter;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initWelcomeScreen);
+  } else {
+    initWelcomeScreen();
+  }
+})();

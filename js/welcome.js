@@ -23,77 +23,77 @@
   const WELCOME_TILES_PER_HALF = 11;
 
   // =========================================================
-  // 2) TEXTOS DE LA PORTADA (ESPAÑOL E INGLÉS JUNTOS)
+  // 2) TEXTOS DE LA PORTADA · Puedes usar apóstrofos. Para comillas dobles internas, escribe \".
   // =========================================================
   const WELCOME_COPY = {
     subtitle: {
-      es: '¡¡BIENVENIDO A TU CUEVA DE GOONING, TU REFUGIO DEL QUE NO QUERRÁS ESCAPAR!! Un espacio diseñado para hacer más profunda tu adicción y llenarte de placer con videos, imágenes, BPM, captions personalizadas y todo lo que te ponga. ¡NO HAY LIMITES!',
-      en: 'WELCOME TO YOUR GOONING CAVE — YOUR NEW HOME. YOU WON’T WANT TO LEAVE. A space built to dig your addiction deeper and flood you with pleasure. Multiple screens, endless photo loops of ass, pussy, tits and cock, custom captions, BPM beats and goon hypno audio. Everything that gets you hard and keeps you edging. THERE ARE NO LIMITS.'
+      es: "¡¡BIENVENIDO A TU CUEVA DE GOONING, TU REFUGIO DEL QUE NO QUERRÁS ESCAPAR!! Un espacio diseñado para hacer más profunda tu adicción y llenarte de placer con videos, imágenes, BPM, captions personalizadas y todo lo que te ponga. ¡NO HAY LIMITES!",
+      en: "WELCOME TO YOUR GOONING CAVE — YOUR NEW HOME. YOU WON’T WANT TO LEAVE. A space built to dig your addiction deeper and flood you with pleasure. Multiple screens, endless photo loops of ass, pussy, tits and cock, custom captions, BPM beats and goon hypno audio. Everything that gets you hard and keeps you edging. THERE ARE NO LIMITS."
     },
     btnAbout: {
-      es: '¿DE QUÉ SE TRATA?',
-      en: 'WHAT IS THIS ABOUT?'
+      es: "¿DE QUÉ SE TRATA?",
+      en: "WHAT IS THIS ABOUT?"
     },
     btnStart: {
-      es: 'INICIAR SESIÓN DE GOONING',
-      en: 'START GOONING SESSION'
+      es: "INICIAR SESIÓN DE GOONING",
+      en: "START GOONING SESSION"
     },
     slideSkip: {
-      es: 'INICIAR SESIÓN DE GOONING',
-      en: 'START GOONING SESSION'
+      es: "INICIAR SESIÓN DE GOONING",
+      en: "START GOONING SESSION"
     },
     ageNotice: {
-      es: 'UNA APP DISEÑADA PARA ADOLESCENTES, JÓVENES Y ADULTOS ADICTOS AL PORNO',
-      en: 'AN APP DESIGN FOR TEENS, YOUNGS AND ADULTS ADDICT TO PORN.'
+      es: "Acceso exclusivo para mayores de 18 años.",
+      en: "18+ adults only."
     },
     privacyNotice: {
-      es: 'Llena tu mente de porno y morbosea las fotos que quieras. Sí, fotos de conocidas son bienvenidas (todo queda en tu dispositivo nada más)',
-      en: 'Full your brain with porn and jerk off with anypicture that u want. Yes, even IRL pics. All keep inside your device, it's safe.'
+      es: "Llena tu mente de porno y morbosea las fotos que quieras. Sí, fotos de conocidas son bienvenidas (todo queda en tu dispositivo nada más)",
+      en: "Full your brain with porn and jerk off with anypicture that u want. Yes, even IRL pics. All keep inside your device, it's safe."
     },
     visitorLabel: {
-      es: 'usuarios están utilizando esta app diariamente',
-      en: 'users are using this app every day'
+      es: "usuarios están utilizando esta app diariamente",
+      en: "users are using this app every day"
     },
     btnBack: {
-      es: '← Inicio',
-      en: '← Home'
+      es: "← Inicio",
+      en: "← Home"
     },
     btnPrev: {
-      es: '← Anterior',
-      en: '← Previous'
+      es: "← Anterior",
+      en: "← Previous"
     },
     btnNext: {
-      es: 'Siguiente →',
-      en: 'Next →'
+      es: "Siguiente →",
+      en: "Next →"
     },
     imgPlaceholderHint: {
-      es: 'Pega tu URL de imagen en WELCOME_SLIDES (js/welcome.js)',
-      en: 'Paste your image URL in WELCOME_SLIDES (js/welcome.js)'
+      es: "Pega tu URL de imagen en WELCOME_SLIDES (js/welcome.js)",
+      en: "Paste your image URL in WELCOME_SLIDES (js/welcome.js)"
     }
   };
 
   // =========================================================
   // 3) LAS 5 DIAPOSITIVAS DE "DE QUE SE TRATA"
   //    Layouts:
-  //      - Slide 1: 'hero-text'   -> Solo texto grande centrado
+  //      - Slide 1: 'hero-text'   -> Texto grande centrado e imagen opcional
   //      - Slide 2: 'media-left'  -> Imagen izquierda | Texto derecha
   //      - Slide 3: 'media-right' -> Texto izquierda  | Imagen derecha
   //      - Slide 4: 'media-left'  -> Imagen izquierda | Texto derecha
   //      - Slide 5: 'media-right' -> Texto izquierda  | Imagen derecha
   // =========================================================
   const WELCOME_SLIDES = [
-    // --- DIAPOSITIVA 1 (SOLO TEXTO GRANDE) ---
+    // --- DIAPOSITIVA 1 (TEXTO GRANDE E IMAGEN OPCIONAL) ---
     {
       layout: 'hero-text',
-      imageUrl: 'imagenes/imagen_2026-12-18_140039693.png', // Sin imagen en la primera diapositiva
+      imageUrl: "imagenes/imagen_2026-12-18_140039693.png", // Usa "" para dejar solo el texto.
       badge: { es: '', en: '' },
       title: {
-        es: 'TU CUEVA DE GOONING PERSONAL',
-        en: 'YOUR PERSONAL GOONING CAVE'
+        es: "TU CUEVA DE GOONING PERSONAL",
+        en: "YOUR PERSONAL GOONING CAVE"
       },
       desc: {
-        es: 'Esto no es una página de porno normal. Es tu estación multi-pantalla hecha para que te hundas más profundo. Abre varios videos a la vez, pon carouseles de bodypics en bucle infinito, escribe captions que te hipnoticen, activa BPM y audio de goon hypno. Todo en un solo lugar para edgear más tiempo, mirar más y no parar nunca. Aquí vienes a hacer más fuerte tu adicción.',
-        en: 'This isn’t regular porn. This is your multi-screen station built to pull you deeper. Open several videos at once, loop endless bodypic carousels, write captions that fuck with your head, turn on BPM and goon hypno audio. Everything in one place so you can edge longer, stare more, and never stop. You’re here to make your addiction worse.'
+        es: "Esto no es una página de porno normal. Es tu estación multi-pantalla hecha para que te hundas más profundo. Abre varios videos a la vez, pon carouseles de bodypics en bucle infinito, escribe captions que te hipnoticen, activa BPM y audio de goon hypno. Todo en un solo lugar para edgear más tiempo, mirar más y no parar nunca. Aquí vienes a hacer más fuerte tu adicción.",
+        en: "This isn’t regular porn. This is your multi-screen station built to pull you deeper. Open several videos at once, loop endless bodypic carousels, write captions that fuck with your head, turn on BPM and goon hypno audio. Everything in one place so you can edge longer, stare more, and never stop. You’re here to make your addiction worse."
       },
       tags: { es: [], en: [] }
     },
@@ -101,15 +101,15 @@
     // --- DIAPOSITIVA 2 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
     {
       layout: 'media-left',
-      imageUrl: 'https://es.eporner.com/video-9mkOceHGJ72/anal-threesome-3x3-goon-compilation-part-2/',
+      imageUrl: "https://es.eporner.com/video-9mkOceHGJ72/anal-threesome-3x3-goon-compilation-part-2/",
       badge: { es: '', en: '' },
       title: {
-        es: 'METE LOS VIDEOS QUE QUIERAS',
-        en: 'LOAD WHATEVER VIDEOS YOU WANT'
+        es: "METE LOS VIDEOS QUE QUIERAS",
+        en: "LOAD WHATEVER VIDEOS YOU WANT"
       },
       desc: {
-        es: 'Pega links de páginas porno o carga videos directo desde tu computador. Abre varios a la vez en distintas pantallas. Puedes poner hardcore, JOI, hipno, lo que te ponga. Todo corre al mismo tiempo para que no tengas que cambiar de pestaña ni parar de mirar.',
-        en: 'Paste porn links or load videos straight from your computer. Open several at once on different screens. Hardcore, JOI, hypno, whatever gets you hard. Everything runs together so you never have to switch tabs or stop staring.'
+        es: "Pega links de páginas porno o carga videos directo desde tu computador. Abre varios a la vez en distintas pantallas. Puedes poner hardcore, JOI, hipno, lo que te ponga. Todo corre al mismo tiempo para que no tengas que cambiar de pestaña ni parar de mirar.",
+        en: "Paste porn links or load videos straight from your computer. Open several at once on different screens. Hardcore, JOI, hypno, whatever gets you hard. Everything runs together so you never have to switch tabs or stop staring."
       },
       tags: { es: [], en: [] }
     },
@@ -117,15 +117,15 @@
     // --- DIAPOSITIVA 3 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
     {
       layout: 'media-right',
-      imageUrl: 'https://chumley.barstoolsports.com/union/2025/07/06/hot-girl-gif-468.7030b357.gif?crop=4%3A3&width=560&frame=1',
+      imageUrl: "https://chumley.barstoolsports.com/union/2025/07/06/hot-girl-gif-468.7030b357.gif?crop=4%3A3&width=560&frame=1",
       badge: { es: '', en: '' },
       title: {
-        es: 'CARRUSELES DE FOTOS PARA MORBOSEAR',
-        en: 'PHOTO LOOPS TO GOON TO'
+        es: "CARRUSELES DE FOTOS PARA MORBOSEAR",
+        en: "PHOTO LOOPS TO GOON TO"
       },
       desc: {
-        es: 'Selecciona fotos porno o sube cualquier foto que tengas en tu dispositivo (culos, coños, chicas de Instagram, conocidas, lo que te ponga). Pónlas en carruseles que giran en bucle infinito. Puedes mirar el mismo set una y otra vez mientras edgeas. Perfecto para morbosear material personal o el que más te obsesiona.',
-        en: 'Select porn pics or upload any photos from your device (girls, ass, pussy, whatever gets you). Put them in carousels that loop forever. Stare at the same set over and over while you edge. Perfect for gooning to personal material or the stuff that owns you.'
+        es: "Selecciona fotos porno o sube cualquier foto que tengas en tu dispositivo (culos, coños, chicas de Instagram, conocidas, lo que te ponga). Pónlas en carruseles que giran en bucle infinito. Puedes mirar el mismo set una y otra vez mientras edgeas. Perfecto para morbosear material personal o el que más te obsesiona.",
+        en: "Select porn pics or upload any photos from your device (girls, ass, pussy, whatever gets you). Put them in carousels that loop forever. Stare at the same set over and over while you edge. Perfect for gooning to personal material or the stuff that owns you."
       },
       tags: { es: [], en: [] }
     },
@@ -133,15 +133,15 @@
     // --- DIAPOSITIVA 4 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
     {
       layout: 'media-left',
-      imageUrl: 'imagenes/Grilla 9.png',
+      imageUrl: "imagenes/Grilla 9.png",
       badge: { es: '', en: '' },
       title: {
-        es: 'DISEÑA TU GRILLA DE GOONING',
-        en: 'DESIGN YOUR GOONING GRID'
+        es: "DISEÑA TU GRILLA DE GOONING",
+        en: "DESIGN YOUR GOONING GRID"
       },
       desc: {
-        es: 'Arma el layout que quieras. Combina videos en varias pantallas + carouseles de bodypics a los lados + captions en el medio. Tú decides qué se ve, cómo se ve y cuánto ocupa cada cosa. El setup queda fijo para que solo tengas que sentarte y empezar a edgear.',
-        en: 'Build the layout you want. Mix videos on multiple screens + bodypic carousels on the sides + captions in the middle. You decide what shows, how it looks, and how much space each thing takes. The setup stays ready so you just sit down and start edging.'
+        es: "Arma el layout que quieras. Combina videos en varias pantallas + carouseles de bodypics a los lados + captions en el medio. Tú decides qué se ve, cómo se ve y cuánto ocupa cada cosa. El setup queda fijo para que solo tengas que sentarte y empezar a edgear.",
+        en: "Build the layout you want. Mix videos on multiple screens + bodypic carousels on the sides + captions in the middle. You decide what shows, how it looks, and how much space each thing takes. The setup stays ready so you just sit down and start edging."
       },
       tags: { es: [], en: [] }
     },
@@ -149,15 +149,15 @@
     // --- DIAPOSITIVA 5 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
     {
       layout: 'media-right',
-      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA-v6liYPsQZjb3eSL92wh8JZlV4513H8-5nPGtp2ltVChPcEy_gkW2W0&s=10',
+      imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA-v6liYPsQZjb3eSL92wh8JZlV4513H8-5nPGtp2ltVChPcEy_gkW2W0&s=10",
       badge: { es: '', en: '' },
       title: {
-        es: 'CAPTIONS, TRACKING Y TUS SESIONES',
-        en: 'CAPTIONS, TRACKING & YOUR SESSIONS'
+        es: "CAPTIONS, TRACKING Y TUS SESIONES",
+        en: "CAPTIONS, TRACKING & YOUR SESSIONS"
       },
       desc: {
-        es: 'Escribe captions personalizados que salen en bucle mientras gooneas. Registra cada edge y cada cum. Guarda el historial de tus sesiones y vuelve exactamente al mismo setup cuando quieras. Si quieres, comparte tus sesiones o layouts con la comunidad para que otros los usen y se hundan igual que tú.',
-        en: 'Write custom captions that loop while you goon. Track every edge and every cum. Save your session history and jump back into the exact same setup whenever you want. Share your sessions or layouts with the community so others can use them and sink just as deep as you.'
+        es: "Escribe captions personalizados que salen en bucle mientras gooneas. Registra cada edge y cada cum. Guarda el historial de tus sesiones y vuelve exactamente al mismo setup cuando quieras. Si quieres, comparte tus sesiones o layouts con la comunidad para que otros los usen y se hundan igual que tú.",
+        en: "Write custom captions that loop while you goon. Track every edge and every cum. Save your session history and jump back into the exact same setup whenever you want. Share your sessions or layouts with the community so others can use them and sink just as deep as you."
       },
       tags: { es: [], en: [] }
     }
@@ -851,14 +851,22 @@
 
     if (visualEl) {
       visualEl.innerHTML = '';
-      if (layout === 'hero-text') {
+      if (layout === 'hero-text' && !slide.imageUrl?.trim()) {
         visualEl.style.display = 'none';
       } else {
         visualEl.style.display = '';
         const rawImg = String(slide.imageUrl || '').trim();
-        if (isUsableImageUrl(rawImg)) {
+        // Las páginas de video no se pueden mostrar como imágenes.
+        if (/^https:\/\/(?:[a-z]+\.)?eporner\.com\/video-/i.test(rawImg)) {
+          const link = document.createElement('a');
+          link.className = 'gc-mini-btn accent';
+          link.href = rawImg;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = welcomeLang === 'en' ? '▶ Open video ↗' : '▶ Abrir video ↗';
+          visualEl.appendChild(link);
+        } else if (isUsableImageUrl(rawImg)) {
           const img = document.createElement('img');
-          img.src = rawImg;
           img.alt = slideTitle || `Slide ${welcomeSlideIdx + 1}`;
           img.decoding = 'async';
           img.referrerPolicy = 'no-referrer';
@@ -867,6 +875,7 @@
             visualEl.innerHTML = '';
             visualEl.appendChild(buildSlideImagePlaceholder(welcomeSlideIdx + 1, rawImg));
           }, { once: true });
+          img.src = rawImg;
           visualEl.appendChild(img);
         } else {
           visualEl.appendChild(buildSlideImagePlaceholder(welcomeSlideIdx + 1, rawImg));

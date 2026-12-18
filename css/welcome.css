@@ -81,10 +81,10 @@ html.gc-welcome-exiting .gc-welcome {
   border-radius: 10px;
   overflow: hidden;
   background: linear-gradient(155deg, rgba(24, 14, 28, 0.92), rgba(10, 10, 16, 0.96));
-  border: 1px solid rgba(255, 0, 127, 0.18);
+  border: 1px solid rgba(255, 0, 127, 0.22);
   box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(0, 0, 0, 0.75);
+    0 12px 26px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.65);
   transform: rotate(var(--gc-rot, 0deg)) translateX(var(--gc-shift, 0px));
   z-index: var(--gc-z, 1);
   flex-shrink: 0;
@@ -95,7 +95,8 @@ html.gc-welcome-exiting .gc-welcome {
   height: 100%;
   display: block;
   object-fit: cover;
-  filter: saturate(0.92) brightness(0.76) contrast(1.04);
+  opacity: 0.98;
+  filter: saturate(1.04) brightness(1.04) contrast(1.06);
 }
 
 .gc-wf-tile.is-placeholder::before,
@@ -137,8 +138,8 @@ html.gc-welcome-exiting .gc-welcome {
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 68% 66% at 50% 48%, rgba(6, 6, 11, 0.78) 0%, rgba(6, 6, 11, 0.62) 48%, rgba(6, 6, 11, 0.84) 100%),
-    linear-gradient(180deg, rgba(6, 6, 11, 0.68) 0%, rgba(6, 6, 11, 0.42) 50%, rgba(6, 6, 11, 0.82) 100%);
+    radial-gradient(ellipse 74% 70% at 50% 48%, rgba(6, 6, 11, 0.24) 0%, rgba(6, 6, 11, 0.34) 55%, rgba(6, 6, 11, 0.68) 100%),
+    linear-gradient(180deg, rgba(6, 6, 11, 0.32) 0%, rgba(6, 6, 11, 0.14) 50%, rgba(6, 6, 11, 0.56) 100%);
 }
 
 .gc-pink-edges {
@@ -221,7 +222,7 @@ html.gc-welcome-exiting .gc-welcome {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(24px, 5vh, 52px) 22px clamp(18px, 3vh, 28px);
+  padding: clamp(20px, 4vh, 44px) 22px clamp(18px, 3vh, 28px);
   overflow-y: auto;
   transition: opacity 0.26s ease, transform 0.26s ease;
 }
@@ -241,12 +242,12 @@ html.gc-welcome-exiting .gc-welcome {
 
 .gc-home-center {
   width: 100%;
-  max-width: 720px;
+  max-width: 780px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: clamp(18px, 3vh, 28px);
+  gap: clamp(16px, 2.5vh, 24px);
   margin: auto 0;
 }
 
@@ -255,16 +256,16 @@ html.gc-welcome-exiting .gc-welcome {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: clamp(84px, 15vh, 165px);
+  min-height: clamp(140px, 24vh, 270px);
 }
 
 .gc-logo-img {
-  max-width: min(84vw, 480px);
-  max-height: clamp(92px, 18vh, 180px);
-  width: auto;
+  width: clamp(280px, 46vw, 620px);
+  max-width: 90vw;
+  max-height: clamp(150px, 28vh, 290px);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 0 26px rgba(255, 0, 127, 0.34));
+  filter: drop-shadow(0 0 26px rgba(255, 0, 127, 0.42)) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85));
   user-select: none;
 }
 
@@ -298,13 +299,13 @@ html.gc-welcome-exiting .gc-welcome {
   padding: 14px 22px;
   font-size: clamp(14.5px, 1.45vw, 17px);
   line-height: 1.62;
-  color: rgba(244, 244, 250, 0.92);
-  background: rgba(10, 10, 16, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(244, 244, 250, 0.96);
+  background: rgba(8, 8, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
 }
 
 .gc-home-actions {
@@ -356,7 +357,7 @@ html.gc-welcome-exiting .gc-welcome {
 }
 
 .gc-cta-secondary {
-  background: rgba(14, 14, 24, 0.78);
+  background: rgba(12, 12, 22, 0.84);
   color: #ffd3e9;
   border: 1px solid rgba(255, 0, 127, 0.48);
   backdrop-filter: blur(10px);
@@ -379,11 +380,11 @@ html.gc-welcome-exiting .gc-welcome {
   flex-wrap: wrap;
   gap: 8px 12px;
   font-size: 12px;
-  color: rgba(226, 226, 240, 0.72);
+  color: rgba(226, 226, 240, 0.78);
   text-align: center;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(8, 8, 14, 0.62);
+  background: rgba(8, 8, 14, 0.74);
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(6px);
 }
@@ -852,6 +853,11 @@ html.gc-welcome-exiting .gc-welcome {
     right: 12px;
   }
 
+  .gc-logo-img {
+    width: clamp(220px, 76vw, 380px);
+    max-height: 190px;
+  }
+
   .gc-home-actions {
     flex-direction: column;
     max-width: 340px;
@@ -883,34 +889,4 @@ html.gc-welcome-exiting .gc-welcome {
   .gc-slides-veil {
     transition: none !important;
   }
-}
-
-
-/* === AJUSTE RÁPIDO PORTADA (LOGO + CLARIDAD CASCADA) === */
-#welcomeLogoImg {
-  max-width: 580px !important;   /* <-- sube/baja este número para el tamaño del logo */
-  max-height: 580px !important;
-  width: auto !important;
-  height: auto !important;
-  object-fit: contain !important;
-}
-
-#welcomeCascadeBg {
-  opacity: 0.95 !important;       /* <-- sube/baja la cascada completa */
-  filter: none !important;
-}
-
-.gc-wf-tile img {
-  opacity: 0.88 !important;       /* <-- sube/baja claridad de cada foto */
-  filter: brightness(1.05) contrast(1.06) !important;
-}
-
-#welcomeScreen::before,
-#welcomeScreen::after {
-  background: radial-gradient(
-    circle at 50% 45%,
-    rgba(5, 5, 10, 0.18) 0%,    /* <-- centro más transparente */
-    rgba(5, 5, 10, 0.62) 100%   /* <-- bordes */
-  ) !important;
-  backdrop-filter: none !important;
 }

@@ -884,3 +884,33 @@ html.gc-welcome-exiting .gc-welcome {
     transition: none !important;
   }
 }
+
+
+/* === AJUSTE RÁPIDO PORTADA (LOGO + CLARIDAD CASCADA) === */
+#welcomeLogoImg {
+  max-width: 380px !important;   /* <-- sube/baja este número para el tamaño del logo */
+  max-height: 160px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+}
+
+#welcomeCascadeBg {
+  opacity: 0.95 !important;       /* <-- sube/baja la cascada completa */
+  filter: none !important;
+}
+
+.gc-wf-tile img {
+  opacity: 0.88 !important;       /* <-- sube/baja claridad de cada foto */
+  filter: brightness(1.05) contrast(1.06) !important;
+}
+
+#welcomeScreen::before,
+#welcomeScreen::after {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(5, 5, 10, 0.18) 0%,    /* <-- centro más transparente */
+    rgba(5, 5, 10, 0.62) 100%   /* <-- bordes */
+  ) !important;
+  backdrop-filter: none !important;
+}

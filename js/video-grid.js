@@ -668,6 +668,35 @@ function applyLayoutByValue(val, syncSidebarsForPreset = false) {
   if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
+// Balance incomplete rows without moving player nodes (iframes must keep playing).
+// A landscape stage with three players uses one tall cell and two stacked cells.
+function fitPlayerCount(grid, count) {
+  const wide = grid.clientWidth >= grid.clientHeight;
+  const transpose = count === 3 && wide;
+  const lines = count === 1 ? 1 : count === 2 ? (wide ? 1 : 2)
+    : count === 3 ? 2 : count === 4 ? 2 : count <= 6 ? (wide ? 2 : 3)
+    : Math.ceil(Math.sqrt(count * (wide ? 0.85 : 1.1)));
+  const small = Math.floor(count / lines);
+  const extra = count % lines;
+  // Consecutive row lengths share a common set of CSS grid tracks.
+  const tracks = extra ? small * (small + 1) : small;
+  const repeat = n => 'repeat(' + n + ',minmax(0,1fr))';
+  grid.style.gridTemplateColumns = repeat(transpose ? lines : tracks);
+  grid.style.gridTemplateRows = repeat(transpose ? tracks : lines);
+
+  let index = 0;
+  for (let line = 0; line < lines; line++) {
+    const size = small + (line >= lines - extra ? 1 : 0);
+    const span = tracks / size;
+    for (let i = 0; i < size; i++) {
+      const card = getCardByUid(focusSlotOrder[index++]);
+      const range = (1 + i * span) + ' / span ' + span;
+      card.style.gridColumn = transpose ? String(line + 1) : range;
+      card.style.gridRow = transpose ? range : String(line + 1);
+    }
+  }
+}
+
 function applyCurrentLayout() {
   const grid = document.getElementById('grid');
   if (!grid) return;
@@ -685,13 +714,7 @@ function applyCurrentLayout() {
   if (presetNum) {
     const preset = getGridPreset(presetNum);
     grid.classList.add(preset.gridClass);
-    // Keep a single player legible and distribute overflow into explicit rows.
-    if (count === 1) {
-      grid.style.gridTemplateColumns = '1fr';
-      grid.style.gridTemplateRows = '1fr';
-    } else if (count > preset.videoCount) {
-      grid.style.gridTemplateRows = 'repeat(' + Math.ceil(count / preset.cols) + ',minmax(0,1fr))';
-    }
+    if (count && count !== preset.videoCount) fitPlayerCount(grid, count);
   } else if (currentLayoutValue === 'auto') {
     grid.classList.add(getAutoGridClass(count));
   } else if (/^cols-[1-4]$/.test(currentLayoutValue)) {
@@ -699,6 +722,8 @@ function applyCurrentLayout() {
   } else {
     grid.classList.add(getAutoGridClass(count));
   }
+
+  if (!presetNum && count) fitPlayerCount(grid, count);
 
   // Aplicar orden visual usando CSS `order` para no recargar iframes al reordenar
   focusSlotOrder.forEach((uid, idx) => {
@@ -1036,11 +1061,13 @@ function setupStageVideoDropzone() {
   });
 }
 
-let focusFrame;
+let layoutFrame;
 new ResizeObserver(() => {
-  if (currentLayoutValue !== 'grid-focus') return;
-  cancelAnimationFrame(focusFrame);
-  focusFrame = requestAnimationFrame(() => {
+  cancelAnimationFrame(layoutFrame);
+  layoutFrame = requestAnimationFrame(() => {
+    if (!document.body.classList.contains('session-ready')) return;
+    const count = focusSlotOrder.length;
     if (currentLayoutValue === 'grid-focus') applyDynamicFocusLayout();
+    else if (count && count !== getGridPreset(activeGridPreset).videoCount) applyCurrentLayout();
   });
 }).observe(document.getElementById('grid'));

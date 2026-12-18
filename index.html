@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="stylesheet" href="css/styles.css?v=15">
   <link rel="stylesheet" href="css/welcome.css?v=14">
   <link rel="stylesheet" href="css/community.css?v=13">
   <link rel="stylesheet" href="css/studio.css?v=13">
@@ -695,11 +695,11 @@
   </div>
 
   <!-- MODAL: SESSION COMPLETE -->
-  <div class="modal-backdrop" id="sessionCompleteModal">
+  <div class="modal-backdrop" id="sessionCompleteModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
     <div class="celebration-panel">
       <div class="modal-header" style="background:rgba(15,15,24,0.9);">
-        <h3 style="color:var(--accent-bright);" data-t="celebHeader">✨ Sesión Completada y Guardada</h3>
-        <button class="btn btn-icon-only" onclick="closeModal('sessionCompleteModal')">✕</button>
+        <h3 style="color:var(--accent-bright);" id="summaryTitle" data-t="celebHeader">✨ Sesión Completada y Guardada</h3>
+        <button class="btn btn-icon-only" onclick="dismissSummary()">✕</button>
       </div>
       <div class="celebration-body">
         <div class="celeb-char-box">
@@ -713,8 +713,8 @@
             <div id="celebReceiptDetails"></div>
           </div>
           <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
-            <button class="btn" onclick="closeModal('sessionCompleteModal'); openAssistantModal('history');" data-t="btnViewHistory">Ver Historial</button>
-            <button class="btn btn-accent" onclick="closeModal('sessionCompleteModal')" data-t="btnAwesome">¡Genial!</button>
+            <button class="btn" onclick="dismissSummary(true)" data-t="btnViewHistory">Ver Historial</button>
+            <button class="btn btn-accent" id="summaryHome" onclick="dismissSummary()" data-t="backHome">← Volver a home</button>
           </div>
         </div>
       </div>
@@ -957,13 +957,13 @@
   <script src="js/i18n.js?v=13"></script>
   <script src="js/audio-fx.js?v=13"></script>
   <script src="js/bodypics.js?v=13"></script>
-  <script src="js/video-grid.js?v=13"></script>
-  <script src="js/session.js?v=13"></script>
+  <script src="js/video-grid.js?v=15"></script>
+  <script src="js/session.js?v=15"></script>
   <script src="js/clock.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=15"></script>
   <script src="js/community-api.js?v=13"></script>
   <script src="js/community.js?v=13"></script>
   <script src="js/studio.js?v=13"></script>
-  <script src="js/welcome.js?v=14"></script>
+  <script src="js/welcome.js?v=15"></script>
 </body>
 </html>

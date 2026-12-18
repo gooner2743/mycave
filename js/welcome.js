@@ -1090,7 +1090,7 @@
     }
   }
 
-  function enterAppFromWelcome() {
+  function enterAppFromWelcome(tab = 'new') {
     if (!welcomeActive) return;
     welcomeActive = false;
     markWelcomeSeenThisTab();
@@ -1108,7 +1108,7 @@
       if (typeof window.onEnterAppFromWelcome === 'function') {
         window.onEnterAppFromWelcome();
       } else if (typeof window.openAssistantModal === 'function') {
-        window.openAssistantModal('new');
+        window.openAssistantModal(tab);
       } else {
         document.getElementById('assistantModal')?.classList.add('open');
       }

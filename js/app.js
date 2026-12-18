@@ -1466,7 +1466,9 @@ function setupGlobalEvents() {
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
       if (backdrop.id === 'assistantModal' && (!document.body.classList.contains('session-ready') || isLaunchingSession)) return;
-      if (e.target === backdrop) backdrop.classList.remove('open');
+      if (e.target !== backdrop) return;
+      if (backdrop.id === 'sessionCompleteModal') dismissSummary();
+      else backdrop.classList.remove('open');
     });
   });
 

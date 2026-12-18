@@ -176,12 +176,51 @@ function showCurrentStatsToast() {
 }
 
 // --- FINALIZAR Y GUARDAR EN HISTORIAL ---
-function finishAndSaveSession() {
-  tickSessionTimer();
-  if (sessionElapsedSec < 3 && sessionEdges === 0 && sessionClimax === 0) {
-    if (typeof showToast === 'function') showToast(sessI18n('toastEmptySession'));
-    return;
+// Commit the last live configuration before clearing any media. Removing the
+// ready state first prevents teardown from overwriting the resumable preset.
+let summaryTimer = null;
+function dismissSummary(history = false) {
+  clearTimeout(summaryTimer);
+  summaryTimer = null;
+  document.getElementById('sessionCompleteModal').classList.remove('open');
+  document.getElementById('welcomeScreen').inert = false;
+  if (history) enterAppFromWelcome('history');
+  else document.getElementById('welcomeStartBtn').focus({preventScroll:true});
+}
+
+function endPlayback() {
+  flushAutosaveIfPending();
+  document.body.classList.remove('session-ready');
+  Studio.closeMenus();
+  clearInterval(sessionTimerInterval);
+  sessionTimerInterval = null;
+  sessionRunning = false;
+  sessionPaused = false;
+  setBpmState(false);
+  changeFxSound('off');
+  document.getElementById('fxPresetSelect').value = 'off';
+  document.getElementById('fxFloatingPanel').classList.remove('open');
+  disableAutoFocus();
+  clearAll();
+  for (const side of ['left','right']) {
+    closeBodypicSidebar(side);
+    clearWizardBodypic(side);
   }
+  document.getElementById('assistantLinksInput').value = '';
+  document.getElementById('urlInput').value = '';
+  document.getElementById('wizardSprint').checked = false;
+  goToJourneyStep(1);
+  sessionElapsedSec = sessionEdges = sessionClimax = 0;
+  sessionGoalNotified = false;
+  SessionClock.reset();
+  updateSessionBarUI();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  returnToWelcomeHome();
+}
+
+function finishAndSaveSession() {
+  if (!sessionRunning || isLaunchingSession) return;
+  tickSessionTimer();
 
   const isEn = sessLang() === 'en';
   const now = new Date();
@@ -216,21 +255,8 @@ function finishAndSaveSession() {
 
   renderHistory();
   updateSessionTabCounts();
+  endPlayback();
   openCelebrationModal(entry);
-
-  // Reiniciar contador para la próxima sesión manteniendo las pantallas abiertas
-  clearInterval(sessionTimerInterval);
-  sessionTimerInterval = null;
-  sessionRunning = false;
-  sessionPaused = false;
-  setBpmState(false);
-  sessionElapsedSec = 0;
-  sessionEdges = 0;
-  sessionClimax = 0;
-  sessionGoalNotified = false;
-
-  SessionClock.reset();
-  updateSessionBarUI();
 }
 
 function openCelebrationModal(entry) {
@@ -274,7 +300,10 @@ function openCelebrationModal(entry) {
     record.textContent = SessionClock.summary(entry);
     detailsEl.append(record);
   }
-  document.getElementById('sessionCompleteModal')?.classList.add('open');
+  document.getElementById('welcomeScreen').inert = true;
+  document.getElementById('sessionCompleteModal').classList.add('open');
+  document.getElementById('summaryHome').focus({preventScroll:true});
+  summaryTimer = setTimeout(() => dismissSummary(), 5000);
 }
 
 // --- PRESETS Y SESIONES GUARDADAS ---

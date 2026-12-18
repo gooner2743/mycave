@@ -43,8 +43,8 @@
       en: "START GOONING SESSION"
     },
     ageNotice: {
-      es: "Acceso exclusivo para mayores de 18 años.",
-      en: "18+ adults only."
+      es: "TODO ESTÁ PERMITIDO",
+      en: "THERE'RE NO LIMITS."
     },
     privacyNotice: {
       es: "Llena tu mente de porno y morbosea las fotos que quieras. Sí, fotos de conocidas son bienvenidas (todo queda en tu dispositivo nada más)",
@@ -85,7 +85,7 @@
     // --- DIAPOSITIVA 1 (TEXTO GRANDE E IMAGEN OPCIONAL) ---
     {
       layout: 'hero-text',
-      imageUrl: "imagenes/imagen_2026-12-18_140039693.png", // Usa "" para dejar solo el texto.
+      imageUrl: "", // Usa "" para dejar solo el texto.
       badge: { es: '', en: '' },
       title: {
         es: "TU CUEVA DE GOONING PERSONAL",
@@ -101,7 +101,7 @@
     // --- DIAPOSITIVA 2 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
     {
       layout: 'media-left',
-      imageUrl: "https://es.eporner.com/video-9mkOceHGJ72/anal-threesome-3x3-goon-compilation-part-2/",
+      imageUrl: "imagenes/imagen_2026-12-18_140039693.png",
       badge: { es: '', en: '' },
       title: {
         es: "METE LOS VIDEOS QUE QUIERAS",

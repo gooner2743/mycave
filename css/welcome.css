@@ -888,8 +888,8 @@ html.gc-welcome-exiting .gc-welcome {
 
 /* === AJUSTE RÁPIDO PORTADA (LOGO + CLARIDAD CASCADA) === */
 #welcomeLogoImg {
-  max-width: 380px !important;   /* <-- sube/baja este número para el tamaño del logo */
-  max-height: 160px !important;
+  max-width: 580px !important;   /* <-- sube/baja este número para el tamaño del logo */
+  max-height: 580px !important;
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;

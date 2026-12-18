@@ -166,9 +166,16 @@ let autoFocusActive = false;
 let autoFocusTimer = null;
 let autoFocusCursor = 0; // Qué video original toca enfocar en el siguiente ciclo
 let draggedCardUid = null;
+let globalVideosMuted = false;
 
 function vgIsEn() {
   return typeof currentLang !== 'undefined' && currentLang === 'en';
+}
+
+function isVideoFile(file) {
+  if (!file) return false;
+  if (file.type && file.type.startsWith('video/')) return true;
+  return /\.(mp4|webm|ogg|mov|m4v|mkv)$/i.test(file.name || '');
 }
 
 function getGridPreset(num) {
@@ -202,6 +209,53 @@ function syncFocusSlotOrder() {
   });
 }
 
+function isBlobUrlStillInUse(url, excludeUid = null) {
+  if (!url || !url.startsWith('blob:')) return false;
+
+  const cards = getVideoCards();
+  for (const c of cards) {
+    if (excludeUid && c.dataset.uid === excludeUid) continue;
+    const vid = c.querySelector('video');
+    if (c.dataset.rawUrl === url || (vid && vid.src === url)) {
+      return true;
+    }
+  }
+
+  if (typeof wizardLocalVideos !== 'undefined' && Array.isArray(wizardLocalVideos)) {
+    if (wizardLocalVideos.some(item => item && item.url === url)) return true;
+  }
+
+  return false;
+}
+
+function disposeVideoCardMedia(card, excludeUid = null) {
+  const hasHls = !!card._hlsInstance;
+  if (card._hlsInstance) {
+    try { card._hlsInstance.destroy(); } catch (e) {}
+    card._hlsInstance = null;
+  }
+
+  const vid = card.querySelector('video');
+  const rawBlob = (!hasHls && card.dataset.isLocal === '1')
+    ? (card.dataset.rawUrl || (vid ? vid.src : ''))
+    : '';
+
+  if (vid) {
+    try { vid.pause(); } catch (e) {}
+    try { vid.removeAttribute('src'); } catch (e) {}
+    try { vid.load(); } catch (e) {}
+  }
+
+  const iframe = card.querySelector('iframe');
+  if (iframe) {
+    try { iframe.src = 'about:blank'; } catch (e) {}
+  }
+
+  if (rawBlob && rawBlob.startsWith('blob:') && !isBlobUrlStillInUse(rawBlob, excludeUid)) {
+    try { URL.revokeObjectURL(rawBlob); } catch (e) {}
+  }
+}
+
 // --- PARSER DE URLS, EMBEDS E IFRAMES ---
 function normalizeUrlToEmbed(rawInput) {
   if (!rawInput) return null;
@@ -210,8 +264,9 @@ function normalizeUrlToEmbed(rawInput) {
 
   // Extraer src si el usuario pegó un <iframe ...>
   if (/<iframe/i.test(str)) {
-    const m = str.match(/src\s*=\s*["']([^"']+)["']/i);
-    if (m && m[1]) str = m[1].trim();
+    const m = str.match(/src\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i);
+    const extracted = m ? (m[1] || m[2] || '').trim() : '';
+    if (extracted) str = extracted.replace(/&amp;/gi, '&');
   }
 
   // Asegurar protocolo si empieza con www. o //
@@ -254,15 +309,20 @@ function normalizeUrlToEmbed(rawInput) {
 
 function extractUrlsFromText(text) {
   if (!text) return [];
-  const lines = String(text).split(/\r?\n/);
+  const rawStr = String(text);
   const result = [];
-  lines.forEach(line => {
+
+  // Capturar etiquetas <iframe ...> completas aunque sean multilínea o varias juntas
+  const iframeMatches = rawStr.match(/<iframe\b[\s\S]*?>/gi);
+  let remaining = rawStr;
+  if (iframeMatches && iframeMatches.length > 0) {
+    iframeMatches.forEach(tag => result.push(tag));
+    remaining = rawStr.replace(/<iframe\b[\s\S]*?<\/iframe>/gi, '\n').replace(/<iframe\b[\s\S]*?>/gi, '\n');
+  }
+
+  remaining.split(/\r?\n/).forEach(line => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    if (/<iframe/i.test(trimmed)) {
-      result.push(trimmed);
-      return;
-    }
     const matches = trimmed.match(/https?:\/\/[^\s"'<>]+/gi);
     if (matches && matches.length > 0) {
       matches.forEach(u => result.push(u));
@@ -270,7 +330,33 @@ function extractUrlsFromText(text) {
       result.push('https://' + trimmed);
     }
   });
+
   return result;
+}
+
+// --- SILENCIO GLOBAL PARA <video> ---
+function setAllVideosMuted(muted) {
+  globalVideosMuted = !!muted;
+  document.querySelectorAll('#grid video').forEach(vid => {
+    if (globalVideosMuted) {
+      if (vid.dataset.preGlobalMute === undefined) {
+        vid.dataset.preGlobalMute = vid.muted ? '1' : '0';
+      }
+      vid.muted = true;
+    } else if (vid.dataset.preGlobalMute !== undefined) {
+      vid.muted = vid.dataset.preGlobalMute === '1';
+      delete vid.dataset.preGlobalMute;
+    }
+  });
+}
+
+function isAllVideosMuted() {
+  return globalVideosMuted;
+}
+
+function toggleAllVideosMute() {
+  setAllVideosMuted(!globalVideosMuted);
+  return globalVideosMuted;
 }
 
 // --- CREACIÓN Y GESTIÓN DE TARJETAS DE VIDEO ---
@@ -293,8 +379,11 @@ function createVideoCardElement(src, type, meta = {}) {
     video.loop = true;
     video.playsInline = true;
     video.muted = true; // asegura autoplay en todos los navegadores
+    if (globalVideosMuted) {
+      video.dataset.preGlobalMute = '1';
+    }
 
-    if (/\.m3u8(\?.*)?$/i.test(src) && typeof Hls !== 'undefined' && Hls.isSupported()) {
+    if (/\.m3u8(\?.*|#.*)?$/i.test(src) && typeof Hls !== 'undefined' && Hls.isSupported()) {
       const hls = new Hls();
       hls.loadSource(src);
       hls.attachMedia(video);
@@ -389,6 +478,10 @@ function createVideoCardElement(src, type, meta = {}) {
 
   // Drag & Drop sin recargar iframes (intercambio por slots / CSS order)
   card.addEventListener('dragstart', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button:not(.hud-drag-handle)')) {
+      e.preventDefault();
+      return;
+    }
     draggedCardUid = uid;
     e.dataTransfer.effectAllowed = 'move';
     try { e.dataTransfer.setData('text/plain', uid); } catch (err) {}
@@ -411,8 +504,13 @@ function createVideoCardElement(src, type, meta = {}) {
     if (!draggedCardUid || draggedCardUid === uid) return;
     e.preventDefault();
     e.stopPropagation();
-    card.classList.remove('drag-over-card');
-    swapCardSlots(draggedCardUid, uid);
+    const fromUid = draggedCardUid;
+    draggedCardUid = null;
+    getVideoCards().forEach(c => {
+      c.style.opacity = '1';
+      c.classList.remove('drag-over-card');
+    });
+    swapCardSlots(fromUid, uid);
   });
 
   return card;
@@ -440,6 +538,7 @@ function addScreen(rawInput, forcedType = null, meta = {}) {
   focusSlotOrder.push(card.dataset.uid);
   refreshScreenCount();
   applyCurrentLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
   return card;
 }
 
@@ -470,7 +569,7 @@ function addFromInput() {
 }
 
 function handleLocalVideos(event) {
-  const files = Array.from(event.target.files || []).filter(f => f.type.startsWith('video/'));
+  const files = Array.from(event.target.files || []).filter(isVideoFile);
   event.target.value = '';
   addLocalVideoFiles(files);
 }
@@ -480,7 +579,11 @@ function addLocalVideoFiles(files) {
   let added = 0;
   files.forEach(file => {
     const url = URL.createObjectURL(file);
-    if (addScreen(url, 'video', { isLocal: true, label: file.name, raw: url })) added++;
+    if (!addScreen(url, 'video', { isLocal: true, label: file.name, raw: url })) {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    } else {
+      added++;
+    }
   });
   if (added > 0 && typeof showToast === 'function') {
     showToast(vgIsEn() ? `${added} local video(s) loaded` : `${added} video(s) local(es) cargado(s)`);
@@ -491,41 +594,34 @@ function addLocalVideoFiles(files) {
 function removeVideoCard(uid) {
   const card = getCardByUid(uid);
   if (!card) return;
-  if (card._hlsInstance) {
-    try { card._hlsInstance.destroy(); } catch (e) {}
-  }
-  const vid = card.querySelector('video');
-  if (vid && vid.src && vid.src.startsWith('blob:')) {
-    try { URL.revokeObjectURL(vid.src); } catch (e) {}
-  }
+  disposeVideoCardMedia(card, uid);
   card.remove();
   focusSlotOrder = focusSlotOrder.filter(id => id !== uid);
   refreshScreenCount();
   applyCurrentLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function clearAll() {
   const cards = getVideoCards();
   cards.forEach(card => {
-    if (card._hlsInstance) {
-      try { card._hlsInstance.destroy(); } catch (e) {}
-    }
-    const vid = card.querySelector('video');
-    if (vid && vid.src && vid.src.startsWith('blob:')) {
-      try { URL.revokeObjectURL(vid.src); } catch (e) {}
-    }
+    disposeVideoCardMedia(card, card.dataset.uid);
     card.remove();
   });
   focusSlotOrder = [];
   autoFocusCursor = 0;
+  draggedCardUid = null;
   refreshScreenCount();
   applyCurrentLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function refreshScreenCount() {
   syncFocusSlotOrder();
   const cards = getVideoCards();
   const count = cards.length;
+  if (count === 0) autoFocusCursor = 0;
+
   const emptyMsg = document.getElementById('emptyMsg');
   if (emptyMsg) emptyMsg.style.display = count === 0 ? 'flex' : 'none';
 
@@ -567,6 +663,7 @@ function swapCardSlots(uidA, uidB) {
   [focusSlotOrder[idxA], focusSlotOrder[idxB]] = [focusSlotOrder[idxB], focusSlotOrder[idxA]];
   refreshScreenCount();
   applyCurrentLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 // --- SISTEMA DE LAYOUTS, 9 PRESETS Y FOCUS SIN VACÍOS ---
@@ -633,6 +730,7 @@ function applyLayoutByValue(val, syncSidebarsForPreset = false) {
   }
 
   applyCurrentLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function applyCurrentLayout() {
@@ -874,6 +972,7 @@ function focusSpecificCard(uid) {
 
   refreshScreenCount();
   applyDynamicFocusLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 // --- AUTO-FOCUS ROTATIVO (INTERCAMBIA EN LA MISMA VENTANA) ---
@@ -890,9 +989,14 @@ function stepAutoFocus() {
     if (sel) sel.value = 'grid-focus';
   }
 
-  // Avanzamos sobre la lista DOM estable para pasar por cada video una vez por vuelta
+  // Avanzar sobre la lista DOM estable evitando saltar un ciclo si ya está en Slot 0
   autoFocusCursor = (autoFocusCursor + 1) % cards.length;
-  const targetUid = cards[autoFocusCursor].dataset.uid;
+  let targetUid = cards[autoFocusCursor].dataset.uid;
+  if (targetUid === focusSlotOrder[0]) {
+    autoFocusCursor = (autoFocusCursor + 1) % cards.length;
+    targetUid = cards[autoFocusCursor].dataset.uid;
+  }
+
   const currentIdx = focusSlotOrder.indexOf(targetUid);
   if (currentIdx > 0) {
     [focusSlotOrder[0], focusSlotOrder[currentIdx]] = [focusSlotOrder[currentIdx], focusSlotOrder[0]];
@@ -904,7 +1008,10 @@ function stepAutoFocus() {
 
 function enableAutoFocus(sec) {
   const secInput = document.getElementById('autoFocusSec');
-  const intervalSec = Math.max(4, Math.min(120, parseInt(sec || (secInput ? secInput.value : 15), 10) || 15));
+  const rawSec = (sec !== undefined && sec !== null && sec !== '')
+    ? sec
+    : (secInput ? secInput.value : 15);
+  const intervalSec = Math.max(4, Math.min(120, parseInt(rawSec, 10) || 15));
   if (secInput) secInput.value = intervalSec;
 
   autoFocusActive = true;
@@ -924,6 +1031,7 @@ function enableAutoFocus(sec) {
   }
 
   autoFocusTimer = setInterval(stepAutoFocus, intervalSec * 1000);
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function disableAutoFocus() {
@@ -939,6 +1047,8 @@ function disableAutoFocus() {
 
   if (currentLayoutValue === 'grid-focus') {
     applyLayoutByValue(baseGridValue || `preset-${activeGridPreset || 1}`, false);
+  } else if (typeof scheduleAutosave === 'function') {
+    scheduleAutosave();
   }
 }
 
@@ -976,7 +1086,7 @@ function setupStageVideoDropzone() {
       grid.classList.remove('drag-file-active');
       if (evt === 'drop') {
         const files = Array.from(e.dataTransfer?.files || []);
-        const videoFiles = files.filter(f => f.type.startsWith('video/'));
+        const videoFiles = files.filter(isVideoFile);
         if (videoFiles.length > 0) {
           e.preventDefault();
           addLocalVideoFiles(videoFiles);

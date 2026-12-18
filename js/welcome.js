@@ -27,8 +27,8 @@
   // =========================================================
   const WELCOME_COPY = {
     subtitle: {
-      es: 'Bienvenido a tu estación multi-pantalla personalizable. Combina videos en grilla, galerías laterales de bodypics, frases rotativas y audio ambiental en un solo lugar, todo directo desde tu navegador.',
-      en: 'Welcome to your customizable multi-screen station. Combine video grids, side bodypics galleries, rotating captions, and ambient synth audio in one place, running straight inside your browser.'
+      es: '¡¡BIENVENIDO A TU CUEVA DE GOONING, TU REFUGIO DEL QUE NO QUERRÁS ESCAPAR!! Un espacio diseñado para hacer más profunda tu adicción y llenarte de placer con videos, imágenes, BPM, captions personalizadas y todo lo que te ponga. ¡NO HAY LIMITES!',
+      en: 'WELCOME TO YOUR GOONING CAVE — YOUR NEW HOME. YOU WON’T WANT TO LEAVE. A space built to dig your addiction deeper and flood you with pleasure. Multiple screens, endless photo loops of ass, pussy, tits and cock, custom captions, BPM beats and goon hypno audio. Everything that gets you hard and keeps you edging. THERE ARE NO LIMITS.'
     },
     btnAbout: {
       es: '¿DE QUÉ SE TRATA?',

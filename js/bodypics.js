@@ -1,6 +1,9 @@
 const BODYPICS_SHEET_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vShTtTtDpMYbnYYQqieVlkaxa9dQzMT2s0ipyfHvc4R-7ZLQxdYU6dKhMmn-W2PKogMDG2P4W9tVciG/pub?output=csv';
 
+const BODYPICS_CACHE_KEY = 'gooncave_bp_sheet_cache_v1';
+const BODYPICS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutos
+
 let sheetCategories = {}; // { "Categoria": ["url1", "url2", ...] }
 let cachedBoutinelaUrls = []; // Lista plana de todas las URLs online
 
@@ -91,11 +94,13 @@ function parseCSV(text) {
   return rows;
 }
 
-function bpText(key, a, b) {
+function bpText(key, ...args) {
   const es = {
     syncing: 'Sincronizando base de datos...',
     ready: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} fotos en ${c} categorías listas</span>`,
+    readyCached: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} fotos en ${c} categorías (caché)</span>`,
     err: `<span style="color:#fca5a5;">Error al conectar con Google Sheets. Verifica que siga publicado.</span>`,
+    errFallback: (t, c) => `<span style="color:#fcd34d; font-weight:700;">⚠ Sin conexión con Sheets; usando caché (${t} fotos en ${c} categorías)</span>`,
     allCat: 'TODAS',
     photosCount: (n) => `${n} foto${n === 1 ? '' : 's'}`,
     loadedToast: (n, name, side) => `${side === 'right' ? 'BP Der' : 'BP Izq'}: ${n} fotos (${name})`,
@@ -118,7 +123,9 @@ function bpText(key, a, b) {
   const en = {
     syncing: 'Syncing database...',
     ready: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} photos across ${c} categories ready</span>`,
+    readyCached: (t, c) => `<span style="color:#6ee7b7; font-weight:700;">✔ ${t} photos across ${c} categories (cached)</span>`,
     err: `<span style="color:#fca5a5;">Error connecting to Google Sheets. Check publish settings.</span>`,
+    errFallback: (t, c) => `<span style="color:#fcd34d; font-weight:700;">⚠ Sheets unreachable; using cache (${t} photos in ${c} categories)</span>`,
     allCat: 'ALL',
     photosCount: (n) => `${n} photo${n === 1 ? '' : 's'}`,
     loadedToast: (n, name, side) => `${side === 'right' ? 'BP Right' : 'BP Left'}: ${n} photos (${name})`,
@@ -140,7 +147,54 @@ function bpText(key, a, b) {
   };
   const dict = bpIsEn() ? en : es;
   const val = dict[key];
-  return typeof val === 'function' ? val(a, b, arguments[3]) : (val || key);
+  return typeof val === 'function' ? val(...args) : (val !== undefined ? val : key);
+}
+
+// --- CACHÉ LOCAL DE GOOGLE SHEETS ---
+function readBodypicsCache() {
+  try {
+    const raw = localStorage.getItem(BODYPICS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.savedAt !== 'number') return null;
+    if (!parsed.categories || typeof parsed.categories !== 'object') return null;
+
+    const cleanCategories = {};
+    let totalCount = 0;
+    Object.entries(parsed.categories).forEach(([name, list]) => {
+      if (!Array.isArray(list)) return;
+      const validUrls = list.filter(u => typeof u === 'string' && /^https?:\/\//i.test(u));
+      if (validUrls.length > 0) {
+        cleanCategories[name] = validUrls;
+        totalCount += validUrls.length;
+      }
+    });
+
+    if (totalCount === 0) return null;
+    return { savedAt: parsed.savedAt, categories: cleanCategories, totalCount };
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveBodypicsCache(categories) {
+  try {
+    localStorage.setItem(BODYPICS_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      categories
+    }));
+  } catch (e) {
+    // Si localStorage está lleno o bloqueado, continúa sin caché
+  }
+}
+
+function applyLoadedCategories(categories) {
+  sheetCategories = categories;
+  cachedBoutinelaUrls = Object.values(categories).flat();
+  renderAllCategoryPickers();
+  updateBoutinelaCacheUI();
+  updateWizardBodypicUI('left');
+  updateWizardBodypicUI('right');
 }
 
 function getSheetUrlsForCategory(catName) {
@@ -198,9 +252,21 @@ function updateBoutinelaCacheUI() {
 async function fetchBodypicsFromSheet(forceRefresh = false) {
   applyBodypicsModalLanguage();
   const statusEl = document.getElementById('sheetDbStatus');
+
   if (!forceRefresh && Object.keys(sheetCategories).length > 0) {
     renderAllCategoryPickers();
     return sheetCategories;
+  }
+
+  if (!forceRefresh) {
+    const cached = readBodypicsCache();
+    if (cached && Date.now() - cached.savedAt < BODYPICS_CACHE_TTL_MS) {
+      applyLoadedCategories(cached.categories);
+      if (statusEl) {
+        statusEl.innerHTML = bpText('readyCached', cached.totalCount, Object.keys(cached.categories).length);
+      }
+      return sheetCategories;
+    }
   }
 
   if (statusEl) statusEl.innerText = bpText('syncing');
@@ -231,17 +297,29 @@ async function fetchBodypicsFromSheet(forceRefresh = false) {
       if (urls.length > 0) categories[catName] = urls;
     });
 
-    sheetCategories = categories;
-    cachedBoutinelaUrls = Object.values(categories).flat();
-    renderAllCategoryPickers();
-    updateBoutinelaCacheUI();
-    updateWizardBodypicUI('left');
-    updateWizardBodypicUI('right');
+    if (totalCount === 0) throw new Error('Sin URLs válidas en Sheet');
+
+    saveBodypicsCache(categories);
+    applyLoadedCategories(categories);
 
     if (statusEl) statusEl.innerHTML = bpText('ready', totalCount, Object.keys(categories).length);
     return categories;
   } catch (err) {
     console.error('Error cargando Sheet CSV:', err);
+    const fallback = Object.keys(sheetCategories).length > 0
+      ? { categories: sheetCategories, totalCount: cachedBoutinelaUrls.length }
+      : readBodypicsCache();
+
+    if (fallback && fallback.totalCount > 0) {
+      if (Object.keys(sheetCategories).length === 0) {
+        applyLoadedCategories(fallback.categories);
+      }
+      if (statusEl) {
+        statusEl.innerHTML = bpText('errFallback', fallback.totalCount, Object.keys(fallback.categories).length);
+      }
+      return sheetCategories;
+    }
+
     if (statusEl) statusEl.innerHTML = bpText('err');
     return {};
   }
@@ -418,7 +496,7 @@ function updateWizardBodypicUI(side) {
   }
 }
 
-function getWizardBpSummaryLabel(side) {
+function getWizardBodypicSummaryLabel(side) {
   const st = wizardBpState[side];
   if (st.mode === 'sheet') return st.category === 'ALL' ? bpText('allCat') : st.category;
   if (st.mode === 'local' && st.localFiles.length > 0) return `PC (${st.localFiles.length})`;
@@ -628,13 +706,16 @@ async function applyWizardBodypicsToLive(hasLeft, hasRight) {
 // --- SIDEBARS Y CARRUSELES INDEPENDIENTES ---
 function applyGallerySide(side, { mode, category, photos }) {
   const st = galleryState[side];
+  const oldPhotos = st.photos.slice();
   st.mode = mode;
   st.category = category || 'ALL';
   st.photos = photos || [];
   st.index = 0;
+  oldPhotos.forEach(u => safeRevokeObjectUrl(u));
   openBodypicSidebar(side);
   renderCurrentCarouselPhoto(side, 1);
   startCarouselTimer(side);
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function isSidebarActive(side) {
@@ -669,13 +750,16 @@ function closeBodypicSidebar(side) {
   const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
   if (sb) sb.classList.remove('active', 'minimized');
   const st = galleryState[side];
+  const oldPhotos = st.photos.slice();
   clearInterval(st.timer);
   st.timer = null;
   st.mode = 'none';
   st.photos = [];
   st.index = 0;
+  oldPhotos.forEach(u => safeRevokeObjectUrl(u));
   resetCarouselDisplay(side);
   syncDualSidebarLayout();
+  if (typeof scheduleAutosave === 'function') scheduleAutosave();
 }
 
 function resetCarouselDisplay(side) {
@@ -714,7 +798,9 @@ function renderCurrentCarouselPhoto(side, direction = 1) {
   };
   preloader.onerror = () => {
     const badIdx = st.photos.indexOf(url);
-    if (badIdx !== -1) st.photos.splice(badIdx, 1);
+    if (badIdx === -1) return;
+    st.photos.splice(badIdx, 1);
+    safeRevokeObjectUrl(url);
     if (st.photos.length === 0) {
       resetCarouselDisplay(side);
       return;

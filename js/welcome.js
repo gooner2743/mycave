@@ -88,12 +88,12 @@
       imageUrl: '', // Sin imagen en la primera diapositiva
       badge: { es: '', en: '' },
       title: {
-        es: 'Lorem ipsum dolor sit amet',
-        en: 'Lorem ipsum dolor sit amet'
+        es: 'TU CUEVA DE GOONING PERSONAL',
+        en: 'YOUR PERSONAL GOONING CAVE'
       },
       desc: {
-        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
+        es: 'Esto no es una página de porno normal. Es tu estación multi-pantalla hecha para que te hundas más profundo. Abre varios videos a la vez, pon carouseles de bodypics en bucle infinito, escribe captions que te hipnoticen, activa BPM y audio de goon hypno. Todo en un solo lugar para edgear más tiempo, mirar más y no parar nunca. Aquí vienes a hacer más fuerte tu adicción.',
+        en: 'This isn’t regular porn. This is your multi-screen station built to pull you deeper. Open several videos at once, loop endless bodypic carousels, write captions that fuck with your head, turn on BPM and goon hypno audio. Everything in one place so you can edge longer, stare more, and never stop. You’re here to make your addiction worse.'
       },
       tags: { es: [], en: [] }
     },
@@ -101,15 +101,15 @@
     // --- DIAPOSITIVA 2 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
     {
       layout: 'media-left',
-      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_2',
+      imageUrl: 'https://es.eporner.com/video-9mkOceHGJ72/anal-threesome-3x3-goon-compilation-part-2/',
       badge: { es: '', en: '' },
       title: {
-        es: 'Lorem ipsum dolor sit amet',
-        en: 'Lorem ipsum dolor sit amet'
+        es: 'METE LOS VIDEOS QUE QUIERAS',
+        en: 'LOAD WHATEVER VIDEOS YOU WANT'
       },
       desc: {
-        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.',
-        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.'
+        es: 'Pega links de páginas porno o carga videos directo desde tu computador. Abre varios a la vez en distintas pantallas. Puedes poner hardcore, JOI, hipno, lo que te ponga. Todo corre al mismo tiempo para que no tengas que cambiar de pestaña ni parar de mirar.',
+        en: 'Paste porn links or load videos straight from your computer. Open several at once on different screens. Hardcore, JOI, hypno, whatever gets you hard. Everything runs together so you never have to switch tabs or stop staring.'
       },
       tags: { es: [], en: [] }
     },
@@ -117,15 +117,15 @@
     // --- DIAPOSITIVA 3 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
     {
       layout: 'media-right',
-      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_3',
+      imageUrl: 'https://chumley.barstoolsports.com/union/2025/07/06/hot-girl-gif-468.7030b357.gif?crop=4%3A3&width=560&frame=1',
       badge: { es: '', en: '' },
       title: {
-        es: 'Lorem ipsum dolor sit amet',
-        en: 'Lorem ipsum dolor sit amet'
+        es: 'CARRUSELES DE FOTOS PARA MORBOSEAR',
+        en: 'PHOTO LOOPS TO GOON TO'
       },
       desc: {
-        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Excepteur sint occaecat cupidatat non proident.',
-        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Excepteur sint occaecat cupidatat non proident.'
+        es: 'Selecciona fotos porno o sube cualquier foto que tengas en tu dispositivo (culos, coños, chicas de Instagram, conocidas, lo que te ponga). Pónlas en carruseles que giran en bucle infinito. Puedes mirar el mismo set una y otra vez mientras edgeas. Perfecto para morbosear material personal o el que más te obsesiona.',
+        en: 'Select porn pics or upload any photos from your device (girls, ass, pussy, whatever gets you). Put them in carousels that loop forever. Stare at the same set over and over while you edge. Perfect for gooning to personal material or the stuff that owns you.'
       },
       tags: { es: [], en: [] }
     },
@@ -133,15 +133,15 @@
     // --- DIAPOSITIVA 4 (IMAGEN IZQUIERDA + TEXTO DERECHA) ---
     {
       layout: 'media-left',
-      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_4',
+      imageUrl: 'imagenes/Grilla 9.png',
       badge: { es: '', en: '' },
       title: {
-        es: 'Lorem ipsum dolor sit amet',
-        en: 'Lorem ipsum dolor sit amet'
+        es: 'DISEÑA TU GRILLA DE GOONING',
+        en: 'DESIGN YOUR GOONING GRID'
       },
       desc: {
-        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.',
-        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.'
+        es: 'Arma el layout que quieras. Combina videos en varias pantallas + carouseles de bodypics a los lados + captions en el medio. Tú decides qué se ve, cómo se ve y cuánto ocupa cada cosa. El setup queda fijo para que solo tengas que sentarte y empezar a edgear.',
+        en: 'Build the layout you want. Mix videos on multiple screens + bodypic carousels on the sides + captions in the middle. You decide what shows, how it looks, and how much space each thing takes. The setup stays ready so you just sit down and start edging.'
       },
       tags: { es: [], en: [] }
     },
@@ -149,15 +149,15 @@
     // --- DIAPOSITIVA 5 (TEXTO IZQUIERDA + IMAGEN DERECHA) ---
     {
       layout: 'media-right',
-      imageUrl: 'PEGA_AQUI_TU_URL_SLIDE_5',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTA-v6liYPsQZjb3eSL92wh8JZlV4513H8-5nPGtp2ltVChPcEy_gkW2W0&s=10',
       badge: { es: '', en: '' },
       title: {
-        es: 'Lorem ipsum dolor sit amet',
-        en: 'Lorem ipsum dolor sit amet'
+        es: 'CAPTIONS, TRACKING Y TUS SESIONES',
+        en: 'CAPTIONS, TRACKING & YOUR SESSIONS'
       },
       desc: {
-        es: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt.',
-        en: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt.'
+        es: 'Escribe captions personalizados que salen en bucle mientras gooneas. Registra cada edge y cada cum. Guarda el historial de tus sesiones y vuelve exactamente al mismo setup cuando quieras. Si quieres, comparte tus sesiones o layouts con la comunidad para que otros los usen y se hundan igual que tú.',
+        en: 'Write custom captions that loop while you goon. Track every edge and every cum. Save your session history and jump back into the exact same setup whenever you want. Share your sessions or layouts with the community so others can use them and sink just as deep as you.'
       },
       tags: { es: [], en: [] }
     }

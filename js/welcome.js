@@ -7,7 +7,7 @@
 const WELCOME_STORAGE_KEY = 'gooncave_welcome_seen_tab_v1';
 
 // 1) Pega aquí la URL directa del logo grande cuando la tengas lista
-const WELCOME_LOGO_URL = '';
+const WELCOME_LOGO_URL = 'imagenes/imagen_2026-12-18_020914463.png';
 
 // 2) URLs del Excel agrupadas por sus 5 columnas originales (35, 63, 64, 79, 99 = 340 únicas)
 const WELCOME_WALLPAPER_COLUMNS = [

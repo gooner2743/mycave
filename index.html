@@ -8,9 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=11">
-  <link rel="stylesheet" href="css/welcome.css?v=11">
-  <link rel="stylesheet" href="css/community.css?v=11">
+  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/welcome.css?v=12">
+  <link rel="stylesheet" href="css/community.css?v=12">
+  <link rel="stylesheet" href="css/studio.css?v=12">
   <script>
     try {
       if (sessionStorage.getItem('gooncave_welcome_seen_tab_v1') === '1') {
@@ -63,12 +64,13 @@
       <div id="rotatingMessage">...</div>
     </div>
 
-    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+    <div class="stage-actions">
+      <button class="btn compact-tools" id="moreTools" aria-expanded="false" onclick="Studio.more()">•••</button>
       <div class="lang-switch" title="Idioma / Language">
         <button class="lang-opt active" id="hdrLangEs" onclick="setLanguage('es')">ES</button>
         <button class="lang-opt" id="hdrLangEn" onclick="setLanguage('en')">EN</button>
       </div>
-      <button class="btn btn-accent" onclick="openAssistantModal('new')">
+      <button class="btn btn-accent" id="openWizard" onclick="openAssistantModal('new')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         <span data-t="btnAssistant">Asistente</span>
       </button>
@@ -123,6 +125,12 @@
 
   <!-- COMMAND TOOLBAR -->
   <div class="toolbar" id="topToolbar">
+    <div class="tool-tabs">
+      <button data-t="contentTab" onclick="Studio.tab(0)" aria-pressed="true">Contenido</button>
+      <button data-t="screensTab" onclick="Studio.tab(1)">Pantallas</button>
+      <button data-t="rhythmTab" onclick="Studio.tab(2)">Ritmo</button>
+    </div>
+    <div class="tool-set selected" id="contentTools">
     <div class="url-input-group">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       <input type="text" id="urlInput" placeholder="Pegar link de Eporner, SpankBang, PornHub, .mp4 o <iframe> y Enter..." />
@@ -150,9 +158,9 @@
     <input type="file" id="localPhotosInputRight" accept="image/*" multiple style="display:none;" onchange="handleSideLocalPhotos(event, 'right')">
     <input type="file" id="localPhotosInputModal" accept="image/*" multiple style="display:none;" onchange="handleModalLocalPhotos(event)">
 
-    <div class="divider-v"></div>
-
-    <select class="pro-select" id="layoutSelect" onchange="changeLayout()">
+    </div>
+    <div class="tool-set" id="screenTools">
+    <select aria-label="Grid" class="pro-select" id="layoutSelect" onchange="changeLayout()">
       <option value="preset-1">Grilla 1</option>
       <option value="grid-focus" data-t="optFocus">Focus Dinámico</option>
     </select>
@@ -164,15 +172,19 @@
       <span>s</span>
     </div>
 
+    </div>
+    <div class="tool-set" id="rhythmTools">
     <div class="inline-fx">
       <span>BPM</span>
       <button class="btn" id="bpmBtn" style="height:21px; padding:0 7px; font-size:11px;" onclick="toggleBpmPulse()">Off</button>
       <input type="number" class="num-mini" id="bpmInput" aria-label="BPM" value="110" min="40" max="200" onchange="updateBpmRate()">
+      <select class="pro-select tone" id="beatTone" onchange="setBeatTone(this.value)"><option data-t="toneKick" value="kick">Bombo</option><option data-t="toneWood" value="wood">Madera</option><option data-t="toneSoft" value="soft">Suave</option></select>
       <button class="hud-btn" id="beatMute" aria-pressed="false" onclick="toggleBeatMute()">🔊</button>
       <input id="beatVolume" type="range" min="0" max="100" value="35" oninput="setBeatVolume(this.value)">
     </div>
 
-    <button class="btn btn-danger btn-icon-only" onclick="clearAll()" title="Vaciar pantallas / Clear all" style="margin-left:auto;">
+    </div>
+    <button id="clearStage" class="btn btn-danger btn-icon-only" onclick="Studio.clear()" title="Vaciar pantallas / Clear all" style="margin-left:auto;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
     </button>
   </div>
@@ -222,30 +234,11 @@
       </div>
       <div class="empty-stage" id="emptyMsg">
         <div class="empty-card">
-          <h2 data-t="emptyTitle">Estación Multi-Pantalla Lista</h2>
-          <p data-t="emptySubtitle">Elige una de las 9 grillas visuales en el Asistente, combina videos y galerías laterales de bodypics con captions independientes.</p>
-          <div class="onboarding-steps">
-            <div class="step-item">
-              <div class="step-num" data-t="step1Tag">Paso 1 • Grilla</div>
-              <div class="step-title" data-t="step1Title">9 diseños exactos</div>
-              <div class="step-desc" data-t="step1Desc">4, 6 o 9 videos con 0, 1 o 2 galerías laterales y preview en laptop.</div>
-            </div>
-            <div class="step-item">
-              <div class="step-num" data-t="step2Tag">Paso 2 • Contenido</div>
-              <div class="step-title" data-t="step2Title">Links, PC y Drag & Drop</div>
-              <div class="step-desc" data-t="step2Desc">Pega enlaces, sube videos locales y arma cada galería por categoría o PC.</div>
-            </div>
-            <div class="step-item">
-              <div class="step-num" data-t="step3Tag">Paso 3 • Control</div>
-              <div class="step-title" data-t="step3Title">Focus sin vacíos</div>
-              <div class="step-desc" data-t="step3Desc">El foco mantiene fija la ventana grande y redistribuye el resto sin huecos.</div>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-            <button class="btn btn-accent" onclick="openAssistantModal('new')" data-t="btnOpenAssistant">▶ Diseñar Mi Sesión</button>
-            <button class="btn" onclick="openBodypicsModal('left')" data-t="btnBpLeft">BP Izq</button>
-            <button class="btn" onclick="openBodypicsModal('right')" data-t="btnBpRight">BP Der</button>
-            <button class="btn" onclick="toggleFxDrawer()">🎛️ FX Synth</button>
+          <h2 data-t="addFirst">Añade tu primera pantalla</h2>
+          <p data-t="dropHint">Arrastra videos aquí o elige cómo empezar.</p>
+          <div class="empty-actions">
+            <button class="btn btn-accent" onclick="Studio.input()" data-t="pasteLink">Pegar enlace</button>
+            <button class="btn" onclick="document.getElementById('localVideoInput').click()" data-t="btnLocalVideo">Archivos</button>
           </div>
         </div>
       </div>
@@ -332,6 +325,7 @@
 
   <!-- JOURNEY ASSISTANT MODAL (abierto dinámicamente por welcome.js) -->
   <div class="modal-backdrop" id="assistantModal">
+    <button type="button" class="btn" id="assistantHome" onclick="Studio.home()" data-t="backHome">← Volver a home</button>
     <div class="assistant-panel">
       <div class="assistant-header">
         <div>
@@ -345,7 +339,6 @@
             <button class="lang-opt active" id="modLangEs" onclick="setLanguage('es')">🇪🇸 Español</button>
             <button class="lang-opt" id="modLangEn" onclick="setLanguage('en')">🇺🇸 English</button>
           </div>
-          <button class="btn" id="assistantHome" onclick="returnToWelcomeHome()" data-t="backHome">← Volver a home</button>
           <button id="assistantClose" class="btn btn-icon-only" onclick="closeModal('assistantModal')">✕</button>
         </div>
       </div>
@@ -405,10 +398,12 @@
                   <span data-t="exactMinutes">Minutos personalizados:</span>
                   <input type="number" class="pro-input" id="customMinutesInput" min="1" max="600" placeholder="45" style="width:90px; padding:6px 10px;" oninput="selectCustomDuration(this.value)">
                 </div>
-                <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);">
+                <div class="wizard-beat">
                   <span data-t="pulseSetupLabel">Pulso visual BPM:</span>
                   <button class="btn" id="wizardBpmBtn" onclick="toggleBpmFromWizard()">Off</button>
                   <input class="num-mini" aria-label="BPM" id="wizardRate" type="number" min="40" max="200" value="110" onchange="this.value=normalizeBpm(this.value)">
+                  <select class="pro-select tone" id="wizardTone"><option data-t="toneKick" value="kick">Bombo</option><option data-t="toneWood" value="wood">Madera</option><option data-t="toneSoft" value="soft">Suave</option></select>
+                  <button type="button" class="btn" onclick="previewBeat()" data-t="trySound">Probar</button>
                 </div>
               </div>
             </div>
@@ -941,14 +936,15 @@
   </div>
 
   <!-- SCRIPTS EN ORDEN -->
-  <script src="js/i18n.js?v=11"></script>
-  <script src="js/audio-fx.js?v=11"></script>
-  <script src="js/bodypics.js?v=11"></script>
-  <script src="js/video-grid.js?v=11"></script>
-  <script src="js/session.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
-  <script src="js/community-api.js?v=11"></script>
-  <script src="js/community.js?v=11"></script>
-  <script src="js/welcome.js?v=11"></script>
+  <script src="js/i18n.js?v=12"></script>
+  <script src="js/audio-fx.js?v=12"></script>
+  <script src="js/bodypics.js?v=12"></script>
+  <script src="js/video-grid.js?v=12"></script>
+  <script src="js/session.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
+  <script src="js/community-api.js?v=12"></script>
+  <script src="js/community.js?v=12"></script>
+  <script src="js/studio.js?v=12"></script>
+  <script src="js/welcome.js?v=12"></script>
 </body>
 </html>

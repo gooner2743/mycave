@@ -284,6 +284,7 @@ function showToast(message) {
 }
 
 function closeModal(id) {
+  if (id === 'assistantModal') stopPreview();
   const el = document.getElementById(id);
   if (el) el.classList.remove('open');
 }
@@ -417,6 +418,7 @@ function applyLanguage() {
   if (typeof renderSavedSessions === 'function') renderSavedSessions();
   if (typeof renderHistory === 'function') renderHistory();
   if (typeof refreshScreenCount === 'function') refreshScreenCount();
+  Studio.translate();
   window.Community?.translate();
 }
 
@@ -435,6 +437,8 @@ function openAssistantModal(tab = 'new') {
   switchAssistantTab(tab);
   document.getElementById('assistantModal')?.classList.add('open');
   if (tab === 'new') Community.start();
+  document.getElementById('assistantHome').focus({preventScroll:true});
+  Studio.closeMenus();
 }
 
 function switchAssistantTab(tab) {
@@ -568,6 +572,7 @@ function selectDuration(minutes) {
   document.querySelectorAll('.dur-card').forEach(card => {
     const cm = parseInt(card.getAttribute('data-min'), 10);
     card.classList.toggle('active', cm === wizardDurationMin);
+    card.setAttribute('aria-pressed', String(cm === wizardDurationMin));
   });
 
   const customInput = document.getElementById('customMinutesInput');
@@ -587,6 +592,7 @@ function selectCustomDuration(val) {
   document.querySelectorAll('.dur-card').forEach(card => {
     const cm = parseInt(card.getAttribute('data-min'), 10);
     card.classList.toggle('active', cm === wizardDurationMin);
+    card.setAttribute('aria-pressed', String(cm === wizardDurationMin));
   });
   const lbl = document.getElementById('selectedDurationLabel');
   if (lbl) lbl.innerText = `${wizardDurationMin} min`;
@@ -626,7 +632,9 @@ function renderWireframeGridList() {
   const isEn = currentLang === 'en';
 
   GRID_PRESETS.forEach(preset => {
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.setAttribute('aria-pressed', String(wizardGridPreset === preset.num));
     card.className = 'wf-card' + (wizardGridPreset === preset.num ? ' active' : '');
     card.dataset.preset = String(preset.num);
 
@@ -692,8 +700,11 @@ function renderWireframeGridList() {
 
 function selectWizardGrid(presetNum) {
   wizardGridPreset = Math.max(1, Math.min(9, parseInt(presetNum, 10) || 1));
+  const preset = getGridPreset(wizardGridPreset);
+  if (preset.hasLeft || preset.hasRight) fetchBodypicsFromSheet(false);
   document.querySelectorAll('#wireframeGridList .wf-card').forEach(el => {
     el.classList.toggle('active', Number(el.dataset.preset) === wizardGridPreset);
+    el.setAttribute('aria-pressed', String(Number(el.dataset.preset) === wizardGridPreset));
   });
   updateSelectedGridLabel();
   updateLaptopPreview(wizardGridPreset);
@@ -766,7 +777,7 @@ function syncStep3ForSelectedGrid() {
   if (bpRight) bpRight.style.display = p.hasRight ? 'flex' : 'none';
 
   if (p.hasLeft || p.hasRight) {
-    if (typeof fetchBodypicsFromSheet === 'function') fetchBodypicsFromSheet(false);
+    // Reuse the categories requested when selecting the grid.
     if (typeof renderWizardCategoryChips === 'function') {
       if (p.hasLeft) renderWizardCategoryChips('left');
       if (p.hasRight) renderWizardCategoryChips('right');
@@ -1044,6 +1055,8 @@ function setLaunchBusy(busy) {
 function revealSession() {
   document.body.classList.add('session-ready');
   closeModal('assistantModal');
+  refreshScreenCount();
+  applyCurrentLayout();
   restartBeat();
 }
 
@@ -1098,6 +1111,7 @@ async function launchNewSession() {
 
     // 6. BPM y Auto-Focus
     const bpmVal = normalizeBpm(document.getElementById('wizardRate').value);
+    setBeatTone(document.getElementById('wizardTone').value);
     setBpmState(wizardBpmActive, bpmVal);
 
     const afSec = Math.max(4, Math.min(120, parseInt(document.getElementById('autoFocusSec')?.value || 15, 10) || 15));
@@ -1245,7 +1259,7 @@ function startCaptionRotator(zone) {
 
   const ms = Math.max(1, Math.min(60, parseInt(captionsState[zone].speedSec, 10) || 5)) * 1000;
   captionTimers[zone] = setInterval(() => {
-    if (!panicActive) renderCaptionStep(zone);
+    if (!panicActive && !document.hidden && document.body.classList.contains("session-ready")) renderCaptionStep(zone);
   }, ms);
 }
 
@@ -1369,6 +1383,7 @@ function toggleBrowserFullscreen() {
 
 function togglePanic() {
   panicActive = !panicActive;
+  Studio.closeMenus();
   if (panicActive) stopBeat();
   else if (!isLaunchingSession) restartBeat();
   const screen = document.getElementById('panicScreen');
@@ -1451,6 +1466,14 @@ function setupGlobalEvents() {
     });
   });
 
+  document.querySelectorAll('.dur-card').forEach(card => {
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
+    });
+  });
+
   // Atajos de teclado
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1459,6 +1482,7 @@ function setupGlobalEvents() {
       return;
     }
     if (!document.body.classList.contains('session-ready') || panicActive || isTypingElement(document.activeElement)) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'h' || e.key === 'H') {
@@ -1516,7 +1540,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof updateSessionTabCounts === 'function') updateSessionTabCounts();
   if (typeof renderSavedSessions === 'function') renderSavedSessions();
   if (typeof renderHistory === 'function') renderHistory();
-  if (typeof fetchBodypicsFromSheet === 'function') fetchBodypicsFromSheet(false);
   if (typeof updateSessionBarUI === 'function') updateSessionBarUI();
 
   updateCompanionUI();

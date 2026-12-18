@@ -199,7 +199,7 @@ function applyLoadedCategories(categories) {
 
 function getSheetUrlsForCategory(catName) {
   if (!catName || catName === 'ALL') return Object.values(sheetCategories).flat();
-  return sheetCategories[catName] || [];
+  return Array.isArray(sheetCategories[catName]) ? sheetCategories[catName] : [];
 }
 
 function isUrlInUse(url) {
@@ -249,7 +249,13 @@ function updateBoutinelaCacheUI() {
 }
 
 // --- CARGA DESDE GOOGLE SHEETS ---
-async function fetchBodypicsFromSheet(forceRefresh = false) {
+let sheetPending;
+function fetchBodypicsFromSheet(forceRefresh = false) {
+  if (!sheetPending) sheetPending = readSheet(forceRefresh).finally(() => { sheetPending = null; });
+  return sheetPending;
+}
+
+async function readSheet(forceRefresh) {
   applyBodypicsModalLanguage();
   const statusEl = document.getElementById('sheetDbStatus');
 
@@ -682,6 +688,7 @@ async function applyWizardBodypicsToLive(hasLeft, hasRight) {
       closeBodypicSidebar(side);
       return;
     }
+    closeBodypicSidebar(side);
     const w = wizardBpState[side];
     if (w.mode === 'sheet') {
       if (Object.keys(sheetCategories).length === 0) await fetchBodypicsFromSheet(false);
@@ -745,6 +752,7 @@ function openBodypicSidebar(side) {
 function toggleMinimizeSidebar(side) {
   const sb = document.getElementById(`bodypicSidebar${bpSideCap(side)}`);
   if (sb) sb.classList.toggle('minimized');
+  startCarouselTimer(side);
 }
 
 function closeBodypicSidebar(side) {
@@ -764,6 +772,7 @@ function closeBodypicSidebar(side) {
 }
 
 function resetCarouselDisplay(side) {
+  galleryState[side].pendingImage = null;
   const cap = bpSideCap(side);
   const mainImg = document.getElementById(`carouselMainImg${cap}`);
   const bgImg = document.getElementById(`carouselBgBlur${cap}`);
@@ -788,8 +797,11 @@ function renderCurrentCarouselPhoto(side, direction = 1) {
   const badge = document.getElementById(`carouselCounterBadge${cap}`);
 
   const preloader = new Image();
+  preloader.decoding = 'async';
+  st.pendingImage = preloader;
   preloader.onload = () => {
-    if (st.photos[st.index] !== url) return;
+    if (st.pendingImage !== preloader || st.photos[st.index] !== url) return;
+    st.pendingImage = null;
     if (mainImg) { mainImg.src = url; mainImg.style.opacity = '1'; }
     if (bgImg) { bgImg.src = url; bgImg.style.opacity = '1'; }
     const label = st.mode === 'sheet'
@@ -798,9 +810,12 @@ function renderCurrentCarouselPhoto(side, direction = 1) {
     if (badge) badge.innerText = `${st.index + 1}/${st.photos.length} • ${label}`;
   };
   preloader.onerror = () => {
+    if (st.pendingImage !== preloader) return;
+    st.pendingImage = null;
     const badIdx = st.photos.indexOf(url);
     if (badIdx === -1) return;
     st.photos.splice(badIdx, 1);
+    if (st.photos.length < 2) startCarouselTimer(side);
     safeRevokeObjectUrl(url);
     if (st.photos.length === 0) {
       resetCarouselDisplay(side);
@@ -846,9 +861,10 @@ function startCarouselTimer(side) {
   const st = galleryState[side];
   clearInterval(st.timer);
   st.timer = null;
-  if (!st.playing || st.photos.length < 2) return;
+  if (!st.playing || st.photos.length < 2 || document.hidden ||
+      document.getElementById('bodypicSidebar'+bpSideCap(side))?.classList.contains('minimized')) return;
   st.timer = setInterval(() => {
-    if (typeof panicActive === 'undefined' || !panicActive) {
+    if (!panicActive && !isLaunchingSession) {
       st.index = (st.index + 1) % st.photos.length;
       renderCurrentCarouselPhoto(side, 1);
     }
@@ -899,3 +915,7 @@ function getWizardBodypicPresetConfig(side, gridIncludesSide) {
     category: w.category || 'ALL'
   };
 }
+
+document.addEventListener('visibilitychange', () => {
+  for (const side of ['left', 'right']) startCarouselTimer(side);
+});

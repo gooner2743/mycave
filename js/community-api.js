@@ -76,6 +76,7 @@ window.CommunityAPI = (() => {
       title:data.title.trim(), author:data.author.trim(), description:data.description.trim(),
       durationMin:data.durationMin, gridPreset:data.gridPreset, autoFocus:data.autoFocus,
       autoFocusSec:data.autoFocusSec, bpmActive:data.bpmActive, bpmValue:data.bpmValue,
+      beatTone:['wood','soft'].includes(data.beatTone) ? data.beatTone : 'kick',
       urls:data.urls.map(publicUrl), galleries, captions
     };
   }

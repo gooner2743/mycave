@@ -375,16 +375,94 @@ let beatMuted = false;
 let beatBus = null;
 let beatTimer = null;
 
+// Synthesize one short, reusable percussion sample per timbre. The pitch
+// envelope is integrated so that changing frequency introduces no clicks.
+const beatSamples = new Map();
+let previewBus = null;
+
+function getBeatSample(ctx, tone) {
+  const key = tone + ':' + ctx.sampleRate;
+  if (beatSamples.has(key)) return beatSamples.get(key);
+  const wood = tone === 'wood';
+  const soft = tone === 'soft';
+  const duration = wood ? .14 : soft ? .26 : .28;
+  const sample = ctx.createBuffer(1, Math.ceil(duration * ctx.sampleRate), ctx.sampleRate);
+  const data = sample.getChannelData(0);
+  const tau = 2 * Math.PI;
+  let seed = 81;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / ctx.sampleRate;
+    seed = (seed * 16807) % 2147483647;
+    const noise = seed / 1073741824 - 1;
+    const attack = 1 - Math.exp(-t / (soft ? .004 : .0009));
+    const release = Math.min(1, (duration - t) / .012);
+    let value;
+    if (wood) {
+      value = .65 * Math.sin(tau * 510 * t) * Math.exp(-t * 36)
+        + .28 * Math.sin(tau * 825 * t) * Math.exp(-t * 60)
+        + .17 * noise * Math.exp(-t * 160);
+    } else if (soft) {
+      value = (.69 * Math.sin(tau * 196 * t) + .18 * Math.sin(tau * 392 * t)) * Math.exp(-t * 19);
+    } else {
+      const phase = tau * (68 * t + 2.4 * (1 - Math.exp(-t / .016)));
+      const body = Math.sin(phase) + .36 * Math.sin(phase * 2) + .17 * Math.sin(phase * 3);
+      value = .86 * Math.tanh(body * 1.55) * Math.exp(-t * 16)
+        + .14 * noise * Math.exp(-t * 215);
+    }
+    data[i] = value * attack * release;
+  }
+  beatSamples.set(key, sample);
+  return sample;
+}
+
+function playBeat(bus, tone, time) {
+  const source = audioCtx.createBufferSource();
+  source.buffer = getBeatSample(audioCtx, tone);
+  source.connect(bus);
+  source.start(time);
+}
+
+function setBeatTone(value) {
+  const tone = ['wood','soft'].includes(value) ? value : 'kick';
+  document.getElementById('beatTone').value = tone;
+  document.getElementById('wizardTone').value = tone;
+  scheduleAutosave();
+}
+
+function stopPreview() {
+  previewBus?.disconnect();
+  previewBus = null;
+}
+
+function previewBeat() {
+  stopPreview();
+  if (panicActive || globalAudioMuted || beatMuted || !beatSettings().beatVolume) {
+    showToast(appT('soundMuted'));
+    return;
+  }
+  prepareBeatAudio();
+  if (!audioCtx) return;
+  const bus = audioCtx.createGain();
+  previewBus = bus;
+  bus.gain.value = beatSettings().beatVolume / 100;
+  bus.connect(audioCtx.destination);
+  const step = 60 / normalizeBpm(document.getElementById('wizardRate').value);
+  const start = audioCtx.currentTime + .02;
+  for (let i=0; i<3; i++) playBeat(bus, document.getElementById('wizardTone').value, start + i*step);
+  setTimeout(() => { if (previewBus === bus) stopPreview(); }, 350 + step*2000);
+}
+
 function prepareBeatAudio() {
   try { initAudioContext(); }
   catch (error) { console.warn('Web Audio no disponible', error); }
 }
 
 function beatSettings() {
-  return { beatVolume: Number(document.getElementById('beatVolume').value), beatMuted };
+  return { beatTone: document.getElementById('beatTone').value, beatVolume: Number(document.getElementById('beatVolume').value), beatMuted };
 }
 
 function syncBeatOutput() {
+  stopPreview();
   const { beatVolume } = beatSettings();
   const button = document.getElementById('beatMute');
   button.textContent = beatMuted || !beatVolume ? '🔇' : '🔊';
@@ -411,6 +489,7 @@ function setBeatVolume(value) {
 }
 
 function stopBeat() {
+  stopPreview();
   clearInterval(beatTimer);
   beatTimer = null;
   beatBus?.disconnect();
@@ -434,21 +513,12 @@ function restartBeat() {
     // Saltar pulsos vencidos al regresar de una pestaña suspendida.
     if (next < now) next += Math.ceil((now - next) / period) * period;
     if (next > now + 0.12) return;
-    const oscillator = audioCtx.createOscillator();
-    const envelope = audioCtx.createGain();
-    oscillator.frequency.setValueAtTime(840, next);
-    oscillator.frequency.exponentialRampToValueAtTime(420, next + 0.04);
-    envelope.gain.setValueAtTime(0, next);
-    envelope.gain.linearRampToValueAtTime(0.52, next + 0.002);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, next + 0.065);
-    oscillator.connect(envelope).connect(beatBus);
-    oscillator.start(next);
-    oscillator.stop(next + 0.07);
+    playBeat(beatBus, document.getElementById('beatTone').value, next);
     next += period;
     const pulse = document.getElementById('pulseVignette').getAnimations()
       .find(animation => animation.animationName === 'bpmFourEdges');
     if (pulse) pulse.currentTime = (now - origin) * 1000;
   }
   schedule();
-  beatTimer = setInterval(schedule, 25);
+  beatTimer = setInterval(schedule, 45);
 }

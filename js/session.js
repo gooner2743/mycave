@@ -411,10 +411,8 @@ function refreshResumeLastButton() {
 }
 
 async function applyPresetBodypicSide(side, cfg) {
-  if (!cfg || !cfg.active) {
-    if (typeof closeBodypicSidebar === 'function') closeBodypicSidebar(side);
-    return;
-  }
+  closeBodypicSidebar(side);
+  if (!cfg?.active) return;
   if (cfg.mode === 'sheet' && typeof fetchBodypicsFromSheet === 'function' && typeof triggerSheetCategoryOnSide === 'function') {
     let ok = false;
     try {
@@ -476,6 +474,7 @@ async function applySessionPresetData(data) {
     }
 
     // 6. BPM y Auto-Focus / Focus manual
+    setBeatTone(data.beatTone);
     beatMuted = data.beatMuted === true;
     setBeatVolume(Number.isFinite(data.beatVolume) ? data.beatVolume : 35);
     const bpmInputEl = document.getElementById('bpmInput');

@@ -1,0 +1,167 @@
+/* Navigation and controls for the active workspace */
+body { height:100dvh }
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {outline:2px solid #ff90ca;outline-offset:2px}
+#assistantModal {padding:54px 14px 12px}
+#assistantHome {position:absolute;top:10px;left:max(14px, (100vw - 1220px) / 2);font-size:13px;height:35px;border-radius:24px;padding:0 15px;background:#1a1320;border-color:#663151}
+#assistantHome:hover {background:#44132c}
+#assistantModal .assistant-panel {max-height:calc(100dvh - 70px)}
+#assistantModal .assistant-header {flex-shrink:0}
+.wizard-beat,.stage-actions,.tool-set,.empty-actions {display:flex;gap:6px;align-items:center}
+.wizard-beat,.empty-actions {flex-wrap:wrap;justify-content:center}
+.wizard-beat {font-size:12px;color:var(--text-secondary)}
+.stage-actions {flex-shrink:0}
+.tool-tabs,.compact-tools {display:none}
+#contentTools {flex:1;min-width:0}
+#contentTools .url-input-group {min-width:0}
+#urlInput {min-width:0;font-family:inherit}
+#topToolbar {gap:10px;padding:9px 12px;background:#101017;flex-wrap:nowrap;max-height:none}
+#topToolbar .btn,.inline-fx,.pro-select {border-radius:9px}
+#topToolbar .inline-fx {height:34px;background:#0c0b11;padding:0 5px;gap:5px}
+#topToolbar .inline-fx .btn,#beatMute {height:25px!important;min-width:32px}
+#topToolbar .num-mini {width:47px;height:24px;padding:0 2px}
+#topToolbar :is(.tone,#layoutSelect) {padding:0 5px;font-size:12px}
+#beatTone {height:24px;background:#1c1822}
+#beatVolume {width:52px}
+#clearStage:disabled {opacity:.4;cursor:default}
+#beatMute {font-size:12px}
+#grid {background:#08080e;gap:5px;padding:5px}
+#emptyMsg {padding:12px;justify-content:safe center}
+.empty-card {max-width:450px;box-shadow:0 10px 40px #0006;background:#12111c;padding:22px}
+.empty-card h2 {text-transform:none;letter-spacing:-.04em;font-size:clamp(18px,2vw,26px)}
+#grid .video-card {border-radius:11px;border:1px solid #302c39;background:#0e0e14}
+#grid .video-card:hover {border-color:#9d7892}
+#grid .video-card.focused {border-color:#ff338f;box-shadow:0 0 0 1px #fc2479}
+#grid .video-card.fit-media video {object-fit:contain}
+.screen-toggle,.screen-shortcuts {position:absolute;top:8px;z-index:16;background:#090913db;border:1px solid #ffffff30;border-radius:10px;box-shadow:0 3px 12px #0003}
+.screen-toggle {left:8px;height:33px;min-width:54px;color:white;cursor:pointer;font:700 12px var(--font-mono);letter-spacing:1px}
+.screen-toggle[aria-expanded=true],.screen-toggle:hover,.focused .screen-toggle {background:#c31068}
+.screen-shortcuts {right:8px;display:flex;align-items:center;opacity:0;pointer-events:none;transition:opacity .15s}
+.video-card:is(:hover,:focus-within) .screen-shortcuts {opacity:1;pointer-events:auto}
+.screen-action {background:none;color:white;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;width:33px;height:32px;border:0;border-radius:9px;font:600 13px var(--font-sans)}
+.screen-action svg {width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.screen-action:is(:hover,[aria-pressed=true]) {background:#ff24803d;color:#ff99cd}
+#screenMenu {position:fixed;z-index:95;overflow:auto;max-height:calc(100dvh - 12px);width:206px;background:#15141e;border:1px solid #484150;border-radius:16px;padding:6px;box-shadow:0 12px 42px #000b}
+#screenMenu .screen-action {width:100%;height:40px;justify-content:flex-start;padding-left:12px}
+#screenMenu .remove-screen {border-top:1px solid #fff2;color:#ff879f;border-radius:0 0 9px 9px}
+.retry-video {position:absolute;max-width:92%;white-space:normal;height:auto;padding:8px;top:45%;background:#231827}
+.video-card.fullscreen-card {background:black!important}
+#grid .video-card.fullscreen-card {border-radius:0}
+#fxFloatingPanel {max-width:calc(100vw - 20px);max-height:75dvh;overflow:auto}
+@media (max-width:1280px) {
+  .ticker-bar {display:none}
+  .brand-title,.user-pill {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #sessionBar>div:last-child {display:none!important}
+  .tool-tabs {display:flex;gap:3px;background:#08080f;padding:3px;border-radius:10px}
+  .tool-tabs button {border:0;background:transparent;color:#bfbacb;font:650 12px var(--font-sans);cursor:pointer;padding:0 11px;height:31px;border-radius:8px}
+  .tool-tabs button[aria-pressed=true] {background:#462036;color:#ffb6dc}
+  .tool-set:not(.selected) {display:none}
+  .tool-set.selected {flex:1}
+  .stage-actions {gap:4px}
+}
+@media (max-width:1010px) {
+  #topHeader {padding:0 10px;gap:6px;position:relative}
+  #topHeader .brand-title {font-size:13px;letter-spacing:1px;max-width:27vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-pill,.stage-actions > :not(#openWizard,#globalMuteBtn,.btn-danger,#moreTools) {display:none}
+  .compact-tools {display:inline-flex}
+  #topHeader.more-open .stage-actions {position:absolute;inset:0 0 auto;background:#17131f;flex-wrap:wrap;padding:8px;gap:8px;justify-content:center;box-shadow:0 10px 24px #000a}
+  #topHeader.more-open .stage-actions > * {display:flex}
+  #sessionBar {padding:6px;gap:5px;flex-wrap:wrap;height:auto;justify-content:center}
+  .timer-hud-pill,.tracker-actions {gap:5px}
+  #sessionBar .btn {padding:0 8px;font-size:11px}
+  #topToolbar {flex-wrap:wrap;gap:5px;padding:5px 9px}
+  .tool-tabs {flex:1}
+  .tool-tabs button {flex:1}
+  .tool-set.selected,#contentTools.selected {order:3;flex-basis:100%;justify-content:center}
+  #clearStage {order:2}
+  #grid:not(:has(.fullscreen-card)) .screen-shortcuts {display:none}
+  #grid:has(.fullscreen-card) .screen-shortcuts {opacity:1;pointer-events:auto}
+}
+@media (max-width:760px) {
+  #assistantModal {padding:51px 6px 6px}
+  #assistantModal .assistant-panel {max-height:calc(100dvh - 58px)}
+  #assistantHome {top:8px;left:10px}
+  #assistantModal .assistant-header {padding:9px 12px}
+  #assistantModal .greeting-sub {display:none}
+  #assistantModal .assistant-header>div:last-child {width:auto}
+  #assistantModal .greeting-title {font-size:15px;overflow-wrap:anywhere}
+  #assistantModal .assistant-header .lang-opt {min-height:30px}
+  .assistant-panel .tab-bar {flex-wrap:nowrap;gap:7px;justify-content:space-around}
+  .assistant-panel .tab-btn {font-size:10px}
+  .assistant-footer {justify-content:center}
+  .wizard-beat {justify-content:flex-start}
+  #topHeader {height:46px}
+  .logo-slot {width:28px}
+  .brand-cluster {gap:5px}
+  #topHeader .btn {padding:0 7px;height:33px;font-size:11px}
+  #contentTools {flex-wrap:wrap;gap:4px}
+  #contentTools .url-input-group {flex:1 0 calc(100% - 94px)}
+  #contentTools .url-input-group + button {flex:0 0 86px}
+  #contentTools .btn {flex:1;font-size:11px;padding:0 5px}
+  #topToolbar {overflow:auto;max-height:36dvh}
+  #topToolbar :is(.inline-fx,.tool-set) {flex-wrap:wrap;height:auto}
+  #topToolbar .inline-fx {min-height:34px;justify-content:center;padding:4px}
+  #workspaceRow {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+  #workspaceRow #grid {grid-column:1/-1;grid-row:1;min-height:0}
+  #workspaceRow .bodypic-sidebar.active {grid-row:2;min-width:0!important;width:100%!important;max-width:none!important;height:clamp(115px,22dvh,220px)}
+  #workspaceRow:not(.dual-bp) .bodypic-sidebar.active {grid-column:1/-1}
+  #workspaceRow .bodypic-sidebar.minimized {height:36px}
+  .sidebar-min-strip {flex-direction:row;width:100%;padding:5px}
+  .vertical-label {writing-mode:horizontal-tb;transform:none}
+  .carousel-hud-top,.carousel-hud-bottom {padding:4px;flex-wrap:wrap;gap:3px}
+  .carousel-badge {display:none}
+  .carousel-hud-top>div {width:100%;justify-content:space-between}
+  .carousel-hud-bottom .hud-btn,.carousel-hud-top .hud-btn {padding:0 5px}
+  .carousel-arrow {height:31px}
+  .screen-toggle {top:4px;left:4px;min-width:46px;font-size:11px}
+  #sessionBar {padding:7px 4px 5px;gap:4px}
+  #sessionBar .timer-hud-pill {padding:3px 6px}
+  .tracker-actions {width:100%;justify-content:center}
+  .timer-digits {font-size:12px}
+  #sessionBar .btn {padding:0 7px}
+  .empty-card {padding:14px}
+  #centerOverlayText {font-size:clamp(16px,5vw,30px);overflow-wrap:anywhere}
+}
+@media (max-width:380px) {
+  #topHeader .logo-slot,#screenCountBadge,.pct-pill {display:none}
+  .tool-tabs button {font-size:11px;padding:0 5px}
+  .tracker-actions {gap:3px}
+  #sessionBar .btn {padding:0 4px;font-size:10px}
+}
+@media(max-height:540px) {
+  #topToolbar {max-height:26dvh;overflow:auto}
+  #sessionBar {flex-wrap:nowrap;justify-content:flex-start}
+  .assistant-panel .companion-stage {display:none}
+  #workspaceRow:has(.bodypic-sidebar.active) {display:flex}
+  #workspaceRow .bodypic-sidebar.active:not(.minimized), #workspaceRow.dual-bp .bodypic-sidebar.active:not(.minimized) {height:100%;max-width:22vw!important;min-width:0;width:22vw!important}
+  #workspaceRow .bodypic-sidebar.minimized {height:100%;max-width:34px!important}
+  .sidebar-min-strip {flex-direction:column;height:100%}
+  .vertical-label {writing-mode:vertical-rl}
+}
+@media(prefers-reduced-motion:reduce) {
+  .screen-shortcuts,.video-card {transition:none}
+  #sessionProgressFill {animation:none}
+}
+
+@media (min-width:1011px) and (max-width:1280px) {
+  #contentTools .btn {padding:0 7px}
+  .user-pill {display:none}
+}
+@media(max-width:480px) {
+  .tab-bar .tab-btn:nth-child(2) {display:none}
+  .assistant-panel .tab-btn {font-size:11px;min-height:38px}
+  .assistant-panel .tab-btn:first-child {color:#ff9ccc}
+}
+button.wf-card {font:inherit;text-align:left;color:inherit}
+.dur-card:focus-visible {outline:2px solid #ff90ca}
+.video-card {container-type:inline-size}
+@container (max-width:190px) { .screen-shortcuts {display:none} }
+.bodypic-sidebar:not(:has(.carousel-main-img[src]:not([src='']))) :is(.carousel-arrow,.carousel-overlay-box) {display:none!important}
+.bodypic-sidebar:not(.minimized):not(:has(.carousel-main-img[src]:not([src='']))) .carousel-hud-bottom {top:50%;bottom:auto;transform:translateY(-50%);background:none;justify-content:center}
+.bodypic-sidebar:not(:has(.carousel-main-img[src]:not([src='']))) .carousel-hud-bottom > div:first-child {display:none}
+.screen-toggle:focus-visible {outline-offset:1px}
+@media(max-width:760px) {
+ .assistant-footer {position:sticky;bottom:0;z-index:3;padding:7px;gap:4px}
+ .assistant-footer .btn {font-size:11px!important;padding:0 7px!important}
+ .assistant-footer >div {flex-wrap:wrap;justify-content:center}
+ .assistant-panel .wf-card {min-width:0}
+}

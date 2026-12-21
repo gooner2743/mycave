@@ -255,7 +255,13 @@ function finishAndSaveSession() {
 
   renderHistory();
   updateSessionTabCounts();
+  const shareData = {
+    seconds:entry.elapsedSec, screens:screensCount,
+    mode:document.getElementById('wizardSprint').checked ? 'beta' : 'classic',
+    bpm:document.body.classList.contains('bpm-active') ? normalizeBpm(document.getElementById('bpmInput').value) : null
+  };
   endPlayback();
+  Community.offer(shareData);
   openCelebrationModal(entry);
 }
 
@@ -303,7 +309,7 @@ function openCelebrationModal(entry) {
   document.getElementById('welcomeScreen').inert = true;
   document.getElementById('sessionCompleteModal').classList.add('open');
   document.getElementById('summaryHome').focus({preventScroll:true});
-  summaryTimer = setTimeout(() => dismissSummary(), 5000);
+  summaryTimer = setTimeout(() => dismissSummary(), 12000);
 }
 
 // --- PRESETS Y SESIONES GUARDADAS ---

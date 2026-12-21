@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css?v=15">
-  <link rel="stylesheet" href="css/welcome.css?v=14">
-  <link rel="stylesheet" href="css/community.css?v=13">
+  <link rel="stylesheet" href="css/welcome.css?v=21">
+  <link rel="stylesheet" href="css/community.css?v=21">
   <link rel="stylesheet" href="css/studio.css?v=13">
   <link rel="stylesheet" href="css/clock.css?v=13">
   <script>
@@ -712,7 +712,8 @@
             <div class="receipt-title" data-t="receiptTitle">✔ Información guardada en Historial & Stats:</div>
             <div id="celebReceiptDetails"></div>
           </div>
-          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+          <div id="sessionSharing"></div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:4px;">
             <button class="btn" onclick="dismissSummary(true)" data-t="btnViewHistory">Ver Historial</button>
             <button class="btn btn-accent" id="summaryHome" onclick="dismissSummary()" data-t="backHome">← Volver a home</button>
           </div>
@@ -877,6 +878,7 @@
         <div class="gc-home-actions">
           <button type="button" id="welcomeAboutBtn" class="gc-cta-secondary" onclick="openWelcomeSlides()">¿DE QUÉ SE TRATA?</button>
           <button type="button" id="welcomeStartBtn" class="gc-cta-primary" onclick="enterAppFromWelcome()">INICIAR SESIÓN DE GOONING</button>
+          <button type="button" id="welcomeCommunityBtn" class="gc-cta-secondary" onclick="enterAppFromWelcome('community')">COMUNIDAD</button>
         </div>
       </div>
 
@@ -958,12 +960,12 @@
   <script src="js/audio-fx.js?v=13"></script>
   <script src="js/bodypics.js?v=13"></script>
   <script src="js/video-grid.js?v=15"></script>
-  <script src="js/session.js?v=15"></script>
+  <script src="js/session.js?v=21"></script>
   <script src="js/clock.js?v=13"></script>
   <script src="js/app.js?v=15"></script>
-  <script src="js/community-api.js?v=13"></script>
-  <script src="js/community.js?v=13"></script>
+  <script src="js/community-api.js?v=21"></script>
+  <script src="js/community.js?v=21"></script>
   <script src="js/studio.js?v=13"></script>
-  <script src="js/welcome.js?v=15"></script>
+  <script src="js/welcome.js?v=21"></script>
 </body>
 </html>

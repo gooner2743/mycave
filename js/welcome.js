@@ -51,8 +51,8 @@
       en: "Full your brain with porn and jerk off with anypicture that u want. Yes, even IRL pics. All keep inside your device, it's safe."
     },
     visitorLabel: {
-      es: "usuarios están utilizando esta app diariamente",
-      en: "users are using this app every day"
+      es: "navegadores registrados",
+      en: "browsers counted"
     },
     btnBack: {
       es: "← Inicio",
@@ -950,6 +950,7 @@
     };
 
     setText('welcomeSubtitle', WELCOME_COPY.subtitle);
+    setText('welcomeCommunityBtn', {es:'COMUNIDAD',en:'COMMUNITY'});
     setText('welcomeStartBtn', WELCOME_COPY.btnStart);
     setText('welcomeAboutBtn', WELCOME_COPY.btnAbout);
     setText('welcomeAgeNotice', WELCOME_COPY.ageNotice);
@@ -1108,7 +1109,8 @@
       if (typeof window.onEnterAppFromWelcome === 'function') {
         window.onEnterAppFromWelcome();
       } else if (typeof window.openAssistantModal === 'function') {
-        window.openAssistantModal(tab);
+        window.openAssistantModal(tab === 'community' ? 'new' : tab);
+        if(tab === 'community') Community.library();
       } else {
         document.getElementById('assistantModal')?.classList.add('open');
       }

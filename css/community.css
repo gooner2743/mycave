@@ -48,3 +48,12 @@
   .assistant-panel .tab-btn {padding:6px 2px}
   .session-row {flex-direction:column;align-items:stretch}
 }
+
+.cv-nav {padding-bottom:12px;border-bottom:1px solid #ffffff20}
+.cv-nav .btn {flex:1;min-height:42px}
+#sessionSharing:not(:empty) {display:grid;gap:8px;padding:12px;background:#0c09157a;border:1px solid #ff80c435;border-radius:12px}
+#sessionSharing input {display:block;width:100%;margin-top:5px}
+#sessionSharing p {margin:0}
+#sessionSharing .btn,.cv-nav .btn {white-space:normal}
+#communityView button:disabled,#sessionSharing button:disabled {opacity:.5;cursor:wait}
+@media(max-width:600px){.gc-home-actions {gap:9px}.gc-home-actions button {min-height:44px}.cv-nav{gap:5px}.cv-nav .btn{padding:8px;font-size:12px}}

@@ -104,8 +104,137 @@ window.Community = (() => {
     return box;
   }
 
+  const failure=()=>t('No se pudo confirmar. Revisa Comunidad antes de reintentar.','Could not confirm. Check Community before retrying.');
+  function moderation(table,key,refresh) {
+    const mine=api.token(key);
+    const b=button(mine?t('Eliminar','Delete'):t('Reportar','Report'),async()=>{
+      if(!confirm(mine?t('¿Eliminar tu publicación?','Delete your post?'):t('¿Enviar a revisión?','Report for review?'))) return;
+      b.disabled=true;
+      try {
+        if(mine){await api.remove(table,key);refresh()}
+        else {await api.report(table,key,'other');b.textContent=t('Reportado','Reported')}
+      }catch {b.disabled=false;alert(failure())}
+    });
+    return b;
+  }
+  function tabs(active) {
+    const bar=make('nav','cv-actions cv-nav');
+    ['Playlists',t('Actividad','Activity'),t('Estadísticas','Stats')].forEach((label,i)=>{
+      const b=button(label,()=>i?activity(i):library(),i===active?'btn btn-accent':'btn');
+      if(i===active)b.setAttribute('aria-current','page');
+      bar.append(b);
+    });
+    view.append(bar);
+  }
+  function describe(d){
+    return [formatSessionTime(d.seconds),d.screens+t(' pantallas',' screens'),d.mode==='beta'?'Beta Prejac':'Classic',
+      d.bpm?d.bpm+t(' BPM al terminar',' final BPM'):t('Pulso apagado','Pulse off')].join(' · ');
+  }
+  function offer(data){
+    const box=id('sessionSharing');
+    box.replaceChildren();
+    if(!data.screens||!data.seconds||data.seconds>86400||data.screens>9)return;
+    const open=button(t('¿Compartir esta sesión?','Share this session?'),()=>{
+      clearTimeout(summaryTimer);
+      const alias=make('input','pro-input');
+      alias.maxLength=32;
+      alias.value=t('Anónimo','Anonymous');
+      const label=make('label','',t('Alias público','Public alias'));
+      label.append(alias);
+      const note=make('div','cv-note');
+      note.setAttribute('role','status');
+      const submit=button(t('Publicar en Comunidad','Publish to Community'),async()=>{
+        const author=alias.value.trim();
+        if(!api.validAuthor(author)){
+          note.textContent=t('Usa 2–32 caracteres y un alias distinto de Gooner.','Use 2–32 characters and an alias other than Gooner.');
+          return;
+        }
+        submit.disabled=alias.disabled=true;
+        note.textContent=t('Publicando…','Publishing…');
+        try{
+          const key=await api.publish('Sessions',{...data,author});
+          if(!submit.isConnected)return;
+          box.replaceChildren(make('strong','cv-author',t('Sesión publicada','Session published')),moderation('Sessions',key,()=>box.replaceChildren()));
+        }catch{submit.disabled=alias.disabled=false;note.textContent=failure()}
+      },'btn btn-accent');
+      box.replaceChildren(label,make('strong','',describe(data)),make('p','cv-note',t(
+        'Se publicarán estos datos y la fecha de publicación. Sin enlaces ni historial. Puedes eliminarla desde este navegador.',
+        'These details and the posting date will be public. No links or history. Delete from this browser.')),submit,note);
+      alias.select();
+      submit.scrollIntoView({block:'nearest'});
+    });
+    open.onfocus=()=>clearTimeout(summaryTimer);
+    box.append(open);
+  }
+  async function activity(section){
+    const stats=section===2;
+    const refresh=()=>activity(section);
+    const head=display(appT('communityTitle'),refresh,start);
+    head.append(button(t('Actualizar','Refresh'),refresh));
+    tabs(section);
+    const seq=request;
+    const status=make('div','cv-note',t('Cargando…','Loading…'));
+    const cards=make('div','cv-list');
+    const filter=make('input','pro-input');
+    filter.type='search';
+    filter.placeholder=t('Buscar por alias o modo','Search alias or mode');
+    filter.setAttribute('aria-label',filter.placeholder);
+    filter.hidden=stats;
+    const more=button(t('Cargar más','Load more'),load);
+    view.append(filter,status,cards,more);
+    let rows=[],before;
+    filter.oninput=render;
+    function render(){
+      cards.replaceChildren();
+      const found=rows.filter(({data:d})=>(d.author+' '+d.mode).toLowerCase().includes(filter.value.trim().toLowerCase()));
+      status.textContent=!rows.length?t('Aún no hay registros compartidos.','No shared records yet.'):
+        stats?t('Solo sesiones compartidas','Shared sessions only')+(before?t(' · Resultados parciales',' · Partial results'):''):
+        found.length+t(' registros visibles',' visible records');
+      if(!found.length)return;
+      if(stats){
+        const total=rows.reduce((sum,r)=>sum+r.data.seconds,0);
+        const counts=rows.reduce((a,r)=>{a[r.data.screens]=(a[r.data.screens]||0)+1;return a},{});
+        const metrics=[
+          [t('Sesiones','Sessions'),rows.length],
+          [t('Horas acumuladas','Total hours'),(total/3600).toFixed(2)],
+          [t('Duración media','Average duration'),formatSessionTime(Math.round(total/rows.length))],
+          [t('Cantidad de pantallas más usada','Most common screen count'),Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]],
+          [t('Publicadas en 7 días','Posted in 7 days'),rows.filter(r=>Date.parse(r.date)>Date.now()-604800000).length]
+        ];
+        for(const [name,n] of metrics){
+          const card=make('article','cv-card');
+          card.append(make('span','cv-note',name),make('h2','cv-author',n));
+          cards.append(card);
+        }
+      }else for(const {data,date,id:key} of found){
+        const card=make('article','cv-card');
+        card.append(make('h3','cv-author',data.author),make('time','cv-note',new Date(date).toLocaleString()),
+          make('strong','',describe(data)),moderation('Sessions',key,refresh));
+        cards.append(card);
+      }
+    }
+    async function load(){
+      more.hidden=true;
+      try{
+        let pages=0;
+        do{
+          const result=await api.read('Sessions',before);
+          if(request!==seq)return;
+          rows.push(...result.entries);
+          before=result.before;
+          render();
+        }while(stats&&before&&++pages<10);
+        more.hidden=!before;
+      }catch{
+        status.textContent=t('No se pudo cargar. Pulsa Actualizar.','Unable to load. Press Refresh.');
+      }
+    }
+    await load();
+  }
+
   function library(state = {}) {
     const head = display(appT('communityTitle'),()=>library(state), start);
+    tabs(0);
     const filters = make('div','cv-filters');
     const search = make('input','pro-input');
     search.type = 'search';
@@ -129,7 +258,7 @@ window.Community = (() => {
     const list = make('div','cv-list');
     const status = make('div','cv-note');
     status.setAttribute('role','status');
-    const more = button(t('Cargar más','Load more'),()=>fetchPage(page+1));
+    const more = button(t('Cargar más','Load more'),()=>fetchPage(page));
     more.hidden = true;
     const share = button(t('Compartir desde Mis sesiones','Share from My sessions'),()=>switchAssistantTab('saved'));
     view.append(filters, status, list, more, share);
@@ -142,20 +271,20 @@ window.Community = (() => {
           [p.title,p.author,p.login].join(' ').toLowerCase().includes(search.value.trim().toLowerCase());
       });
       status.textContent = busy ? t('Buscando sesiones…','Loading sessions…') : failed ?
-        t('GitHub no respondió. Reintenta más tarde. Tus sesiones locales siguen disponibles.','GitHub unavailable. Retry later. Local sessions are still available.') :
+        t('Parte de la biblioteca no respondió. Pulsa Actualizar para reintentar.','Part of the library is unavailable. Press Refresh to retry.') :
         !entries.length ? t('Todavía no hay sesiones publicadas. Comparte la primera desde Mis sesiones.','No shared sessions yet. Share the first one from My sessions.') :
         !found.length ? t('Sin resultados para estos filtros.','No results with these filters.') :
         t('Sesiones encontradas: ','Matching sessions: ')+found.length;
       for (const p of found) {
         const card = make('article','cv-card');
-        card.append(make('h3','',p.title),make('div','cv-author',p.author+' · GitHub @'+p.login),
+        card.append(make('h3','',p.title),make('div','cv-author',p.author+(p.login?' · GitHub @'+p.login:'')),
           make('p','cv-note',summary(p)),make('p','',p.description));
         const expand = document.createElement('details');
         expand.append(make('summary','',t('Vista previa','Preview')),details(p));
         const actions = make('div','cv-actions');
         const source = make('a','btn',t('Ver o reportar en GitHub','View or report on GitHub'));
         source.href=p.source; source.target='_blank'; source.rel='noopener noreferrer';
-        actions.append(button(t('Usar en el asistente','Use in assistant'),()=>configure(p),'btn btn-accent'),source);
+        actions.append(button(t('Usar en el asistente','Use in assistant'),()=>configure(p),'btn btn-accent'),p.id?moderation('Playlists',p.id,()=>library(state)):source);
         expand.append(actions);
         card.append(expand);
         list.append(card);
@@ -167,13 +296,13 @@ window.Community = (() => {
       try {
         const result=await api.list(n);
         if(seq!==request) return;
-        page=n;
+        page=result.more; failed=result.partial;
         entries=Array.from(new Map(entries.concat(result.entries).map(p=>[p.number,p])).values());
         more.hidden=!result.more;
       } catch { failed=true; more.hidden=n===1; }
       finally { if(seq===request){busy=false;render()} }
     }
-    fetchPage(1);
+    fetchPage();
   }
 
   function shareWizard() {
@@ -230,13 +359,28 @@ window.Community = (() => {
     const gallery=check('gallery',t('Incluir categorías laterales','Include gallery categories'),!!Object.keys(galleries).length);
     const box=make('div');
     const warning=make('p','cv-note',t(
-      'Solo se publica lo que ves aquí. Los archivos locales y el historial quedan fuera. GitHub mostrará tu cuenta junto al alias. Cerrar la publicación la retira de la biblioteca, pero seguirá visible en GitHub.',
-      'Only the preview is shared. Local files and history stay private. GitHub shows your account alongside the alias. Closing an issue removes it from this library but it stays public on GitHub.'));
+      'La vista previa y la fecha serán públicas. Sin archivos locales ni historial. Guarda este navegador para poder eliminar la publicación.',
+      'The preview and date will be public. No local files or history. You can delete the post from this browser.'));
     const consent=check('consent',t('Revisé la vista previa y quiero compartir estos datos públicamente.','I reviewed the preview and want to share these details publicly.'));
     const note=make('div','cv-note');
     note.setAttribute('role','status');
-    const submit=make('a','btn btn-accent',t('Continuar en GitHub ↗','Continue to GitHub ↗'));
-    submit.target='_blank';submit.rel='noopener noreferrer';
+    let pending=false;
+    const submit=button(t('Publicar playlist','Publish playlist'),async()=>{
+      const data=preview();
+      if(!data||!consent.checked||pending)return;
+      pending=true;
+      submit.disabled=true;
+      const seq=request;
+      note.textContent=t('Publicando…','Publishing…');
+      try{
+        await api.publish('Playlists',data);
+        if(seq===request) library();
+      }catch{
+        pending=false;
+        preview();
+        note.textContent=failure();
+      }
+    },'btn btn-accent');
     const actions=make('div','cv-actions');
     actions.append(submit,button(t('Ver comunidad','View community'),()=>library()));
     const consentLabel=options.lastChild;
@@ -252,15 +396,14 @@ window.Community = (() => {
         urls:links.checked?urls:[],galleries:gallery.checked?galleries:{},captions:messages.checked?captions:{}
       };
       box.replaceChildren(make('h3','',p.title),make('div','cv-author',p.author),make('p','',p.description),details(p));
-      const url=api.draftURL(p);
+      const valid=api.normalize(p) && (p.urls.length||Object.keys(p.captions).length||Object.keys(p.galleries).length);
       note.textContent=!api.validTitle(p.title)?t('Escribe un título descriptivo de 6 a 80 caracteres.','Enter a descriptive title of 6–80 characters.'):
         !api.validAuthor(p.author)?t('Elige un alias de 2 a 32 caracteres diferente de Gooner.','Choose an alias of 2–32 characters other than Gooner.'):
-        !url?t('Revisa los datos o reduce el contenido opcional.','Check the fields or reduce optional content.'):
-        t('En GitHub, inicia sesión y pulsa “Create issue” sin editar el formato. Luego vuelve a Comunidad y pulsa Actualizar.','Sign in to GitHub and select “Create issue” without editing the format. Then refresh Community.');
-      if(url && consent.checked) submit.href=url; else submit.removeAttribute('href');
-      submit.setAttribute('aria-disabled',String(!submit.hasAttribute('href')));
+        !valid?t('Incluye al menos un enlace compatible, mensajes o una categoría y revisa los datos.','Include a supported link, captions or a category and check your inputs.'):'';
+      submit.disabled=pending||!valid||!consent.checked;
+      return valid?p:null;
     }
     preview();
   }
-  return {start,hide,library,share,shareWizard,translate:()=>redraw?.()};
+  return {offer,start,hide,library,share,shareWizard,translate:()=>redraw?.()};
 })();
